@@ -3,24 +3,31 @@ import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import { publishedFiles } from './lib/published-files.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 
-function verifyPackage(source, read, check) {
+function verifyPackage(source, read, check, { allowLineEndingDifferences = false } = {}) {
   const manifest = read('package.json')
   if (manifest === undefined) check(false, 'package.json exists')
   else {
     const actual = JSON.parse(manifest.toString('utf8'))
     check(actual.name === source.name, `package name is ${source.name}`)
     check(actual.version === source.version, `package version is ${actual.version} (source ${source.version})`)
+    check(isDeepStrictEqual(actual, source), 'package metadata matches source')
   }
   for (const relative of publishedFiles(root, source)) {
     if (relative === 'package.json' || !/\.(?:[cm]?js|json|ya?ml|svg)$/u.test(relative)) continue
     const actual = read(relative)
     if (actual === undefined) check(false, `package file missing: ${relative}`)
     else {
-      check(readFileSync(join(root, relative)).equals(actual), `byte-identical: ${relative}`)
+      const expected = readFileSync(join(root, relative))
+      if (actual.equals(expected)) check(true, `byte-identical: ${relative}`)
+      else if (allowLineEndingDifferences &&
+          actual.toString('latin1').replace(/\r\n/gu, '\n') === expected.toString('latin1').replace(/\r\n/gu, '\n')) {
+        check(true, `same after newline normalization: ${relative}`)
+      } else check(false, `byte-identical: ${relative}`)
       if (relative === 'cordis.patch.yml') check(actual.toString('utf8').includes('id: dsh-a2ui'), 'patch inserts the dsh-a2ui row')
     }
   }
@@ -51,8 +58,8 @@ export function verifyTarball(path) {
  * Verify that a profile directory holds a self-consistent install of this plugin.
  *
  * Checks the profile manifest (dependency + bundle list), the installed copy's
- * manifest, every published runtime file byte-for-byte against the repository, and the
- * Cordis patch row. Importable so an isolated-home harness can reuse it.
+ * manifest, every published runtime file against the repository (allowing Git's
+ * newline conversion), and the Cordis patch row.
  *
  * @param options.dshHome DSH home to inspect.
  * @param options.profile profile name inside that home.
@@ -87,7 +94,7 @@ export function verifyInstall(options = {}) {
       verifyPackage(sourceManifest, (relative) => {
         const file = join(installedDir, relative)
         return existsSync(file) ? readFileSync(file) : undefined
-      }, check)
+      }, check, { allowLineEndingDifferences: true })
     } catch (error) {
       failures.push(`could not verify installed files: ${error.message}`)
     }

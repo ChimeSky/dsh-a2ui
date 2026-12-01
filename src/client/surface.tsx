@@ -16,7 +16,7 @@ import { h } from './h.js'
 import type { A2UIComponent } from '../shared/validate.js'
 import { COMPONENT_BY_NAME, resolveCatalogId } from '../shared/catalog.js'
 import { LIMITS } from '../shared/limits.js'
-import type { JsonValue } from '../shared/json.js'
+import { isJsonValue, isPlainObject, type JsonValue } from '../shared/json.js'
 import { safeMediaUrl, safeSvgPath } from '../shared/url.js'
 import {
   accessibilityAttributes,
@@ -35,6 +35,9 @@ import { BarChartView, LineChartView, ParetoChartView, PieChartView, PlotView } 
 import { RadarChartView } from './radar.js'
 import { HeatmapView, TimelineView } from './display.js'
 import { FramePlayerView } from './player.js'
+import { BoxPlotView, HistogramView } from './distribution.js'
+import { DiagramView } from './diagram.js'
+import { dataExport } from './data-export.js'
 
 const JUSTIFY: Record<string, string> = {
   start: 'flex-start',
@@ -298,6 +301,12 @@ function ComponentNode(props: { component: A2UIComponent; scope: Scope; depth: n
       return wrap(h(ParetoChartView, { component, scope }))
     case 'RadarChart':
       return wrap(h(RadarChartView, { component, scope }))
+    case 'Diagram':
+      return wrap(h(DiagramView, { component, scope }))
+    case 'BoxPlot':
+      return wrap(h(BoxPlotView, { component, scope }))
+    case 'Histogram':
+      return wrap(h(HistogramView, { component, scope }))
     case 'LineChart':
       return wrap(h(LineChartView, { component, scope }))
     case 'PieChart':
@@ -668,6 +677,19 @@ function renderTable(scope: Scope, component: A2UIComponent): ReturnType<typeof 
     rows.length > 40
       ? h('button', { type: 'button', className: 'a2ui-btn a2ui-btn-borderless', onClick: () => setExpanded(!expanded) }, expanded ? view.t('showLess') : `${showRows} (${rows.length})`)
       : null,
+    Array.isArray(rowsValue) ? dataExport(scope, component,
+      columns.map((column) => column.label === undefined ? String(column.key ?? '') : text(scope, column.label)),
+      function* () {
+        for (const row of rowsValue) {
+          const record = isPlainObject(row) ? row : {}
+          yield columns.map(({ key }) => {
+            const cell = typeof key === 'string' && Object.hasOwn(record, key) ? record[key] : null
+            return isJsonValue(cell) ? cell : null
+          })
+        }
+      },
+      { columnKeys: columns.map((column) => String(column.key ?? '')) },
+    ) : null,
   )
 }
 

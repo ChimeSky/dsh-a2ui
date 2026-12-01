@@ -7,6 +7,7 @@
  */
 import * as React from 'react'
 import { h } from './h.js'
+import { dataExport } from './data-export.js'
 import type { A2UIComponent } from '../shared/validate.js'
 import { numberValue, text, type Scope } from './context.js'
 import { LIMITS } from '../shared/limits.js'
@@ -155,6 +156,14 @@ export function renderFramePlayer(scope: Scope, component: A2UIComponent): Retur
     ),
     h('div', { className: 'a2ui-progress' }, h('div', { className: 'a2ui-progress-track' }, h('div', { className: 'a2ui-progress-fill', style: { width: `${percent}%` } }))),
     mode === 'bars' ? bars : list,
+    dataExport(scope, component, ['frame_index', 'frame', 'item_index', 'item', 'value', 'state'], function* () {
+      for (const [frameIndex, entry] of frames.entries()) {
+        if (entry.items.length === 0) yield [frameIndex + 1, entry.label, null, null, null, null]
+        for (const [itemIndex, item] of entry.items.entries()) {
+          yield [frameIndex + 1, entry.label, itemIndex + 1, item.label, item.value, item.state]
+        }
+      }
+    }),
   )
 }
 

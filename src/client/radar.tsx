@@ -7,6 +7,7 @@ import { caption, emptyChart, seriesColor, useChartWidth } from './charts.js'
 import { ChartTooltip } from './chart-tooltip.js'
 import { accessibilityAttributes, resolveContext, text, type Scope } from './context.js'
 import { h } from './h.js'
+import { categoricalExport } from './data-export.js'
 
 interface Point {
   x: number
@@ -255,6 +256,7 @@ function RadarPlot({ component, scope, data }: { component: A2UIComponent; scope
     active && showInlineReadout ? h('div', { className: 'a2ui-caption a2ui-radar-readout' },
       ...readout.map((line, index) => h(index === 0 ? 'strong' : 'span', { key: index }, line)),
     ) : null,
+    categoricalExport(scope, component, axes, series, axes.length),
   )
 }
 

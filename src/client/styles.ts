@@ -95,8 +95,50 @@ export const CSS = `
 .a2ui-caption{font-size:var(--a2ui-caption-size);color:var(--a2ui-muted);margin:0;overflow-wrap:anywhere}
 .a2ui-chart{display:block;width:100%;overflow:visible}
 .a2ui-chart-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.a2ui-export{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px;margin-block-start:2px}
+.a2ui-export-button{font:inherit;font-size:.75em;min-height:24px;padding:2px 7px;color:var(--dsw-alias-label-primary,currentColor);background:transparent;border:1px solid var(--dsw-alias-border-l1,currentColor);border-radius:5px;cursor:pointer}
+.a2ui-export-button:hover{background:var(--dsw-alias-interactive-bg-hover-solid,transparent)}
+.a2ui-export-button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,currentColor);outline-offset:1px}
+.a2ui-export-error{flex-basis:100%}
 .a2ui-chart-note{font-size:11px;color:var(--dsw-alias-label-secondary);margin:0}
 .a2ui-chart-svg{width:100%;height:auto;display:block;overflow:visible}
+.a2ui-distribution-hit{fill:transparent}
+.a2ui-distribution-active .a2ui-distribution-hit{fill:var(--dsw-alias-interactive-bg-hover-solid,currentColor);fill-opacity:.2}
+.a2ui-distribution-missing{opacity:.65}
+.a2ui-distribution .a2ui-histogram-bar{fill-opacity:.78}
+.a2ui-distribution-active .a2ui-histogram-bar{fill-opacity:1}
+.a2ui-box-median{stroke:var(--dsw-alias-label-primary,currentColor);stroke-width:2}
+.a2ui-box-layout{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;min-width:0}
+.a2ui-box-layout>.a2ui-plot-frame{flex:999 1 340px}
+.a2ui-box-readout{flex:1 0 min(100%,232px);min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;
+  border:1px solid var(--a2ui-border,currentColor);border-radius:6px;background:var(--dsw-alias-bg-overlay,transparent);
+  padding:7px 10px;font-size:12px;line-height:1.4}
+.a2ui-box-readout:empty{visibility:hidden;padding-block:0;border-width:0}
+.a2ui-diagram{--a2ui-diagram-node-bg:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-overlay,Canvas));
+  --a2ui-diagram-edge-bg:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-overlay,Canvas))}
+.a2ui-diagram-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-width:0}
+.a2ui-diagram-tools{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;max-width:100%}
+.a2ui-diagram-details{flex:1 1 8rem;min-width:0;height:1.55em;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2ui-diagram-tools output{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}
+.a2ui-diagram-tools button:disabled{opacity:.5;cursor:default}
+.a2ui-diagram-viewport{min-width:0;max-height:min(500px,64vh);overflow:auto;overscroll-behavior:contain auto;
+  border:1px solid var(--a2ui-border,currentColor);border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-1,transparent))}
+.a2ui-diagram-stage{width:max-content;min-width:100%;display:grid;justify-items:center}
+.a2ui-diagram-stage svg{display:block;max-width:none}
+.a2ui-diagram-node[role=button]{cursor:pointer;outline:none}
+.a2ui-diagram-shape{fill:var(--a2ui-diagram-node-bg);stroke:var(--dsw-alias-label-secondary,currentColor);stroke-width:1.25}
+.a2ui-diagram-start .a2ui-diagram-shape,.a2ui-diagram-end .a2ui-diagram-shape{stroke:var(--a2ui-c2)}
+.a2ui-diagram-decision .a2ui-diagram-shape{stroke:var(--a2ui-c3)}
+.a2ui-diagram-node-text{fill:var(--dsw-alias-label-primary,currentColor);font:600 14px sans-serif;white-space:pre}
+.a2ui-diagram-edge-text{fill:var(--dsw-alias-label-primary,currentColor);font:12px sans-serif;white-space:pre;
+  paint-order:stroke;stroke:var(--a2ui-diagram-edge-bg);stroke-width:4px;stroke-linejoin:round}
+.a2ui-diagram-link{stroke:var(--dsw-alias-label-secondary,currentColor);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.a2ui-diagram [data-highlight=dim]{opacity:.25}
+.a2ui-diagram [data-highlight=active] .a2ui-diagram-link,.a2ui-diagram-node[data-highlight=active] .a2ui-diagram-shape,
+.a2ui-diagram-node[data-highlight=connected] .a2ui-diagram-shape,.a2ui-diagram-node:focus-visible .a2ui-diagram-shape{
+  stroke:var(--dsw-alias-brand-primary,Highlight);stroke-width:2.5}
+.a2ui-distribution [data-distribution-outlier]{cursor:crosshair}
+.a2ui-distribution [data-distribution-outlier]:hover{stroke:var(--dsw-alias-label-primary,currentColor);stroke-width:1.5}
 .a2ui-bar-plot{position:relative;min-width:0}
 .a2ui-plot,.a2ui-plot-frame{position:relative;min-width:0}
 .a2ui-plot-frame:focus,#root .a2ui-root .a2ui-plot-frame:focus{outline:none;box-shadow:none}

@@ -3,6 +3,21 @@
 All notable changes to this plugin. Version numbers follow [SemVer](https://semver.org/); the
 `engines.dsh` range states which DeepSeek Harness releases a version was verified against.
 
+## 0.5.0 — 2026-12-01
+
+### Added
+
+- CSV and JSON exports for rendered tables, charts, timelines and animation frames. Exports preserve source order and data hidden by legend toggles or chart bounds. Function plots export samples for the current variable values.
+- `BoxPlot` and `Histogram` with separate exports for raw samples and summaries.
+- `Diagram` for flowcharts and relationships, with keyboard interaction, node highlighting, zoom, fit-to-view and JSON export.
+
+### Fixed
+
+- Preserved positional gaps and zero values in categorical charts, including bound line chart categories.
+- Clipped line and area geometry at fixed Y bounds and stabilized plot coordinates and pie shares for extreme finite values.
+- Adjusted diagram fit to the available height and let wheel scrolling continue in the conversation at a diagram edge.
+- Compared the full installed package manifest and accepted Windows line-ending conversions in GitHub installs while retaining exact archive checks.
+
 ## 0.4.0 — 2026-11-24
 
 ### Added

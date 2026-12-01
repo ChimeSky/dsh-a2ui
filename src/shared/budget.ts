@@ -14,6 +14,8 @@ import { isChildTemplate, childReferences } from './graph.js'
 import { resolveBinding, resolveValue, type ResolveContext } from './binding.js'
 import { plotPointList } from './plot-data.js'
 import { resolveErrorRanges, resolveHeatmapData, resolveParetoItems, resolveRadarData, resolveTimelineEvents } from './display-data.js'
+import { automaticBinCount, resolveBoxSamples, resolveHistogramSamples } from './distribution.js'
+import { resolveDiagram } from './diagram.js'
 import type { Violation } from './schema.js'
 import type { SurfaceState } from './validate.js'
 
@@ -60,13 +62,30 @@ function dataUnitsOf(
     const data = resolveRadarData(component, context, `/components/${component.id}`)
     return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue
   }
+  if (name === 'Diagram') {
+    const data = resolveDiagram(component, context, `/components/${component.id}`)
+    return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue
+  }
+  if (name === 'BoxPlot' || name === 'Histogram') {
+    const path = `/components/${component.id}`
+    if (name === 'BoxPlot') {
+      const data = resolveBoxSamples(component.series, context, `${path}/series`)
+      if (data.kind !== 'ready') return data.kind === 'pending' && streaming ? data.units : data.issue
+      return data.units + data.value.length
+    }
+    const data = resolveHistogramSamples(component.values, context, `${path}/values`)
+    if (data.kind !== 'ready') return data.kind === 'pending' && streaming ? data.units : data.issue
+    const count = data.value.reduce<number>((total, value) => total + (value === null ? 0 : 1), 0)
+    const bins = typeof component.bins === 'number' ? component.bins : automaticBinCount(count)
+    return data.units + bins
+  }
   try {
     if (name === 'Table') {
       const rows = resolveValue(component.rows, context)
       return Array.isArray(rows) ? rows.length : 0
     }
     if (name === 'BarChart' || name === 'LineChart') {
-      const categories = name === 'BarChart' ? resolveValue(component.categories, context) : component.categories
+      const categories = resolveValue(component.categories, context)
       const series = Array.isArray(component.series) ? component.series : []
       let points = 0
       for (const [index, entry] of series.entries()) {

@@ -42,12 +42,15 @@ function expectString(value: unknown, path: string, out: Violation[]): string | 
 }
 
 /** A plain string. */
-export function str(options: { minLength?: number; enum?: readonly string[]; pattern?: RegExp } = {}): Check {
+export function str(options: { minLength?: number; maxLength?: number; enum?: readonly string[]; pattern?: RegExp } = {}): Check {
   return (value, path, out) => {
     const text = expectString(value, path, out)
     if (text === undefined) return
     if (options.minLength !== undefined && text.length < options.minLength) {
       fail(out, path, `must not be shorter than ${options.minLength} characters`)
+    }
+    if (options.maxLength !== undefined && text.length > options.maxLength) {
+      fail(out, path, `must not be longer than ${options.maxLength} characters`)
     }
     if (options.enum !== undefined && !options.enum.includes(text)) {
       fail(out, path, `must be one of ${options.enum.map((entry) => JSON.stringify(entry)).join(', ')}`)
@@ -185,11 +188,11 @@ export const dynStrList: Check = (value, path, out) => {
   fail(out, path, 'must be an array of strings, a data binding, or a function call')
 }
 
-/** A number list, a data binding, or a function call. (Extension dynamic type.) */
+/** Numeric series with null gaps, a data binding, or a function call. */
 export const dynNumList: Check = (value, path, out) => {
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) {
-      num()(value[index], `${path}/${index}`, out)
+      if (value[index] !== null) num()(value[index], `${path}/${index}`, out)
       if (index >= LIMITS.maxSeriesPoints) {
         fail(out, path, limitMessage('series length', LIMITS.maxSeriesPoints, value.length))
         return
@@ -199,7 +202,7 @@ export const dynNumList: Check = (value, path, out) => {
   }
   if (isBindingValue(value)) return checkBinding(value, path, out)
   if (isCallValue(value)) return checkCall(value, path, out)
-  fail(out, path, 'must be an array of numbers, a data binding, or a function call')
+  fail(out, path, 'must be an array of numbers or nulls, a data binding, or a function call')
 }
 
 /** A data binding or a function call (no literal allowed). */

@@ -40,6 +40,9 @@ import { plotPoints } from './plot-data.js'
 import { checkHeatmapScale, HEATMAP_SCALES, heatmapLabelInput, heatmapValueInput, timelineEventInput,
   errorRangeInput, paretoItemInput, checkRadarScale, radarAxisInput, radarScoreInput } from './display-data.js'
 
+import { distributionSampleInput } from './distribution.js'
+import { DIAGRAM_DIRECTIONS, DIAGRAM_MODES, diagramNodeInput, diagramEdgeInput } from './diagram.js'
+
 /** The official v1.0 basic catalog id. */
 export const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'
 /** This plugin's extension catalog id (basic components plus data display). */
@@ -460,6 +463,49 @@ const EXTENSION_COMPONENTS: readonly ComponentSpec[] = [
     check: checkRadarScale,
   },
   {
+    name: 'Diagram',
+    origin: 'extension',
+    summary: 'A flowchart or relationship diagram described as labeled nodes and edges.',
+    properties: {
+      mode: str({ enum: DIAGRAM_MODES }),
+      direction: str({ enum: DIAGRAM_DIRECTIONS }),
+      nodes: diagramNodeInput,
+      edges: diagramEdgeInput,
+      caption: dynStr,
+      weight,
+    },
+    required: ['nodes', 'edges'],
+    childStyle: 'none',
+  },
+  {
+    name: 'BoxPlot',
+    origin: 'extension',
+    summary: 'Compare distributions from raw numeric samples. Each series has values and an optional label. Nulls mark missing observations.',
+    properties: {
+      series: arr(obj({ label: dynStr, values: distributionSampleInput }, { required: ['values'] }),
+        { min: 1, max: LIMITS.maxSeries }),
+      caption: dynStr,
+      valueSuffix: dynStr,
+      weight,
+    },
+    required: ['series'],
+    childStyle: 'none',
+  },
+  {
+    name: 'Histogram',
+    origin: 'extension',
+    summary: 'Show the frequency distribution of raw numeric observations. An optional bins integer requests that many equal-width intervals.',
+    properties: {
+      values: distributionSampleInput,
+      bins: num({ min: 1, max: LIMITS.maxHistogramBins, integer: true }),
+      caption: dynStr,
+      valueSuffix: dynStr,
+      weight,
+    },
+    required: ['values'],
+    childStyle: 'none',
+  },
+  {
     name: 'LineChart',
     origin: 'extension',
     summary: 'A line or area chart. Provide one value per category in order.',
@@ -708,10 +754,13 @@ export function describeCatalog(detail: 'brief' | 'full' = 'full'): string {
     lines.push('Layout: positive "weight" lets siblings share available space along their parent flex layout. Use it for widths in Row or horizontal List, and for heights in Column or vertical List.')
     lines.push(`Row/Column "justify" values: ${justifyEnum.join(', ')}. The CSS spellings space-around, space-between and space-evenly are accepted as aliases.`)
     lines.push(`Table rows are objects keyed by column key. The table makes only the first ${LIMITS.maxTableRows} rows available when there are more.`)
-    lines.push('BarChart/LineChart: provide one value per category in the same order. Use zero only when the value is actually zero.')
+    lines.push('BarChart/LineChart: categories and series values may bind to data. Supply one value per category in the same order, use null for gaps, and keep real zeros.')
     lines.push('BarChart error bars: vertical ordinary and grouped series accept errorBars:[{lower,upper},null,...] or a bound array, one slot per category. Bounds are absolute and must contain the bar value. Set errorLabel to the known meaning, e.g. "95% CI".')
     lines.push('ParetoChart: items:[{label,value}] or a bound array, with nonnegative values and a common unit in valueSuffix. The chart sorts items and calculates cumulative share.')
     lines.push('RadarChart: axes:["Speed","Quality","Cost"] and series:[{label,values:[72,90,null]}]. Each axis uses one shared scale (min 0, max 100 by default). Score arrays and axes may bind with @path. Use null for missing scores; they leave a gap.')
+    lines.push(`Diagram: use mode:"flow" for steps or "relationship" for connected entities. nodes:[{id:"start",label:"Start",kind:"start"},{id:"next",label:"Next"}], edges:[{from:"start",to:"next",label:"Continue"}]; define both endpoints in nodes. Node kinds: start, end, step, decision. Direction TB (default) or LR. Edges may set directed:true/false (default true in flow, false in relationship). Arrays may bind with @path. Limits: ${LIMITS.maxDiagramNodes} nodes, ${LIMITS.maxDiagramEdges} edges, ${LIMITS.maxDiagramParallelEdges} per pair.`)
+    lines.push(`BoxPlot: series:[{label:"Group A",values:[3,4,4,5,20]}] or use {"@path":"/samples"} for each values array. Quartiles and 1.5×IQR whiskers are computed locally. Use null for missing samples; keep real zeros.`)
+    lines.push(`Histogram: values:[0,1,1,2] or bind a raw sample array. An optional integer bins (1–${LIMITS.maxHistogramBins}) sets the requested number of equal-width intervals. Omit bins for an automatic count. Both distribution components accept at most ${LIMITS.maxDistributionSamples} samples per array and may set valueSuffix for units.`)
     lines.push('Plot: scatter points are exact numeric coordinates. Only scatter-only plots can omit both xMin and xMax. xLabel and yLabel can include units.')
     lines.push('Plot bubbles: add a finite nonnegative size to each sized point and set sizeLabel for its metric and units. Omitted size draws a normal dot. Use regression:"linear" on a scatter series to fit its original X/Y data; no formula input is needed.')
     lines.push(`Heatmap: values match rowLabels × columnLabels (max ${LIMITS.maxHeatmapAxis} on each axis). Arrays may bind with @path. Use numbers or null in cells. scale is "sequential" (default) or "diverging" (centered at zero); provide min and max together for a fixed color scale. unit and caption are optional.`)

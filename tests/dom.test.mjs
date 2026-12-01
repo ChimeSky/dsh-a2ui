@@ -1181,3 +1181,486 @@ test('the generating preview body is inert and hands over to an interactive card
   settled.unmount()
   feeds.delete(sessionId)
 })
+
+/** Capture the Blob and link created by the shipped client without a filesystem download. */
+function captureExports(t) {
+  const blobs = new Map()
+  const downloads = []
+  const cleanup = []
+  const revoke = []
+  window.URL.createObjectURL = (blob) => {
+    const url = 'blob:test-' + blobs.size
+    blobs.set(url, blob)
+    return url
+  }
+  window.URL.revokeObjectURL = (url) => revoke.push(url)
+  t.mock.method(window, 'setTimeout', (callback, delay) => {
+    assert.equal(delay, 1000)
+    cleanup.push(callback)
+    return cleanup.length
+  })
+  t.mock.method(window.HTMLAnchorElement.prototype, 'click', function () {
+    assert.equal(this.isConnected, true)
+    downloads.push({ href: this.href, filename: this.download, blob: blobs.get(this.href) })
+  })
+  t.after(() => {
+    delete window.URL.createObjectURL
+    delete window.URL.revokeObjectURL
+  })
+  return { downloads, cleanup, revoke }
+}
+
+function exportText(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new window.FileReader()
+    reader.onload = () => resolve(Buffer.from(reader.result).toString('utf8'))
+    reader.onerror = () => reject(reader.error)
+    reader.readAsArrayBuffer(blob)
+  })
+}
+
+function exportMessages(components, dataModel = {}) {
+  return [{ version: '1.0', createSurface: { surfaceId: 'export', components, dataModel } }]
+}
+
+function exportView(components, dataModel) {
+  return mount(React.createElement(View, viewProps({ block: surfaceBlock(exportMessages(components, dataModel)) })))
+}
+
+async function downloadExport(container, capture, format = 'json') {
+  const previous = capture.downloads.length
+  click(query(container, '.a2ui-export-button[data-format="' + format + '"]'))
+  assert.equal(capture.downloads.length, previous + 1)
+  const file = capture.downloads.at(-1)
+  const text = await exportText(file.blob)
+  return format === 'json' ? JSON.parse(text) : text
+}
+
+test('table downloads original bound cells, full source order and safe UTF-8 CSV', async (t) => {
+  const capture = captureExports(t)
+  const rows = [
+    { label: '=1+1', value: -2.3456789, hidden: 'not exported' },
+    { label: '数据,"引号"\n换行', value: 0 },
+    { label: '＋3', value: null },
+    ...Array.from({ length: 498 }, (_, index) => ({ label: 'row ' + index, value: index })),
+    { label: 'last' },
+  ]
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'Table', caption: '中文/报告.',
+    columns: [{ key: 'label', label: '名称' }, { key: 'value', label: '测量值', format: 'currency', currency: 'CNY' }],
+    rows: { '@path': '/rows' },
+  }], { rows, privateNotes: 'not exported' })
+  const queued = sent.length
+  try {
+    assert.equal(container.querySelectorAll('tbody tr').length, 40)
+    click(query(container, 'thead th:nth-child(2) button'))
+    const json = await downloadExport(container, capture)
+    assert.deepEqual(json.columns, ['名称', '测量值'])
+    assert.deepEqual(json.columnKeys, ['label', 'value'])
+    assert.equal(json.rows.length, 502)
+    assert.deepEqual(json.rows.slice(0, 3), [['=1+1', -2.3456789], ['数据,"引号"\n换行', 0], ['＋3', null]])
+    assert.deepEqual(json.rows.at(-1), ['last', null])
+    assert.equal(JSON.stringify(json).includes('not exported'), false)
+    assert.equal(capture.downloads[0].filename, 'a2ui-中文-报告.json')
+    assert.equal(capture.downloads[0].blob.type, 'application/json')
+
+    const csv = await downloadExport(container, capture, 'csv')
+    assert.match(csv, /^\ufeff"名称","测量值"\r\n"\t=1\+1",-2\.3456789\r\n"数据,""引号""\n换行",0\r\n"\t＋3",\r\n/u)
+    assert.match(csv, /"last",\r\n$/u)
+    assert.equal(capture.downloads[1].blob.type, 'text/csv;charset=utf-8')
+    assert.equal(capture.downloads[1].filename, 'a2ui-中文-报告.csv')
+    assert.equal(window.document.querySelector('a[download]'), null)
+    assert.equal(sent.length, queued)
+    for (const callback of capture.cleanup) callback()
+    assert.deepEqual(capture.revoke, capture.downloads.map((file) => file.href))
+  } finally {
+    unmount()
+  }
+})
+
+test('column and line exports retain positional gaps, hidden series and bar error bounds', async (t) => {
+  const capture = captureExports(t)
+  for (const component of ['BarChart', 'LineChart']) {
+    const errorRanges = component === 'BarChart'
+      ? { errorBars: { '@path': '/errors' }, errorLabel: '95% CI' }
+      : {}
+    const { container, unmount } = exportView([{
+      id: 'root', component, categories: ['Same', 'Gap', 'Same'],
+      series: [
+        { label: 'Observed', values: { '@path': '/series' }, ...errorRanges },
+        { label: 'Control', values: [2, 3] },
+      ],
+    }], { series: [0, null, 12.3456789], errors: [{ lower: -1, upper: 1 }, null, { lower: 10, upper: 15 }] })
+    try {
+      const legend = query(container, '.a2ui-legend button')
+      click(legend)
+      assert.equal(legend.getAttribute('aria-pressed'), 'false')
+      const exported = await downloadExport(container, capture)
+      const expected = [
+        [1, 'Observed', 1, 'Same', 0], [1, 'Observed', 2, 'Gap', null], [1, 'Observed', 3, 'Same', 12.3456789],
+        [2, 'Control', 1, 'Same', 2], [2, 'Control', 2, 'Gap', 3], [2, 'Control', 3, 'Same', null],
+      ]
+      assert.deepEqual(exported.rows.map((row) => row.slice(0, 5)), expected)
+      if (component === 'BarChart') {
+        assert.deepEqual(exported.columns.slice(-3), ['error_lower', 'error_upper', 'error_label'])
+        assert.deepEqual(exported.rows[0].slice(-3), [-1, 1, '95% CI'])
+        assert.deepEqual(exported.rows[1].slice(-3), [null, null, null])
+        assert.deepEqual(exported.rows[2].slice(-3), [10, 15, '95% CI'])
+      }
+    } finally {
+      unmount()
+    }
+  }
+})
+
+test('bound category labels and literal nulls agree between the rendered chart and exported source', async (t) => {
+  const capture = captureExports(t)
+  for (const component of ['BarChart', 'LineChart']) {
+    const { container, unmount } = exportView([{
+      id: 'root', component, categories: { '@path': '/months' }, showLegend: false,
+      series: [{ label: 'Observed', values: [1, null, 0] }, { label: 'Control', values: [2, 3, 4] }],
+    }], { months: ['January', 'February', 'March'] })
+    try {
+      const svg = query(container, 'svg.a2ui-chart-svg')
+      assert.ok([...svg.querySelectorAll('text')].some((label) => label.textContent === 'February'))
+      assert.equal(container.querySelector('.a2ui-legend'), null)
+      const exported = await downloadExport(container, capture)
+      assert.deepEqual(exported.rows.slice(0, 3).map((row) => row.slice(3)), [
+        ['January', 1], ['February', null], ['March', 0],
+      ])
+    } finally {
+      unmount()
+    }
+  }
+})
+
+test('line marks respect explicit limits without truncating exports or hiding category labels', async (t) => {
+  const capture = captureExports(t)
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'LineChart', categories: ['A', 'B', 'C'], area: true,
+    yMin: 0, yMax: 10, series: [{ values: [1, 50, 2] }],
+  }])
+  try {
+    const svg = query(container, 'svg.a2ui-chart-svg')
+    const clip = query(svg, 'clipPath')
+    const marks = query(svg, 'g[clip-path]')
+    assert.equal(marks.getAttribute('clip-path'), `url(#${clip.id})`)
+    assert.equal(marks.querySelectorAll('path').length, 2)
+    assert.equal(marks.querySelectorAll('text').length, 0)
+    assert.ok([...svg.querySelectorAll('text')].some((label) => label.textContent === 'C'))
+    const exported = await downloadExport(container, capture)
+    assert.equal(exported.rows[1][4], 50)
+  } finally {
+    unmount()
+  }
+})
+
+test('extreme finite values retain valid curve geometry, pie shares, and original exports', async (t) => {
+  const capture = captureExports(t)
+  const max = Number.MAX_VALUE
+  const charts = [
+    [{ component: 'LineChart', categories: ['A', 'B', 'C'], series: [{ values: [-max, 0, max] }] },
+      (svg, exported) => {
+        assert.deepEqual(exported.rows.map((row) => row[4]), [-max, 0, max])
+        assert.equal(svg.querySelectorAll('circle').length, 3)
+      }],
+    [{ component: 'Plot', xMin: -max, xMax: max, samples: 9, plots: [{ expression: 'x' }] },
+      (svg, exported) => {
+        assert.equal(exported.rows.length, 9)
+        assert.ok(exported.rows.every((row) => Number.isFinite(row[3]) && row[3] === row[4]))
+        assert.deepEqual([0, 4, 8].map((index) => exported.rows[index][3]), [-max, 0, max])
+      }],
+    [{ component: 'PieChart', donut: true, slices: [{ label: 'A', value: max }, { label: 'B', value: max }] },
+      (svg, exported) => {
+        assert.equal(svg.querySelectorAll('path').length, 2)
+        assert.equal(svg.textContent.match(/50%/gu)?.length, 2)
+        assert.deepEqual(exported.rows, [['A', max], ['B', max]])
+      }],
+  ]
+  for (const [chart, check] of charts) {
+    const { container, unmount } = exportView([{ id: 'root', ...chart }])
+    try {
+      const svg = query(container, 'svg.a2ui-chart-svg')
+      assert.doesNotMatch(svg.outerHTML, /NaN|Infinity/u)
+      assert.ok(svg.querySelector('path[d]'))
+      check(svg, await downloadExport(container, capture))
+    } finally {
+      unmount()
+    }
+  }
+})
+
+test('mixed Plot exports all original bubble points and current function samples', async (t) => {
+  const capture = captureExports(t)
+  const { container, unmount } = exportView([
+    { id: 'root', component: 'Column', children: ['slider', 'plot'] },
+    { id: 'slider', component: 'Slider', label: 'Slope', min: 0, max: 5, value: { '@path': '/slope' } },
+    {
+      id: 'plot', component: 'Plot', xMin: 0, xMax: 7, samples: 8, sizeLabel: 'Area',
+      variables: { a: { '@path': '/slope' } },
+      plots: [
+        { kind: 'function', label: 'Curve', expression: 'a*x' },
+        { kind: 'scatter', label: 'Raw', points: { '@path': '/points' }, regression: 'linear' },
+      ],
+    },
+  ], { slope: 1, points: [{ x: 2, y: 0, label: 'Zero', size: 0 }, { x: 19, y: 1.23456789, size: 4 }] })
+  try {
+    const initial = await downloadExport(container, capture)
+    assert.deepEqual(initial.rows[7], ['function_sample', 1, 'Curve', 7, 7, null, null])
+    typeInto(query(container, 'input[type=range]'), '3')
+    const updated = await downloadExport(container, capture)
+    assert.equal(updated.sizeLabel, 'Area')
+    assert.equal(updated.rows.length, 10)
+    assert.deepEqual(updated.rows.slice(7), [
+      ['function_sample', 1, 'Curve', 7, 21, null, null],
+      ['point', 2, 'Raw', 2, 0, 'Zero', 0],
+      ['point', 2, 'Raw', 19, 1.23456789, null, 4],
+    ])
+  } finally {
+    unmount()
+  }
+})
+
+test('pie, Pareto, radar, heatmap, timeline and animation export their component data', async (t) => {
+  const capture = captureExports(t)
+  const slices = Array.from({ length: 42 }, (_, index) => ({ label: 'Slice ' + index, value: index }))
+  const samples = [
+    [{ component: 'PieChart', slices }, slices.map(({ label, value }) => [label, value])],
+    [{ component: 'ParetoChart', items: [{ label: 'Zero', value: 0 }, { label: 'High', value: 12 }] }, [['Zero', 0], ['High', 12]]],
+    [{ component: 'ParetoChart', items: [{ label: 'Zero', value: 0 }] }, [['Zero', 0]]],
+    [{ component: 'RadarChart', axes: ['A', 'B', 'C'], series: [{ label: 'Set', values: [0, null, 3] }] },
+      [[1, 'Set', 1, 'A', 0], [1, 'Set', 2, 'B', null], [1, 'Set', 3, 'C', 3]]],
+    [{ component: 'Heatmap', rowLabels: ['Row'], columnLabels: ['A', 'B'], values: { '@path': '/matrix' } },
+      [[1, 'Row', 1, 'A', 0], [1, 'Row', 2, 'B', null]]],
+    [{ component: 'Timeline', events: [{ when: 'Today', title: 'Release', status: 'done' }] }, [['Today', 'Release', null, 'done']]],
+    [{ component: 'FramePlayer', frames: [{ label: 'First', items: [{ value: 0 }] }, { label: 'Empty', items: [] }, { label: 'Final', items: [{ value: 1, state: 'done' }] }] },
+      [[1, 'First', 1, '1', 0, 'idle'], [2, 'Empty', null, null, null, null], [3, 'Final', 1, '1', 1, 'done']]],
+  ]
+  for (const [component, expected] of samples) {
+    const { container, unmount } = exportView([{ id: 'root', ...component }], { matrix: [[0, null]] })
+    try {
+      assert.ok(container.querySelector('.a2ui-export'), component.component + ' should allow export')
+      const exported = await downloadExport(container, capture)
+      assert.equal(exported.component, component.component)
+      assert.deepEqual(exported.rows, expected)
+    } finally {
+      unmount()
+    }
+  }
+})
+
+test('preview and failed calls omit export; compact history can export from metadata alone', async (t) => {
+  const capture = captureExports(t)
+  const messages = exportMessages([{ id: 'root', component: 'BarChart', categories: ['A'], series: [{ label: 'Count', values: [0] }] }])
+  const { callId, sessionId } = viewProps()
+  const feed = sessionEvents()
+  feeds.set(sessionId, feed)
+  const view = mount(React.createElement(View, viewProps({
+    callId, sessionId, phase: 'preparing',
+    block: { phase: 'preparing', callId, name: 'a2ui', subCalls: [] },
+  })))
+  try {
+    const raw = JSON.stringify({ presentation: 'compact', messages })
+    act(() => feed.append(toolDelta(1, callId, raw.slice(0, -1), { name: 'a2ui' })))
+    assert.ok(view.container.querySelector('.a2ui-chart-svg'))
+    assert.equal(view.container.querySelector('.a2ui-export'), null)
+
+    const block = { ...surfaceBlock(messages), call: undefined }
+    block.meta.presentation = 'compact'
+    view.render(React.createElement(View, viewProps({ callId, sessionId, block: { ...block, isError: true } })))
+    assert.equal(view.container.querySelector('.a2ui-export'), null)
+
+    view.render(React.createElement(View, viewProps({ callId, sessionId, block })))
+    assert.ok(view.container.querySelector('.a2ui-compact'))
+    const exported = await downloadExport(view.container, capture)
+    assert.deepEqual(exported.rows, [[1, 'Count', 1, 'A', 0]])
+  } finally {
+    view.unmount()
+    feeds.delete(sessionId)
+  }
+})
+
+test('oversize exports fail visibly without creating a partial file', (t) => {
+  const capture = captureExports(t)
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'Table',
+    columns: Array.from({ length: 24 }, (_, index) => ({ key: 'value', label: String(index) })),
+    rows: { '@path': '/rows' },
+  }], { rows: Array.from({ length: 12 }, () => ({ value: '字'.repeat(16_000) })) })
+  try {
+    click(query(container, '.a2ui-export-button[data-format=csv]'))
+    assert.match(query(container, '.a2ui-export-error').textContent, /too large/u)
+    assert.equal(capture.downloads.length, 0)
+    assert.equal(container.querySelectorAll('tbody tr').length, 12)
+  } finally {
+    unmount()
+  }
+})
+
+test('BoxPlot supports group and outlier reads while downloads separate observations from statistics', async (t) => {
+  const capture = captureExports(t)
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'BoxPlot', caption: 'Outlier review', valueSuffix: 'ms',
+    series: [{ label: 'Baseline', values: { '@path': '/baseline' } }, { label: 'Constant', values: [0, 0] },
+      { label: 'No values', values: [null] }],
+  }], { baseline: [100, 1, 2, null, 3, 4, 5] })
+  const keyboard = (element, key) => act(() => element.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true })))
+  const queued = sent.length
+  try {
+    const frame = query(container, '.a2ui-distribution .a2ui-plot-frame')
+    const point = query(frame, 'circle[data-distribution-outlier="100"]')
+    const panel = query(container, '.a2ui-box-readout')
+    assert.equal(frame.nextElementSibling, panel)
+    assert.equal(panel.textContent, '')
+    assert.ok(frame.querySelector('[data-distribution-index="1"] [data-box-flat]'))
+    act(() => point.dispatchEvent(new window.Event('pointerover', { bubbles: true })))
+    assert.match(panel.textContent, /Outlier: 100/u)
+    assert.equal(frame.querySelector('[role=tooltip]'), null)
+    act(() => point.dispatchEvent(new window.Event('pointerout', { bubbles: true })))
+    assert.equal(panel.textContent, '')
+    keyboard(frame, 'Home')
+    assert.match(panel.textContent, /Baseline.*Median: 3.5/u)
+    assert.match(query(frame, '[role=status]').textContent, /Baseline.*Median: 3.5/u)
+    keyboard(frame, 'End')
+    assert.equal(query(container, '.a2ui-box-readout'), panel)
+    assert.match(panel.textContent, /No values.*Valid samples: 0/u)
+    keyboard(frame, 'Escape')
+    assert.equal(panel.textContent, '')
+
+    const raw = await downloadExport(query(container, '[data-dataset=samples]'), capture)
+    const stats = await downloadExport(query(container, '[data-dataset=summary]'), capture)
+    const csv = await downloadExport(query(container, '[data-dataset=summary]'), capture, 'csv')
+    assert.equal(raw.dataset, 'samples')
+    assert.deepEqual(raw.rows.slice(0, 4), [[1,'Baseline',1,100],[1,'Baseline',2,1],[1,'Baseline',3,2],[1,'Baseline',4,null]])
+    assert.equal(stats.quartileMethod, 'R-7')
+    assert.deepEqual(stats.rows[0], [1,'Baseline',6,1,1,2.25,3.5,4.75,100,1,5,1,[100]])
+    assert.deepEqual(stats.rows[2].slice(2, 7), [0,1,null,null,null])
+    assert.match(csv, /1,"Baseline",6,1,1,2\.25,3\.5,4\.75,100,1,5,1,"\[100\]"/u)
+    assert.deepEqual(capture.downloads.map((file) => file.filename), [
+      'a2ui-Outlier review-samples.json', 'a2ui-Outlier review-summary.json', 'a2ui-Outlier review-summary.csv',
+    ])
+    assert.equal(sent.length, queued)
+  } finally {
+    unmount()
+  }
+})
+
+test('Histogram exposes empty bins and downloads interval bounds separately from samples', async (t) => {
+  const capture = captureExports(t)
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'Histogram', caption: 'Distribution', bins: 4, values: { '@path': '/values' }, valueSuffix: 'ms',
+  }], { values: [0, 4, 4, 8, null] })
+  try {
+    const frame = query(container, '.a2ui-distribution .a2ui-plot-frame')
+    assert.deepEqual([...frame.querySelectorAll('[data-histogram-count]')].map((bar) => Number(bar.dataset.histogramCount)), [1, 0, 2, 1])
+    act(() => frame.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'End', bubbles: true })))
+    assert.match(query(frame, '[role=status]').textContent, /\[6, 8\] ms.*Frequency: 1/u)
+    assert.match(query(frame, '[role=tooltip]').textContent, /\[6, 8\] ms.*Frequency: 1/u)
+    assert.equal(container.querySelector('.a2ui-box-readout'), null)
+    const raw = await downloadExport(query(container, '[data-dataset=samples]'), capture, 'csv')
+    const stats = await downloadExport(query(container, '[data-dataset=summary]'), capture)
+    assert.match(raw, /1,0\r\n2,4\r\n3,4\r\n4,8\r\n5,\r\n$/u)
+    assert.deepEqual(stats.rows, [[0,2,1,false],[2,4,0,false],[4,6,2,false],[6,8,1,true]])
+    assert.equal(stats.unit, 'ms')
+    assert.equal(stats.requestedBins, 4)
+  } finally {
+    unmount()
+  }
+})
+
+test('Diagram supports authored arrow direction, highlights neighbors, zooms and exports complete graph JSON', async (t) => {
+  const capture = captureExports(t)
+  const nodes = [
+    { id:'a', label:'数据中台及它负责协调的后续服务', kind:'decision' },
+    { id:'b', label:'Data' }, { id:'c', label:'API' }, { id:'d', label:'Detached <b>text</b>' },
+  ]
+  const edges = [{ from:'a', to:'b', label:'Shares' }, { from:'a', to:'c', directed:true, label:'Creates' }]
+  const {container,unmount} = exportView([{
+    id:'root', component:'Diagram', mode:'relationship', direction:'LR', caption:'Service links',
+    nodes:{ '@path':'/nodes' }, edges:{ '@path':'/links' },
+  }], { nodes, links:edges })
+  const queued=sent.length
+  try {
+    const graph=query(container,'.a2ui-diagram')
+    const svg=query(graph,'svg')
+    const details=query(graph,'.a2ui-diagram-toolbar .a2ui-diagram-details')
+    assert.equal(details.textContent,'')
+    const [a,b,c,d]=[...svg.querySelectorAll('[data-diagram-index]')]
+    assert.ok(a.querySelector('polygon'))
+    assert.ok(a.querySelectorAll('tspan').length > 1)
+    assert.equal(d.getAttribute('aria-label'),nodes[3].label)
+    assert.equal(d.querySelector('b'),null)
+    const links=[...svg.querySelectorAll('.a2ui-diagram-link')]
+    assert.equal(links[0].getAttribute('marker-end'),null)
+    assert.match(links[1].getAttribute('marker-end'),/^url\(#a2ui-diagram-/u)
+    click(a)
+    assert.deepEqual([a,b,c,d].map(n=>n.dataset.highlight),['active','connected','connected','dim'])
+    assert.equal(a.getAttribute('aria-pressed'),'true')
+    assert.match(details.textContent,/2 adjacent nodes/u)
+    click(svg)
+    assert.equal(a.getAttribute('aria-pressed'),'true')
+    click(query(graph,'.a2ui-caption'))
+    assert.equal(a.getAttribute('aria-pressed'),'false')
+    assert.equal(details.textContent,'')
+    assert.ok(!c.hasAttribute('data-highlight'))
+    assert.equal(query(graph,'.a2ui-diagram-toolbar .a2ui-diagram-details'),details)
+    click(a)
+    click(window.document.body)
+    assert.equal(a.getAttribute('aria-pressed'),'false')
+    act(()=>a.focus())
+    act(()=>a.dispatchEvent(new window.KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true})))
+    assert.equal(window.document.activeElement,b)
+    assert.equal(b.getAttribute('tabindex'),'0')
+    act(()=>b.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Enter',bubbles:true})))
+    assert.equal(b.getAttribute('aria-pressed'),'true')
+    assert.equal(c.dataset.highlight,'dim')
+    act(()=>b.dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true})))
+    assert.equal(b.getAttribute('aria-pressed'),'false')
+    assert.ok(!c.hasAttribute('data-highlight'))
+
+    const width=Number(svg.getAttribute('width'))
+    const zoom=query(graph,'button[aria-label="Zoom in"]')
+    click(zoom)
+    assert.ok(Number(svg.getAttribute('width'))>width)
+    const fit=[...graph.querySelectorAll('button')].find(button=>button.textContent==='Fit view')
+    assert.ok(fit)
+    click(fit)
+    assert.equal(Number(svg.getAttribute('width')),width)
+    assert.equal(graph.querySelector('[data-format=csv]'),null)
+    const json=await downloadExport(graph,capture)
+    assert.deepEqual(json.nodes,nodes)
+    assert.deepEqual(json.edges,[{...edges[0],directed:false},edges[1]])
+    assert.equal(json.mode,'relationship')
+    assert.equal(json.direction,'LR')
+    assert.equal(sent.length,queued)
+  } finally {
+    unmount()
+  }
+})
+
+test('Diagram flow previews are inert and render arrowheads after history replay', () => {
+  const messages=exportMessages([{
+    id:'root',component:'Diagram',nodes:[{id:'a',label:'Start',kind:'start'},{id:'b',label:'End',kind:'end'}],
+    edges:[{from:'a',to:'b',label:'Next'}],
+  }])
+  const {callId,sessionId}=viewProps()
+  const feed=sessionEvents()
+  feeds.set(sessionId,feed)
+  const view=mount(React.createElement(View,viewProps({callId,sessionId,phase:'preparing',
+    block:{phase:'preparing',callId,name:'a2ui',subCalls:[]}})))
+  try {
+    const raw=JSON.stringify({presentation:'compact',messages})
+    act(()=>feed.append(toolDelta(1,callId,raw.slice(0,-1),{name:'a2ui'})))
+    assert.ok(view.container.querySelector('.a2ui-diagram-link[marker-end]'))
+    assert.equal(view.container.querySelector('.a2ui-diagram-node[role=button]'),null)
+    assert.equal(view.container.querySelector('.a2ui-diagram-tools'),null)
+    assert.equal(view.container.querySelector('.a2ui-export'),null)
+    const block={...surfaceBlock(messages),call:undefined}
+    view.render(React.createElement(View,viewProps({callId,sessionId,block})))
+    assert.ok(view.container.querySelector('.a2ui-diagram-node[role=button]'))
+    assert.ok(view.container.querySelector('.a2ui-export [data-format=json]'))
+  } finally {
+    view.unmount()
+    feeds.delete(sessionId)
+  }
+})

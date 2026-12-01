@@ -3,9 +3,9 @@
 > **Make data-heavy AI answers easier to understand.**
 > *Let the agent answer with an inline, on-demand A2UI surface when a picture explains better than a paragraph.*
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-198%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-221%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
@@ -13,22 +13,23 @@
 
 **dsh-a2ui** brings Google A2UI 1.0 to DeepSeek Harness (DSH). The agent can generate interactive charts, sortable tables, and forms inline when an answer calls for them. Charts can appear progressively, and hover, legend toggles, and sliders work locally.
 
-### What's new in v0.4.0
+### What's new in v0.5.0
 
-- **More charts.** Create heatmaps, Pareto charts, and radar charts. Scatter plots support bubbles and linear regression, and vertical non-stacked bar charts support error bars.
-- **Lighter layouts.** Use timelines for events, `Section` for short groups of content, and compact presentation for a single chart or a small block.
+- **Downloadable data.** Export CSV or JSON after rendering. Legend toggles and axis limits leave the source data intact.
+- **Statistical charts.** Box plots and histograms offer separate exports for raw samples and computed summaries.
+- **Flowcharts and relationship diagrams.** Highlight node connections, zoom or fit the view, and export nodes and edges as JSON.
 
-[Read the v0.4.0 release notes](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.4.0)
+[Read the v0.5.0 release notes](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
 
 ---
 
 ## Quick start
 
-- **DSH interface.** Open Plugins → Add plugin and enter `dsh-a2ui` to install the latest version from your selected npm registry. [npm package](https://www.npmjs.com/package/dsh-a2ui)
-- **Command line.** Run `dsh plugin --profile desktop add dsh-a2ui`. Use `web` in place of `desktop` for the web profile.
-- **GitHub or offline install.** Enter `github:ChimeSky/dsh-a2ui#v0.4.0` in Add plugin, or download `dsh-a2ui.tgz` and enter its absolute path. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.4.0)
+- **Install v0.5.0 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.5.0`.
+- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.5.0`. Use `web` in place of `desktop` for the web profile.
+- **Offline install.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
 
-Restart DSH after updating, then ask as usual. The agent decides whether an answer calls for a visual interface.
+Enter `dsh-a2ui` to install the selected npm registry’s `latest` version. Restart DSH after updating. [npm package](https://www.npmjs.com/package/dsh-a2ui)
 
 ---
 
@@ -109,6 +110,12 @@ The rule: anything the interface can do locally must not send a message. Only an
 
 Every component follows DSH's light/dark theme (`--dsw-alias-*` tokens), supports keyboard operation and ARIA labels; tables scroll horizontally and charts scale proportionally on narrow screens.
 
+### Export data
+
+After a card finishes rendering, use **CSV** or **JSON** beneath a table or chart. Exports use the current resolved data and preserve source order, zeroes, and numeric precision. Tables export all supplied rows for their declared columns, regardless of folding or sorting. Hiding a series or clipping an axis keeps the source data in the export. Function plots export samples evaluated with the current variables. Scatter and bubble plots retain their original coordinates and sizes.
+
+CSV uses UTF-8 and leaves missing cells blank. Text that spreadsheet software might evaluate as a formula receives a protective prefix. Choose JSON to keep that text verbatim, distinguish empty strings from missing values, or preserve nested objects.
+
 ## Components
 
 Default `catalogId` is `dsh-a2ui/catalog/v1` (everything below); the official basic catalog id is also accepted (first 18 only).
@@ -117,7 +124,7 @@ Default `catalogId` is `dsh-a2ui/catalog/v1` (everything below); the official ba
 
 `Text`, `Image`, `Icon`, `Video`, `AudioPlayer`, `Row`, `Column`, `List`, `Card`, `Tabs`, `Modal`, `Divider`, `Button`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider`, `DateTimeInput` — plus `checks` validation rules (`required`, `regex`, `length`, `numeric`, `email`) that disable the action button and show the message when they fail.
 
-### Extension catalog (13)
+### Extension catalog (16)
 
 | Component | Notes |
 |---|---|
@@ -125,6 +132,9 @@ Default `catalogId` is `dsh-a2ui/catalog/v1` (everything below); the official ba
 | `BarChart` | Grouped, stacked or horizontal bars, with optional error bars for vertical non-stacked bars |
 | `ParetoChart` | Descending category bars with a cumulative share line |
 | `RadarChart` | Compare profiles on a shared scoring scale |
+| `Diagram` | Flowcharts and relationship diagrams with branches, loops, node highlighting, zoom, and JSON export |
+| `BoxPlot` | Compare sample distributions using medians, quartiles, whiskers and outliers |
+| `Histogram` | Count observations across numeric intervals with an optional bin count |
 | `LineChart` | Line, area, smooth curves, point markers |
 | `PieChart` | Pie or donut with a percentage legend |
 | `Stat` | KPI tile: value, unit, delta, trend colour |
@@ -146,6 +156,16 @@ Set `regression: "linear"` on a scatter series to fit a straight line from its o
 Ordinary and grouped vertical `BarChart` series support `errorBars: [{ "lower": 8, "upper": 14 }, null]` or a bound array. Provide one slot per category and use `null` for a bar without an interval. The absolute bounds must contain the bar value. Set `errorLabel` to the known interval meaning, such as “95% confidence interval”, to show it alongside the raw bounds in the tooltip.
 
 `RadarChart` uses `axes: ["Speed", "Accuracy", "Stability"]` and `series: [{ "label": "Option A", "values": [80, 90, null] }]`. Supply 3–8 dimensions. Both the axis names and each series' values can bind to the data model. Every axis uses the same `min` and `max`, with a default range of 0–100. A `null` score leaves a gap. Hover, tap, or use the arrow keys to inspect raw scores for an axis. Use the legend to toggle series. Numbered axes keep full names readable in narrow layouts.
+
+`BoxPlot` accepts `series: [{ "label": "Option A", "values": [1, 2, 3, 4, 20] }]`. Each group can bind its sample array. Quartiles use R-7 linear interpolation. The whiskers reach the furthest observations within 1.5 IQR of the quartiles, and observations beyond the fences are shown separately.
+
+`Histogram` accepts `values: [0, 1, 1, 2]` or a bound array. Set `bins` (1–40) or omit it to use Sturges’ rule. Intervals include the lower bound and exclude the upper bound, except the final interval, which also includes its upper bound. Constant samples produce a single bin.
+
+Both charts count real zeros and skip `null` when computing statistics. Export the source samples and computed summaries separately as CSV or JSON.
+
+`Diagram` takes `nodes: [{ "id": "a", "label": "Start", "kind": "start" }, { "id": "b", "label": "Process", "kind": "step" }]` and `edges: [{ "from": "a", "to": "b", "label": "Next" }]`. Both arrays can bind to the data model. Set `mode` to `flow` or `relationship`, and `direction` to `TB` or `LR`. Relationship edges default to undirected, with a `directed` override per edge.
+
+Select a node to highlight its neighbors and see its details in the toolbar. Select it again or click outside the plot to clear the highlight. Diagrams support keyboard selection, zoom, fit view, and JSON export. Each can contain up to 40 nodes, 100 edges, and 4 edges per node pair.
 
 ### Bindings and functions
 
@@ -254,7 +274,7 @@ npm run pack:vendor              # regenerate vendor/dsh-a2ui-<version>.tgz
 npm run all                      # all of the above
 ```
 
-v0.4.0 passes 198 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
+v0.5.0 passes 221 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
 
 `index.js`, `lib/**` and `client.js` are build artifacts committed to the repository so that `dsh plugin add github:` works without a build step; rerun `npm run build` and commit after changing `src/`. The build never deletes a file and does not use esbuild (the sandbox refuses its native service pipes).
 

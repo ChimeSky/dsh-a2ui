@@ -4,9 +4,9 @@
 > 
 > *Make data-heavy AI answers easier to understand with inline, on-demand A2UI visualizations.*
 
-[![Version](https://img.shields.io/badge/version-0.4.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-198%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-221%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
@@ -14,22 +14,23 @@
 
 **dsh-a2ui** 是基于 Google A2UI 1.0 的 DeepSeek Harness（DSH）插件。Agent 可以在对话中按需生成交互图表、可排序表格和表单。图表支持流式显示，悬停、图例切换和滑块调参均在本地完成。
 
-### v0.4.0 新功能
+### v0.5.0 新功能
 
-- **更多数据图表** — 支持热力图、帕累托图和雷达图，散点图可以编码气泡大小并显示线性回归，竖向非堆叠柱状图可以显示误差棒。
-- **更轻的展示方式** — 时间线适合整理事件，`Section` 可以组织短内容，单张图或短内容可用紧凑模式嵌入回答。
+- **数据可下载**。完成渲染后可下载 CSV 或 JSON。图例显隐与坐标轴裁剪不会删掉源数据。
+- **统计图表**。箱线图和直方图支持分别导出原始样本与统计摘要。
+- **流程图与关系图**。可高亮节点关系、缩放和适配视图，并导出节点与连线的 JSON。
 
-[查看 v0.4.0 发布说明](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.4.0)
+[查看 v0.5.0 发布说明](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
 
 ---
 
 ## 快速开始
 
-- **DSH 界面** — 打开「插件」→「添加插件」，输入 `dsh-a2ui` 安装所选 npm 源的最新版。 [npm 包页面](https://www.npmjs.com/package/dsh-a2ui)
-- **命令行** — 运行 `dsh plugin --profile desktop add dsh-a2ui`。Web 端可把 `desktop` 换成 `web`。
-- **GitHub 或离线安装** — 在「添加插件」中输入 `github:ChimeSky/dsh-a2ui#v0.4.0`，或下载 `dsh-a2ui.tgz` 后输入文件的绝对路径。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.4.0)
+- **在 DSH 安装 v0.5.0**。打开「插件」→「添加插件」，输入 `github:ChimeSky/dsh-a2ui#v0.5.0`。
+- **命令行**。运行 `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.5.0`。Web 端可将 `desktop` 换成 `web`。
+- **离线安装**。下载 `dsh-a2ui.tgz`，在「添加插件」里输入文件的绝对路径。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
 
-更新后重启 DSH，再照常提问。Agent 会根据回答内容决定是否生成界面。
+输入 `dsh-a2ui` 会安装所选 npm 源的 `latest` 版本。更新后重启 DSH。 [npm 包页面](https://www.npmjs.com/package/dsh-a2ui)
 
 ---
 
@@ -110,6 +111,12 @@ npm 统计整个包，GitHub Release 统计插件 `.tgz` 附件，GitHub Clones 
 
 所有组件跟随 DSH 的明暗主题（`--dsw-alias-*` 变量），支持键盘操作与 ARIA 标签；窄屏下表格横向滚动、图表等比缩放。
 
+### 导出数据
+
+卡片生成完毕后，表格和图表下方提供 **CSV** 和 **JSON** 下载。下载使用当前数据绑定的结果，保留源顺序、零值和原始数值精度。表格按声明的列导出全部供给的行，展开或排序不会改变导出内容。图例隐藏和坐标轴裁剪也不会删掉源数据。函数图按当前变量导出采样点，散点和气泡保留原始坐标与大小。
+
+CSV 使用 UTF-8，缺失项留空。可能被表格软件当作公式的文本会加上文本前缀。需要保留这类文本原样、区分空字符串和缺失值，或保留嵌套对象时，选择 JSON。
+
 ## 组件
 
 `catalogId` 默认 `dsh-a2ui/catalog/v1`（含下表全部组件）；也接受官方 basic catalog id（此时只允许前 18 个）。
@@ -118,7 +125,7 @@ npm 统计整个包，GitHub Release 统计插件 `.tgz` 附件，GitHub Clones 
 
 `Text`、`Image`、`Icon`、`Video`、`AudioPlayer`、`Row`、`Column`、`List`、`Card`、`Tabs`、`Modal`、`Divider`、`Button`、`TextField`、`CheckBox`、`ChoicePicker`、`Slider`、`DateTimeInput`，以及 `checks` 校验规则（`required` / `regex` / `length` / `numeric` / `email`）：校验失败时按钮禁用并显示错误。
 
-### 扩展 catalog（13）
+### 扩展 catalog（16）
 
 | 组件 | 说明 |
 |---|---|
@@ -126,6 +133,9 @@ npm 统计整个包，GitHub Release 统计插件 `.tgz` 附件，GitHub Clones 
 | `BarChart` | 分组 / 堆叠 / 横向柱状图，普通和分组竖向柱支持误差棒 |
 | `ParetoChart` | 分类降序柱状图与累计占比折线 |
 | `RadarChart` | 在同一评分刻度上比较多组维度分数 |
+| `Diagram` | 流程图与关系图，支持分支、回路、节点高亮、缩放和 JSON 导出 |
+| `BoxPlot` | 从样本计算中位数、四分位数、须线和离群点，比较多组分布 |
+| `Histogram` | 按连续数值区间统计频数，可指定分箱数 |
 | `LineChart` | 折线、面积、平滑曲线、数据点 |
 | `PieChart` | 饼图 / 环形图 + 图例百分比 |
 | `Stat` | KPI 指标卡（值、单位、变化量、趋势色） |
@@ -147,6 +157,16 @@ npm 统计整个包，GitHub Release 统计插件 `.tgz` 附件，GitHub Clones 
 普通或分组竖向 `BarChart` 支持在系列里设置 `errorBars: [{ "lower": 8, "upper": 14 }, null]`，也可绑定数组。每个条目对应一个类别，`null` 表示该柱没有误差棒，上下界应包含柱值。`errorLabel` 可标明已有的区间含义，例如「95% 置信区间」，悬停可查看完整上下界。
 
 `RadarChart` 使用 `axes: ["速度", "准确率", "稳定性"]` 和 `series: [{ "label": "方案 A", "values": [80, 90, null] }]`。支持 3–8 个维度，维度名称和系列分数数组都可绑定数据模型。所有维度共享 `min` 和 `max`，默认 0–100。用 `null` 表示缺失，图上会断开对应线段。悬停、触屏点按或方向键都可查看该维度的各组原始分数，点击图例可以显隐系列。长名称在窄栏里会通过编号对照完整展示。
+
+`BoxPlot` 接收 `series: [{ "label": "方案 A", "values": [1, 2, 3, 4, 20] }]`，每组 `values` 也可以绑定数据。按 R-7 线性插值计算四分位数，须线端点取 1.5 倍四分位距范围内最外侧的实际样本，超出范围的点单独标记。
+
+`Histogram` 接收 `values: [0, 1, 1, 2]` 或数据绑定，可设 `bins`（1–40）。省略 `bins` 时使用 Sturges 规则。区间左闭右开，最后一箱也包含右端点。常量样本显示为一个箱。
+
+两类图都保留真实零值，跳过 `null` 进行统计，并分别提供原始样本与统计摘要的 CSV、JSON 导出。
+
+`Diagram` 使用 `nodes: [{ "id": "a", "label": "开始", "kind": "start" }, { "id": "b", "label": "处理", "kind": "step" }]` 和 `edges: [{ "from": "a", "to": "b", "label": "下一步" }]`。数组可绑定数据模型。`mode` 可选 `flow` 或 `relationship`，`direction` 可选 `TB` 或 `LR`。关系图默认无箭头，可逐条设置 `directed`。
+
+点击节点可高亮相邻关系，详情显示在缩放工具栏。点击同一节点或绘图区外可取消。图解支持键盘选择、缩放、适配视图和 JSON 导出。每张图最多 40 个节点、100 条边，同一对节点之间最多 4 条边。
 
 ### 数据绑定与函数
 
@@ -255,7 +275,7 @@ npm run pack:vendor              # 重新生成 vendor/dsh-a2ui-<version>.tgz
 npm run all                      # 以上全部
 ```
 
-v0.4.0 通过 198 个自动化用例、19 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+v0.5.0 通过 221 个自动化用例、19 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 `index.js`、`lib/**`、`client.js` 是构建产物，随仓库提交，便于 `dsh plugin add github:` 直接安装；改源码后重新执行 `npm run build` 再提交。构建不会删除任何文件，也不会使用 esbuild（受限沙箱禁止其原生服务所需的管道）。
 

@@ -85,12 +85,34 @@ profileManifest.dsh.profile.bundles = [NAME]
 await writeFile(manifestPath, `${JSON.stringify(profileManifest, null, 2)}\n`, 'utf8')
 if (!report('re-enable', verifyInstall({ dshHome: home, profile }), 'pass')) failures += 1
 
+// A Git checkout may convert newlines, but content changes still fail verification.
+const convertedFile = 'locale/en.json'
+const convertedPath = join(profileDir, 'node_modules', NAME, convertedFile)
+const original = await readFile(convertedPath, 'utf8')
+const converted = original.includes('\r\n') ? original.replace(/\r\n/gu, '\n') : original.replace(/\n/gu, '\r\n')
+await writeFile(convertedPath, converted)
+const convertedResult = verifyInstall({ dshHome: home, profile })
+if (!report('a Git newline conversion is accepted', convertedResult, 'pass') ||
+    !convertedResult.passes.includes(`same after newline normalization: ${convertedFile}`)) failures += 1
+await writeFile(convertedPath, converted.replace(/"([^"]+)"/u, '"changed"'))
+const changedResult = verifyInstall({ dshHome: home, profile })
+if (!report('changed runtime contents are detected', changedResult, 'fail') ||
+    !changedResult.failures.includes(`byte-identical: ${convertedFile}`)) failures += 1
+await writeFile(convertedPath, original)
+
 // A version skew must be caught (the checks compare against the repository).
 const installedManifestPath = join(profileDir, 'node_modules', NAME, 'package.json')
 const installedManifest = JSON.parse(await readFile(installedManifestPath, 'utf8'))
 installedManifest.version = '0.0.1-skew'
 await writeFile(installedManifestPath, `${JSON.stringify(installedManifest, null, 2)}\n`, 'utf8')
 if (!report('version skew is detected', verifyInstall({ dshHome: home, profile }), 'fail')) failures += 1
+
+installedManifest.version = manifest.version
+installedManifest.dsh.bundle.patch = './missing.patch.yml'
+await writeFile(installedManifestPath, `${JSON.stringify(installedManifest, null, 2)}\n`, 'utf8')
+const manifestResult = verifyInstall({ dshHome: home, profile })
+if (!report('same-version metadata changes are detected', manifestResult, 'fail') ||
+    !manifestResult.failures.includes('package metadata matches source')) failures += 1
 
 console.log('\nNot covered by this harness (needs a running Host + browser):')
 console.log('  · rendering a card in the GUI, clicking an action, and the queued user message')

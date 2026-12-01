@@ -4,6 +4,7 @@ import type { A2UIComponent } from '../shared/validate.js'
 import { ChartTooltip } from './chart-tooltip.js'
 import { accessibilityAttributes, fallback, resolveContext, text, type Scope } from './context.js'
 import { h } from './h.js'
+import { dataExport } from './data-export.js'
 
 interface DisplayProps {
   component: A2UIComponent
@@ -259,6 +260,13 @@ function HeatmapGrid({ component, data, scope }: HeatmapGridProps): ReturnType<t
         t('heatmapMissing'),
       ) : null,
     ),
+    dataExport(scope, component, ['row_index', 'row', 'column_index', 'column', 'value'], function* () {
+      for (const [row, cells] of values.entries()) {
+        for (const [column, value] of cells.entries()) {
+          yield [row + 1, rowLabels[row], column + 1, columnLabels[column], value]
+        }
+      }
+    }, unit ? { unit } : undefined),
     selected !== undefined && lines.length > 0
       ? h(ChartTooltip, { anchor: selected.anchor, lines, viewport: scrollRef.current ?? undefined,
         viewportStartCorner: cornerRef.current ?? undefined })
@@ -300,5 +308,8 @@ export function TimelineView({ component, scope }: DisplayProps): ReturnType<typ
         ),
       )),
     ),
+    dataExport(scope, component, ['when', 'title', 'description', 'status'], function* () {
+      for (const event of events.value) yield [event.when, event.title, event.description, event.status]
+    }),
   )
 }

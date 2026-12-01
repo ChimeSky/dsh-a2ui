@@ -22,6 +22,8 @@ import { axisFraction, fitLinearRegression, plotPointList, visibleRegressionSegm
 import { chartSeriesValues, resolveErrorRanges, resolveParetoItems, type ErrorRange, type ParetoItem } from '../shared/display-data.js'
 import { bindingPointer } from './fields.js'
 import { ChartTooltip } from './chart-tooltip.js'
+import { categoricalExport, dataExport } from './data-export.js'
+import { interpolateNumber } from '../shared/distribution.js'
 
 const VIEW_WIDTH = 640
 const PAD = { top: 18, right: 16, bottom: 30, left: 46 }
@@ -79,6 +81,7 @@ function niceScale(values: number[], forcedMin?: number, forcedMax?: number, tic
   const niceMin = forcedMin === undefined ? Math.floor(min / step) * step : min
   const niceMax = forcedMax === undefined ? Math.ceil(max / step) * step : max
   if (!Number.isFinite(niceMin) || !Number.isFinite(niceMax)) return scatterScale(finite, forcedMin, forcedMax)
+  if (step < 1e-10) return scatterScale(finite, forcedMin, forcedMax)
   const ticks: number[] = []
   for (let i = 0; i < 12; i++) {
     const raw = niceMin + i * step
@@ -150,8 +153,8 @@ export function caption(scope: Scope, component: A2UIComponent): ReturnType<type
   return h('p', { className: 'a2ui-caption' }, text(scope, component.caption))
 }
 
-export function emptyChart(scope: Scope, component: A2UIComponent, message: string): ReturnType<typeof h> {
-  return h('div', { className: 'a2ui-chart-wrap' }, caption(scope, component), h('p', { className: 'a2ui-caption' }, message))
+export function emptyChart(scope: Scope, component: A2UIComponent, message: string, footer: React.ReactNode = null): ReturnType<typeof h> {
+  return h('div', { className: 'a2ui-chart-wrap' }, caption(scope, component), h('p', { className: 'a2ui-caption' }, message), footer)
 }
 
 function chartHeight(component: A2UIComponent, fallback: number): number {
@@ -264,7 +267,8 @@ export function renderBarChart(scope: Scope, component: A2UIComponent): ReturnTy
   const suffix = component.valueSuffix === undefined ? '' : text(scope, component.valueSuffix)
   const all = series.flatMap((entry) => entry.values.filter((value) => value !== undefined))
   if (allSeries.some((entry) => entry.invalidErrors)) return emptyChart(scope, component, view.t('displayInvalid'))
-  if (categories.length === 0 || series.length === 0 || all.length === 0) return emptyChart(scope, component, view.t('chartEmpty'))
+  const footer = categoricalExport(scope, component, categories, allSeries, categories.length, suffix)
+  if (categories.length === 0 || series.length === 0 || all.length === 0) return emptyChart(scope, component, view.t('chartEmpty'), footer)
 
   const toggle = (index: number): void => {
     setHover(null)
@@ -500,16 +504,19 @@ export function renderBarChart(scope: Scope, component: A2UIComponent): ReturnTy
       ),
       tooltip,
     ),
-    legend({ series: allSeries, hidden, onToggle: toggle }),
+    component.showLegend === false ? null : legend({ series: allSeries, hidden, onToggle: toggle }),
     suffix === '' ? null : h('p', { className: 'a2ui-caption' }, `(${suffix})`),
+    footer,
   )
 }
 
 /** `LineChart` */
 export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnType<typeof h> {
   const view = scope.view
-  const categories = Array.isArray(component.categories) ? (component.categories as unknown[]).map((entry) => text(scope, entry)) : []
+  const resolvedCategories = anyValue(scope, component.categories)
+  const categories = Array.isArray(resolvedCategories) ? resolvedCategories.map((entry) => text(scope, entry)) : []
   const allSeries = readSeries(scope, component)
+  const clipId = 'a2ui-line-clip-' + React.useId().replace(/[^a-zA-Z0-9_-]/gu, '')
   const [hidden, setHidden] = React.useState<Set<number>>(() => new Set())
   const [hoverIndex, setHoverIndex] = React.useState<number | null>(null)
   const tooltipAnchor = React.useRef<SVGCircleElement>(null)
@@ -518,14 +525,24 @@ export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnT
   const smooth = component.curve === 'smooth'
   const showPoints = component.showPoints !== false
   const all = series.flatMap((entry) => entry.values).filter((value) => value !== undefined)
-  if (all.length === 0) return emptyChart(scope, component, view.t('chartEmpty'))
+  const exportCount = Math.max(categories.length, ...allSeries.map((entry) => entry.values.length))
+  const unit = text(scope, component.valueSuffix)
+  const footer = categoricalExport(scope, component, categories, allSeries, exportCount, unit)
+  if (all.length === 0) return emptyChart(scope, component, view.t('chartEmpty'), footer)
   const height = chartHeight(component, 240)
   const plotWidth = VIEW_WIDTH - PAD.left - PAD.right
   const plotHeight = height - PAD.top - PAD.bottom
-  const scale = niceScale(all, numberValue(scope, component.yMin), numberValue(scope, component.yMax))
+  const yMin = numberValue(scope, component.yMin)
+  const yMax = numberValue(scope, component.yMax)
+  const scale = niceScale(all, yMin, yMax)
+  const clip = yMin !== undefined || yMax !== undefined
   const count = Math.max(1, ...series.map((entry) => entry.values.length), categories.length)
   const xAt = (index: number): number => PAD.left + (count === 1 ? plotWidth / 2 : (plotWidth * index) / (count - 1))
-  const yAt = (value: number): number => PAD.top + plotHeight - ((value - scale.min) / (scale.max - scale.min)) * plotHeight
+  const yAt = (value: number): number => {
+    // Keep far-off points finite so the SVG can clip their segments.
+    const fraction = scale.min === scale.max ? 0.5 : axisFraction(value, scale.min, scale.max)
+    return PAD.top + (1 - Math.max(-1e6, Math.min(1e6, fraction))) * plotHeight
+  }
 
   const toggle = (index: number): void => {
     setHidden((previous) => {
@@ -555,6 +572,7 @@ export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnT
     return path
   }
 
+  const tickLabels = numericTickLabels(scale.ticks)
   const grid = h(
     'g',
     { className: 'a2ui-grid' },
@@ -563,7 +581,7 @@ export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnT
         'g',
         { key: `g${index}` },
         h('line', { x1: PAD.left, x2: PAD.left + plotWidth, y1: yAt(tick), y2: yAt(tick) }),
-        h('text', { x: PAD.left - 6, y: yAt(tick) + 3.5, textAnchor: 'end', fontSize: 10 }, formatTick(tick)),
+        h('text', { x: PAD.left - 6, y: yAt(tick) + 3.5, textAnchor: 'end', fontSize: 10 }, tickLabels[index]),
       ),
     ),
   )
@@ -608,9 +626,9 @@ export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnT
   })
 
   const labelStep = Math.max(1, Math.ceil(Math.max(categories.length, count) / 8))
-  categories.forEach((category, index) => {
-    if (index % labelStep !== 0) return
-    marks.push(
+  const axisLabels = categories.flatMap((category, index) => {
+    if (index % labelStep !== 0) return []
+    return [
       h(
         'text',
         {
@@ -622,9 +640,9 @@ export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnT
           fill: 'currentColor',
           opacity: hoverIndex === null || hoverIndex === index ? 0.8 : 0.45,
         },
-        category.length > 12 ? `${category.slice(0, 11)}…` : category,
+        visibleCategoryLabel(category, 12),
       ),
-    )
+    ]
   })
 
   // Hover bands: one invisible column per category, so a tooltip lists every
@@ -652,7 +670,7 @@ export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnT
     const lines = [categories[hoverIndex] ?? `#${hoverIndex + 1}`]
     series.forEach((entry) => {
       const value = entry.values[hoverIndex]
-      if (value !== undefined) lines.push(`${entry.label}: ${trim(value)}`)
+      if (value !== undefined) lines.push(`${entry.label}: ${trim(value)}${unit ? ` ${unit}` : ''}`)
     })
     if (lines.length > 1) tooltip = h(ChartTooltip, { anchor: tooltipAnchor, lines })
   }
@@ -688,14 +706,26 @@ export function renderLineChart(scope: Scope, component: A2UIComponent): ReturnT
       grid,
       guide,
       yLabel === '' ? null : h('text', { x: PAD.left, y: 11, fontSize: 10, fill: 'currentColor', opacity: 0.7 }, yLabel),
-      ...marks,
+      ...axisLabels,
+      ...(clip ? [
+        h('defs', { key: 'clip' }, h('clipPath', { id: clipId },
+          h('rect', { x: PAD.left - 5, y: PAD.top, width: plotWidth + 10, height: plotHeight }))),
+        h('g', { key: 'clipped', clipPath: `url(#${clipId})` }, ...marks),
+      ] : marks),
       ...bands,
       hoverIndex === null || tooltip === null ? null : h('circle', {
         ref: tooltipAnchor, cx: xAt(hoverIndex), cy: PAD.top + 18, r: 1, opacity: 0, pointerEvents: 'none',
       }),
     ), tooltip),
-    legend({ series: allSeries, hidden, onToggle: toggle }),
+    component.showLegend === false ? null : legend({ series: allSeries, hidden, onToggle: toggle }),
+    footer,
   )
+}
+
+function overflowProductLabel(base: number, factor: number): string {
+  const [significand, power] = base.toExponential(16).split('e')
+  const [normalized, shift] = (Number(significand) * factor).toExponential(2).split('e')
+  return `${normalized}e+${Number(power) + Number(shift)}`
 }
 
 /** `PieChart` */
@@ -705,24 +735,42 @@ export function renderPieChart(scope: Scope, component: A2UIComponent): ReturnTy
   const [hover, setHover] = React.useState<number | null>(null)
   const allSlices = raw.map((entry, index) => {
     const record = (entry ?? {}) as Record<string, unknown>
+    const sourceValue = numberValue(scope, record.value)
     return {
       label: record.label === undefined ? `#${index + 1}` : text(scope, record.label),
-      value: Math.max(0, numberValue(scope, record.value) ?? 0),
+      sourceValue,
+      value: Math.max(0, sourceValue ?? 0),
       color: seriesColor(index, record.color),
     }
   })
-  const total = allSlices.reduce((sum, slice) => sum + slice.value, 0)
-  if (total <= 0) return emptyChart(scope, component, view.t('chartEmpty'))
+  // Normalize only when the sum overflows; all source amounts stay intact for export.
+  const rawTotal = allSlices.reduce((sum, slice) => sum + slice.value, 0)
+  const base = Number.isFinite(rawTotal) ? 1 : Math.max(...allSlices.map((slice) => slice.value))
+  const weighted = allSlices.map((slice) => ({ ...slice, weight: slice.value / base }))
+  const total = weighted.reduce((sum, slice) => sum + slice.weight, 0)
+  const formatAmount = (weight: number): string => {
+    const amount = base * weight
+    return Number.isFinite(amount) ? trim(amount) : overflowProductLabel(base, weight)
+  }
+  const suffix = component.valueSuffix === undefined ? '' : text(scope, component.valueSuffix)
+  const footer = allSlices.length === 0 ? null : dataExport(scope, component, ['label', 'value'], function* () {
+    for (const { label, sourceValue } of allSlices) yield [label, sourceValue]
+  }, suffix ? { unit: suffix } : undefined)
+  if (total <= 0) return emptyChart(scope, component, view.t('chartEmpty'), footer)
   const maxVisibleSlices = 40
-  const slices = allSlices.slice(0, maxVisibleSlices)
+  const slices = weighted.slice(0, maxVisibleSlices)
   const remaining = allSlices.length - slices.length
   if (remaining > 0) {
     slices.push({
       label: `${view.t('otherSlices')} (${remaining})`,
-      value: allSlices.slice(maxVisibleSlices).reduce((sum, slice) => sum + slice.value, 0),
+      sourceValue: undefined,
+      value: 0,
+      weight: weighted.slice(maxVisibleSlices).reduce((sum, slice) => sum + slice.weight, 0),
       color: seriesColor(maxVisibleSlices, undefined),
     })
   }
+  const displayAmount = (slice: (typeof slices)[number]): string =>
+    slice.sourceValue === undefined ? formatAmount(slice.weight) : trim(slice.value)
   const summary = remaining > 0
     ? h('p', { className: 'a2ui-chart-note' }, `${view.t('groupedSlices')}: ${remaining}`)
     : null
@@ -731,10 +779,9 @@ export function renderPieChart(scope: Scope, component: A2UIComponent): ReturnTy
   const cx = VIEW_WIDTH / 4
   const cy = height / 2
   const donut = component.donut === true
-  const suffix = component.valueSuffix === undefined ? '' : text(scope, component.valueSuffix)
   let angle = -Math.PI / 2
   const arcs = slices.map((slice, index) => {
-    const sweep = (slice.value / total) * Math.PI * 2
+    const sweep = (slice.weight / total) * Math.PI * 2
     const start = angle
     const end = angle + sweep
     angle = end
@@ -749,15 +796,15 @@ export function renderPieChart(scope: Scope, component: A2UIComponent): ReturnTy
       sweep >= Math.PI * 2 - 1e-6
         ? `M${cx},${cy - radius} A${radius},${radius} 0 1 1 ${cx - 0.01},${cy - radius} Z`
         : `M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${radius},${radius} 0 ${large} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z`
-    return { path, color: slice.color, index, mid, lift, share: slice.value / total }
+    return { path, color: slice.color, index, mid, lift }
   })
 
-  const active = hover === null ? null : slices[hover]
+  const active = hover === null ? null : slices[hover] ?? null
   const centerTop = donut || active !== null
   const centerText =
     active === null
-      ? [`${view.t('total')} ${trim(total)}`]
-      : [active.label, `${trim(active.value)}${suffix === '' ? '' : ` ${suffix}`}`, `${Math.round((active.value / total) * 100)}%`]
+      ? [`${view.t('total')} ${formatAmount(total)}`]
+      : [active.label, `${displayAmount(active)}${suffix === '' ? '' : ` ${suffix}`}`, `${Math.round((active.weight / total) * 100)}%`]
 
   return h(
     'div',
@@ -770,7 +817,7 @@ export function renderPieChart(scope: Scope, component: A2UIComponent): ReturnTy
         className: 'a2ui-chart-svg',
         viewBox: `0 0 ${VIEW_WIDTH} ${height}`,
         role: 'img',
-        'aria-label': slices.map((slice) => `${slice.label} ${trim(slice.value)}`).join(', '),
+        'aria-label': slices.map((slice) => `${slice.label} ${displayAmount(slice)}`).join(', '),
         style: { maxHeight: `${height}px` },
       },
       ...arcs.map((arc) =>
@@ -812,7 +859,7 @@ export function renderPieChart(scope: Scope, component: A2UIComponent): ReturnTy
             ),
           )
         : null,
-      ...slices.slice(0, 10).map((slice, index) => {
+      ...(component.showLegend === false ? [] : slices.slice(0, 10)).map((slice, index) => {
         const isActive = hover === index
         return h(
           'g',
@@ -833,12 +880,12 @@ export function renderPieChart(scope: Scope, component: A2UIComponent): ReturnTy
               opacity: hover === null || isActive ? 1 : 0.5,
               textDecoration: isActive ? 'underline' : undefined,
             },
-            `${slice.label.length > 18 ? `${slice.label.slice(0, 17)}…` : slice.label} · ${Math.round((slice.value / total) * 100)}%`,
+            `${slice.label.length > 18 ? `${slice.label.slice(0, 17)}…` : slice.label} · ${Math.round((slice.weight / total) * 100)}%`,
           ),
         )
       }),
       // Legend cap: say how many entries are not listed instead of dropping them.
-      slices.length > 10
+      component.showLegend !== false && slices.length > 10
         ? h(
             'text',
             { x: VIEW_WIDTH / 2 + 19, y: 24.5 + 10 * 19, fontSize: 11, fill: 'currentColor', opacity: 0.7 },
@@ -846,6 +893,7 @@ export function renderPieChart(scope: Scope, component: A2UIComponent): ReturnTy
           )
         : null,
     ),
+    footer,
   )
 }
 
@@ -875,7 +923,7 @@ function bubbleRadius(size: number | undefined, maxSize: number, maxRadius: numb
   return Math.max(1.5, maxRadius * Math.sqrt(size / maxSize))
 }
 
-function numericTickLabels(ticks: number[]): string[] {
+export function numericTickLabels(ticks: number[]): string[] {
   const labels = ticks.map((value) => {
     const magnitude = Math.abs(value)
     return magnitude >= 1e12 || (magnitude > 0 && magnitude < 0.01) ? value.toExponential(2) : formatTick(value)
@@ -1110,7 +1158,7 @@ function linkedPlotExtent(
   ranges: SliderRange[],
 ): [number, number] | undefined {
   const { xMin, xMax, plots } = component
-  if (typeof xMin !== 'number' || typeof xMax !== 'number' || !Number.isFinite(xMax - xMin) || !(xMax > xMin)
+  if (typeof xMin !== 'number' || typeof xMax !== 'number' || !(xMax > xMin)
     || !Array.isArray(plots)) return undefined
   const expressions = plots.flatMap((entry) => {
     if (!isPlainObject(entry) || entry.kind === 'scatter' || typeof entry.expression !== 'string') return []
@@ -1130,7 +1178,7 @@ function linkedPlotExtent(
     for (const input of settings) {
       const values = { ...input, x: xMin }
       for (let index = 0; index <= 80; index += 1) {
-        values.x = xMin + (xMax - xMin) * (index / 80)
+        values.x = interpolateNumber(xMin, xMax, index / 80)
         const y = expression.evaluate(values)
         if (!Number.isFinite(y)) return undefined
         min = Math.min(min, y)
@@ -1148,6 +1196,10 @@ interface PlotOptions extends Pick<LegendProps, 'hidden' | 'onToggle'> {
 }
 
 /** `Plot` */
+function finiteCoordinate(value: number): number | null {
+  return Number.isFinite(value) ? value : null
+}
+
 export function renderPlot(
   scope: Scope,
   component: A2UIComponent,
@@ -1214,12 +1266,11 @@ export function renderPlot(
   const xMax = xScale?.max ?? requestedXMax ?? 10
   if (!(xMax > xMin)) return emptyChart(scope, component, view.t('plotInvalidRange'))
 
-  const step = (xMax - xMin) / (samples - 1)
   const lines = plots.map((plot) => {
     if (plot.kind === 'scatter' || plot.compiled === undefined) return { ...plot, samples: [] as Array<{ x: number; y: number }> }
     const points: Array<{ x: number; y: number }> = []
     for (let index = 0; index < samples; index += 1) {
-      const x = xMin + step * index
+      const x = interpolateNumber(xMin, xMax, index / (samples - 1))
       const y = plot.compiled.evaluate({ ...variables, x })
       points.push({ x, y })
     }
@@ -1236,10 +1287,10 @@ export function renderPlot(
   const xAt = (x: number): number => left + axisFraction(x, xMin, xMax) * plotWidth
   const yAt = (y: number): number => PAD.top + plotHeight - axisFraction(y, scale.min, scale.max) * plotHeight
 
-  const xTicks = xScale?.ticks ?? Array.from({ length: 5 }, (_, index) => xMin + ((xMax - xMin) * index) / 4)
+  const xTicks = xScale?.ticks ?? Array.from({ length: 5 }, (_, index) => interpolateNumber(xMin, xMax, index / 4))
   const xTicksShown = hasPoints && width < 420 && xTicks.length === 5 ? [xTicks[0], xTicks[2], xTicks[4]] : xTicks
-  const xLabels = hasPoints ? numericTickLabels(xTicksShown) : xTicksShown.map(formatTick)
-  const yLabels = hasPoints ? numericTickLabels(scale.ticks) : scale.ticks.map(formatTick)
+  const xLabels = numericTickLabels(xTicksShown)
+  const yLabels = numericTickLabels(scale.ticks)
 
   const grid = h(
     'g',
@@ -1282,7 +1333,7 @@ export function renderPlot(
       // Probe a steep step for a discontinuity between the sampled positions.
       const jump = axisFraction(next.y, scale.min, scale.max) - axisFraction(previous.y, scale.min, scale.max)
       if (Math.abs(jump) < 0.25) return false
-      const x = previous.x + (next.x - previous.x) / 2
+      const x = interpolateNumber(previous.x, next.x, 0.5)
       const y = evaluate({ ...variables, x })
       return !Number.isFinite(y) || y < scale.min || y > scale.max
     })
@@ -1378,6 +1429,16 @@ export function renderPlot(
       }),
     ),
     regressionSummaries.length === 0 ? null : h('div', { className: 'a2ui-caption a2ui-plot-key' }, ...regressionSummaries),
+    dataExport(scope, component, ['kind', 'series_index', 'series', 'x', 'y', 'point_label', 'size'], function* () {
+      for (const [index, line] of lines.entries()) {
+        for (const sample of line.samples) {
+          yield ['function_sample', index + 1, line.label, finiteCoordinate(sample.x), finiteCoordinate(sample.y), null, null]
+        }
+        for (const point of line.points) {
+          yield ['point', index + 1, line.label, point.x, point.y, point.label, point.size]
+        }
+      }
+    }, { xLabel, yLabel, sizeLabel }),
   )
 }
 
@@ -1409,14 +1470,12 @@ function paretoTickLabels(base: number, factors: number[]): string[] {
   let i = 0
   return values.map((value, index) => {
     if (Number.isFinite(value)) return finiteLabels[i++]
-    const [significand, power] = base.toExponential(16).split('e')
-    const [normalized, shift] = (Number(significand) * factors[index]).toExponential(2).split('e')
-    return `${normalized}e+${Number(power) + Number(shift)}`
+    return overflowProductLabel(base, factors[index])
   })
 }
 
-function ParetoPlot({ scope, component, items }: {
-  scope: Scope; component: A2UIComponent; items: ParetoItem[]
+function ParetoPlot({ scope, component, items, footer }: {
+  scope: Scope; component: A2UIComponent; items: ParetoItem[]; footer: React.ReactNode
 }): ReturnType<typeof h> {
   const t = scope.view.t
   const interactive = !scope.view.streaming
@@ -1537,6 +1596,7 @@ function ParetoPlot({ scope, component, items }: {
       h('span', null, h('span', { className: 'a2ui-legend-swatch', style: { background: barColor }, 'aria-hidden': true }), rawLabel),
       h('span', null, h('span', { className: 'a2ui-pareto-line-swatch', style: { color: lineColor }, 'aria-hidden': true }), cumulativeLabel),
     ),
+    footer,
   )
 }
 
@@ -1547,8 +1607,12 @@ export function ParetoChartView({ component, scope }: { component: A2UIComponent
     return emptyChart(scope, component, t(data.kind === 'pending' && scope.view.streaming ? 'displayWaiting' : 'displayInvalid'))
   }
   if (data.value.length === 0) return emptyChart(scope, component, t('chartEmpty'))
-  if (data.value.every((item) => item.value === 0)) return emptyChart(scope, component, t('paretoZeroTotal'))
-  return h(ParetoPlot, { scope, component, items: data.value })
+  const unit = text(scope, component.valueSuffix)
+  const footer = dataExport(scope, component, ['label', 'value'], function* () {
+    for (const { label, value } of data.value) yield [label, value]
+  }, unit ? { unit } : undefined)
+  if (data.value.every((item) => item.value === 0)) return emptyChart(scope, component, t('paretoZeroTotal'), footer)
+  return h(ParetoPlot, { scope, component, items: data.value, footer })
 }
 
 export function LineChartView(props: { component: A2UIComponent; scope: Scope }): ReturnType<typeof h> {

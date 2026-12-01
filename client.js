@@ -57,6 +57,30 @@ const zh = {
     choose: '请选择',
     chooseMultiple: '可选择多项',
     noOptions: '没有可选项',
+    diagramFlow: '流程图',
+    diagramRelationship: '关系图',
+    diagramViewControls: '图解缩放',
+    diagramZoomOut: '缩小',
+    diagramZoomIn: '放大',
+    diagramFit: '适配视图',
+    diagramConnections: '相邻节点 {count} 个',
+    boxPlot: '箱线图',
+    histogram: '直方图',
+    histogramFrequency: '频数',
+    distributionEmpty: '暂无有效的数值样本。',
+    distributionCount: '有效样本',
+    distributionMissing: '缺失值',
+    distributionKeyboard: '使用方向键查看分组或区间，Home 和 End 跳到首尾，Esc 关闭读数。',
+    boxMedian: '中位数',
+    boxWhiskers: '须线',
+    boxOutliers: '离群点数',
+    boxOutlier: '离群点',
+    exportSamples: '原始样本',
+    exportSummary: '统计摘要',
+    exportData: '导出数据',
+    exportFormat: '导出 {format}',
+    exportTooLarge: '数据量超出导出上限。请缩小这张图表或表格的数据范围后再试。',
+    exportFailed: '无法开始下载。请重试或检查当前浏览器的下载设置。',
     tableEmpty: '暂无数据',
     tableRowLimit: '共 {total} 行，仅保留前 {limit} 行供查看。',
     tableShowAvailable: '显示可查看的行',
@@ -154,6 +178,30 @@ const en = {
     tableEmpty: 'No data',
     tableRowLimit: 'Only the first {limit} of {total} rows are available in this table.',
     tableShowAvailable: 'Show available rows',
+    diagramFlow: 'Flowchart',
+    diagramRelationship: 'Relationship diagram',
+    diagramViewControls: 'Diagram zoom',
+    diagramZoomOut: 'Zoom out',
+    diagramZoomIn: 'Zoom in',
+    diagramFit: 'Fit view',
+    diagramConnections: '{count} adjacent nodes',
+    boxPlot: 'Box plot',
+    histogram: 'Histogram',
+    histogramFrequency: 'Frequency',
+    distributionEmpty: 'No valid numeric samples.',
+    distributionCount: 'Valid samples',
+    distributionMissing: 'Missing',
+    distributionKeyboard: 'Use arrow keys to inspect groups or bins, Home and End to jump, and Esc to dismiss.',
+    boxMedian: 'Median',
+    boxWhiskers: 'Whiskers',
+    boxOutliers: 'Outlier count',
+    boxOutlier: 'Outlier',
+    exportSamples: 'Raw samples',
+    exportSummary: 'Summary statistics',
+    exportData: 'Export data',
+    exportFormat: 'Export {format}',
+    exportTooLarge: 'This export is too large. Reduce the data supplied to this chart or table and try again.',
+    exportFailed: 'Could not start the download. Try again or check your browser download settings.',
     chartEmpty: 'Nothing to plot',
     barErrorRange: 'Error range',
     paretoChart: 'Pareto chart',
@@ -325,8 +373,50 @@ const CSS = `
 .a2ui-caption{font-size:var(--a2ui-caption-size);color:var(--a2ui-muted);margin:0;overflow-wrap:anywhere}
 .a2ui-chart{display:block;width:100%;overflow:visible}
 .a2ui-chart-wrap{display:flex;flex-direction:column;gap:6px;min-width:0}
+.a2ui-export{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:3px;margin-block-start:2px}
+.a2ui-export-button{font:inherit;font-size:.75em;min-height:24px;padding:2px 7px;color:var(--dsw-alias-label-primary,currentColor);background:transparent;border:1px solid var(--dsw-alias-border-l1,currentColor);border-radius:5px;cursor:pointer}
+.a2ui-export-button:hover{background:var(--dsw-alias-interactive-bg-hover-solid,transparent)}
+.a2ui-export-button:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,currentColor);outline-offset:1px}
+.a2ui-export-error{flex-basis:100%}
 .a2ui-chart-note{font-size:11px;color:var(--dsw-alias-label-secondary);margin:0}
 .a2ui-chart-svg{width:100%;height:auto;display:block;overflow:visible}
+.a2ui-distribution-hit{fill:transparent}
+.a2ui-distribution-active .a2ui-distribution-hit{fill:var(--dsw-alias-interactive-bg-hover-solid,currentColor);fill-opacity:.2}
+.a2ui-distribution-missing{opacity:.65}
+.a2ui-distribution .a2ui-histogram-bar{fill-opacity:.78}
+.a2ui-distribution-active .a2ui-histogram-bar{fill-opacity:1}
+.a2ui-box-median{stroke:var(--dsw-alias-label-primary,currentColor);stroke-width:2}
+.a2ui-box-layout{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;min-width:0}
+.a2ui-box-layout>.a2ui-plot-frame{flex:999 1 340px}
+.a2ui-box-readout{flex:1 0 min(100%,232px);min-width:0;overflow-wrap:anywhere;white-space:pre-wrap;
+  border:1px solid var(--a2ui-border,currentColor);border-radius:6px;background:var(--dsw-alias-bg-overlay,transparent);
+  padding:7px 10px;font-size:12px;line-height:1.4}
+.a2ui-box-readout:empty{visibility:hidden;padding-block:0;border-width:0}
+.a2ui-diagram{--a2ui-diagram-node-bg:var(--dsw-alias-bg-layer-2,var(--dsw-alias-bg-overlay,Canvas));
+  --a2ui-diagram-edge-bg:var(--dsw-alias-bg-layer-1,var(--dsw-alias-bg-overlay,Canvas))}
+.a2ui-diagram-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;min-width:0}
+.a2ui-diagram-tools{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;max-width:100%}
+.a2ui-diagram-details{flex:1 1 8rem;min-width:0;height:1.55em;line-height:1.55;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.a2ui-diagram-tools output{min-width:4ch;text-align:center;font-variant-numeric:tabular-nums}
+.a2ui-diagram-tools button:disabled{opacity:.5;cursor:default}
+.a2ui-diagram-viewport{min-width:0;max-height:min(500px,64vh);overflow:auto;overscroll-behavior:contain auto;
+  border:1px solid var(--a2ui-border,currentColor);border-radius:8px;background:var(--dsw-alias-interactive-bg-hover,var(--dsw-alias-bg-layer-1,transparent))}
+.a2ui-diagram-stage{width:max-content;min-width:100%;display:grid;justify-items:center}
+.a2ui-diagram-stage svg{display:block;max-width:none}
+.a2ui-diagram-node[role=button]{cursor:pointer;outline:none}
+.a2ui-diagram-shape{fill:var(--a2ui-diagram-node-bg);stroke:var(--dsw-alias-label-secondary,currentColor);stroke-width:1.25}
+.a2ui-diagram-start .a2ui-diagram-shape,.a2ui-diagram-end .a2ui-diagram-shape{stroke:var(--a2ui-c2)}
+.a2ui-diagram-decision .a2ui-diagram-shape{stroke:var(--a2ui-c3)}
+.a2ui-diagram-node-text{fill:var(--dsw-alias-label-primary,currentColor);font:600 14px sans-serif;white-space:pre}
+.a2ui-diagram-edge-text{fill:var(--dsw-alias-label-primary,currentColor);font:12px sans-serif;white-space:pre;
+  paint-order:stroke;stroke:var(--a2ui-diagram-edge-bg);stroke-width:4px;stroke-linejoin:round}
+.a2ui-diagram-link{stroke:var(--dsw-alias-label-secondary,currentColor);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.a2ui-diagram [data-highlight=dim]{opacity:.25}
+.a2ui-diagram [data-highlight=active] .a2ui-diagram-link,.a2ui-diagram-node[data-highlight=active] .a2ui-diagram-shape,
+.a2ui-diagram-node[data-highlight=connected] .a2ui-diagram-shape,.a2ui-diagram-node:focus-visible .a2ui-diagram-shape{
+  stroke:var(--dsw-alias-brand-primary,Highlight);stroke-width:2.5}
+.a2ui-distribution [data-distribution-outlier]{cursor:crosshair}
+.a2ui-distribution [data-distribution-outlier]:hover{stroke:var(--dsw-alias-label-primary,currentColor);stroke-width:1.5}
 .a2ui-bar-plot{position:relative;min-width:0}
 .a2ui-plot,.a2ui-plot-frame{position:relative;min-width:0}
 .a2ui-plot-frame:focus,#root .a2ui-root .a2ui-plot-frame:focus{outline:none;box-shadow:none}
@@ -835,6 +925,15 @@ const LIMITS = {
     maxHeatmapAxis: 40,
     /** Dimension limit for a radar chart. */
     maxRadarAxes: 8,
+    /** Sample slots per histogram or per box-plot group, including nulls. */
+    maxDistributionSamples: 1_000,
+    /** Node and edge limits of a diagram, including bound lists. */
+    maxDiagramNodes: 40,
+    maxDiagramEdges: 100,
+    /** Parallel edges share ports and label space. */
+    maxDiagramParallelEdges: 4,
+    /** Maximum number of histogram intervals. */
+    maxHistogramBins: 40,
     /** Maximum number of events on one timeline. */
     maxTimelineEvents: 100,
     /** Maximum number of animation frames in a FramePlayer. */
@@ -1476,6 +1575,9 @@ function str(options = {}) {
         if (options.minLength !== undefined && text.length < options.minLength) {
             fail(out, path, `must not be shorter than ${options.minLength} characters`);
         }
+        if (options.maxLength !== undefined && text.length > options.maxLength) {
+            fail(out, path, `must not be longer than ${options.maxLength} characters`);
+        }
         if (options.enum !== undefined && !options.enum.includes(text)) {
             fail(out, path, `must be one of ${options.enum.map((entry) => JSON.stringify(entry)).join(', ')}`);
         }
@@ -1624,11 +1726,12 @@ const dynStrList = (value, path, out) => {
         return checkCall(value, path, out);
     fail(out, path, 'must be an array of strings, a data binding, or a function call');
 };
-/** A number list, a data binding, or a function call. (Extension dynamic type.) */
+/** Numeric series with null gaps, a data binding, or a function call. */
 const dynNumList = (value, path, out) => {
     if (Array.isArray(value)) {
         for (let index = 0; index < value.length; index += 1) {
-            num()(value[index], `${path}/${index}`, out);
+            if (value[index] !== null)
+                num()(value[index], `${path}/${index}`, out);
             if (index >= LIMITS.maxSeriesPoints) {
                 fail(out, path, limitMessage('series length', LIMITS.maxSeriesPoints, value.length));
                 return;
@@ -1640,7 +1743,7 @@ const dynNumList = (value, path, out) => {
         return checkBinding(value, path, out);
     if (isCallValue(value))
         return checkCall(value, path, out);
-    fail(out, path, 'must be an array of numbers, a data binding, or a function call');
+    fail(out, path, 'must be an array of numbers or nulls, a data binding, or a function call');
 };
 /** A data binding or a function call (no literal allowed). */
 const bindingOrCall = (value, path, out) => {
@@ -2762,6 +2865,7 @@ function resolveErrorRanges(input, categories, values, context, path) {
 
 exports["HEATMAP_SCALES"] = HEATMAP_SCALES;
 exports["TIMELINE_STATUSES"] = TIMELINE_STATUSES;
+exports["arrayOrBinding"] = arrayOrBinding;
 exports["heatmapLabelInput"] = heatmapLabelInput;
 exports["heatmapValueInput"] = heatmapValueInput;
 exports["timelineEventInput"] = timelineEventInput;
@@ -2770,6 +2874,7 @@ exports["errorRangeInput"] = errorRangeInput;
 exports["radarAxisInput"] = radarAxisInput;
 exports["radarScoreInput"] = radarScoreInput;
 exports["checkHeatmapScale"] = checkHeatmapScale;
+exports["resolveArray"] = resolveArray;
 exports["resolveHeatmapData"] = resolveHeatmapData;
 exports["resolveTimelineEvents"] = resolveTimelineEvents;
 exports["resolveParetoItems"] = resolveParetoItems;
@@ -2777,6 +2882,200 @@ exports["checkRadarScale"] = checkRadarScale;
 exports["resolveRadarData"] = resolveRadarData;
 exports["chartSeriesValues"] = chartSeriesValues;
 exports["resolveErrorRanges"] = resolveErrorRanges;
+};
+__registry["./shared/distribution.js"] = function(module, exports, require) {
+const { arrayOrBinding, resolveArray } = require("./shared/display-data.js");
+const { isPlainObject } = require("./shared/json.js");
+const { LIMITS } = require("./shared/limits.js");
+const { arr, num } = require("./shared/schema.js");
+const finiteNumber = num();
+const sampleArray = arr((value, path, out) => {
+    if (value !== null)
+        finiteNumber(value, path, out);
+}, { max: LIMITS.maxDistributionSamples });
+const distributionSampleInput = arrayOrBinding(sampleArray);
+function resolveHistogramSamples(input, context, path) {
+    return resolveArray(input, context, sampleArray, path);
+}
+function resolveBoxSamples(input, context, path) {
+    if (!Array.isArray(input) || input.length < 1 || input.length > LIMITS.maxSeries) {
+        return { kind: 'invalid', units: 0, issue: { path, message: `must contain 1–${LIMITS.maxSeries} sample series` } };
+    }
+    const series = [];
+    let units = 0;
+    let pending;
+    for (const [index, entry] of input.entries()) {
+        const at = `${path}/${index}`;
+        if (!isPlainObject(entry))
+            return { kind: 'invalid', units, issue: { path: at, message: 'must be an object' } };
+        const data = resolveHistogramSamples(entry.values, context, `${at}/values`);
+        if (data.kind === 'invalid')
+            return { ...data, units };
+        if (data.kind === 'pending')
+            pending ??= data.issue;
+        if (data.kind === 'ready') {
+            series.push(data.value);
+            units += data.units;
+        }
+    }
+    return pending === undefined ? { kind: 'ready', value: series, units } : { kind: 'pending', issue: pending, units };
+}
+function interpolateNumber(lower, upper, fraction) {
+    if (fraction === 0)
+        return lower;
+    if (fraction === 1)
+        return upper;
+    const span = upper - lower;
+    return Number.isFinite(span)
+        ? Math.min(upper, lower + span * fraction)
+        : lower * (1 - fraction) + upper * fraction;
+}
+/** Linear percentile (R-7), indexed from 0 through n - 1. */
+function percentile(sorted, probability) {
+    const position = (sorted.length - 1) * probability;
+    const index = Math.floor(position);
+    return interpolateNumber(sorted[index], sorted[Math.ceil(position)], position - index);
+}
+function summarizeBox(samples) {
+    const sorted = samples.filter((value) => value !== null).sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
+    if (sorted.length === 0)
+        return undefined;
+    const q1 = percentile(sorted, 0.25);
+    const median = percentile(sorted, 0.5);
+    const q3 = percentile(sorted, 0.75);
+    const margin = (q3 - q1) * 1.5;
+    // For extreme finite inputs, compute and compare the fences in a smaller
+    // scale whenever the unscaled margin or either fence would overflow.
+    const shrink = Number.isFinite(q1 - margin) && Number.isFinite(q3 + margin) ? 1 : 4;
+    const scaledMargin = (q3 / shrink - q1 / shrink) * 1.5;
+    const lower = q1 / shrink - scaledMargin;
+    const upper = q3 / shrink + scaledMargin;
+    const inside = (value) => value / shrink >= lower && value / shrink <= upper;
+    let whiskerLow;
+    let whiskerHigh;
+    const outliers = [];
+    for (const value of sorted) {
+        if (inside(value)) {
+            whiskerLow ??= value;
+            whiskerHigh = value;
+        }
+        else {
+            outliers.push(value);
+        }
+    }
+    return {
+        count: sorted.length, missing: samples.length - sorted.length, min: sorted[0], q1, median, q3, max: sorted[sorted.length - 1],
+        whiskerLow: whiskerLow ?? median, whiskerHigh: whiskerHigh ?? median, outliers,
+    };
+}
+function automaticBinCount(count) {
+    return count === 0 ? 0 : Math.min(LIMITS.maxHistogramBins, Math.ceil(Math.log2(count)) + 1);
+}
+function histogramBins(samples, requested) {
+    const values = samples.filter((value) => value !== null);
+    if (values.length === 0)
+        return [];
+    const lower = Math.min(...values);
+    const upper = Math.max(...values);
+    if (lower === upper)
+        return [{ lower, upper, count: values.length, upperInclusive: true }];
+    const count = requested ?? automaticBinCount(values.length);
+    const edges = [lower];
+    for (let i = 1; i < count; i += 1) {
+        const edge = interpolateNumber(lower, upper, i / count);
+        // Close floats can round several proposed edges to the same value.
+        if (edge > edges[edges.length - 1] && edge < upper)
+            edges.push(edge);
+    }
+    edges.push(upper);
+    const bins = edges.slice(0, -1).map((edge, i) => ({
+        lower: edge, upper: edges[i + 1], count: 0, upperInclusive: i === edges.length - 2,
+    }));
+    for (const value of values) {
+        let i = 0;
+        while (i < bins.length - 1 && value >= bins[i].upper)
+            i += 1;
+        bins[i].count += 1;
+    }
+    return bins;
+}
+
+exports["distributionSampleInput"] = distributionSampleInput;
+exports["resolveHistogramSamples"] = resolveHistogramSamples;
+exports["resolveBoxSamples"] = resolveBoxSamples;
+exports["interpolateNumber"] = interpolateNumber;
+exports["summarizeBox"] = summarizeBox;
+exports["automaticBinCount"] = automaticBinCount;
+exports["histogramBins"] = histogramBins;
+};
+__registry["./shared/diagram.js"] = function(module, exports, require) {
+const { arrayOrBinding, resolveArray } = require("./shared/display-data.js");
+const { LIMITS } = require("./shared/limits.js");
+const { arr, bool, obj, str } = require("./shared/schema.js");
+const DIAGRAM_KINDS = ['start', 'end', 'step', 'decision'];
+const DIAGRAM_MODES = ['flow', 'relationship'];
+const DIAGRAM_DIRECTIONS = ['TB', 'LR'];
+const id = str({ minLength: 1, maxLength: 64, pattern: /^[a-zA-Z0-9_-]+$/u });
+const nodes = arr(obj({
+    id, label: str({ minLength: 1, maxLength: 180, pattern: /\S/u }), kind: str({ enum: DIAGRAM_KINDS }),
+}, { required: ['id', 'label'] }), { min: 1, max: LIMITS.maxDiagramNodes });
+const edges = arr(obj({
+    from: id, to: id, label: str({ maxLength: 100 }), directed: bool,
+}, { required: ['from', 'to'] }), { max: LIMITS.maxDiagramEdges });
+const diagramNodeInput = arrayOrBinding(nodes);
+const diagramEdgeInput = arrayOrBinding(edges);
+function resolveDiagram(component, context, path) {
+    const vertices = resolveArray(component.nodes, context, nodes, `${path}/nodes`);
+    const links = resolveArray(component.edges, context, edges, `${path}/edges`);
+    if (vertices.kind === 'invalid')
+        return vertices;
+    if (links.kind === 'invalid')
+        return links;
+    const units = vertices.units + links.units;
+    const invalid = (at, message) => ({
+        kind: 'invalid', units, issue: { path: at, message },
+    });
+    const ids = new Set();
+    if (vertices.kind === 'ready') {
+        for (const [index, node] of vertices.value.entries()) {
+            if (ids.has(node.id))
+                return invalid(`${path}/nodes/${index}/id`, 'duplicate diagram node id');
+            ids.add(node.id);
+        }
+    }
+    if (vertices.kind !== 'ready')
+        return { ...vertices, units };
+    if (links.kind !== 'ready')
+        return { ...links, units };
+    const pairs = new Map();
+    for (const [index, edge] of links.value.entries()) {
+        if (!ids.has(edge.from))
+            return invalid(`${path}/edges/${index}/from`, 'references an unknown diagram node');
+        if (!ids.has(edge.to))
+            return invalid(`${path}/edges/${index}/to`, 'references an unknown diagram node');
+        const key = diagramPair(edge);
+        const count = (pairs.get(key) ?? 0) + 1;
+        if (count > LIMITS.maxDiagramParallelEdges)
+            return invalid(`${path}/edges/${index}`, 'too many edges between the same diagram nodes');
+        pairs.set(key, count);
+    }
+    return { kind: 'ready', units, value: {
+            nodes: vertices.value, edges: links.value,
+            mode: component.mode === 'relationship' ? 'relationship' : 'flow',
+            direction: component.direction === 'LR' ? 'LR' : 'TB',
+        } };
+}
+function diagramPair({ from, to }) {
+    return from < to ? `${from}/${to}` : `${to}/${from}`;
+}
+
+exports["DIAGRAM_KINDS"] = DIAGRAM_KINDS;
+exports["DIAGRAM_MODES"] = DIAGRAM_MODES;
+exports["DIAGRAM_DIRECTIONS"] = DIAGRAM_DIRECTIONS;
+exports["diagramNodeInput"] = diagramNodeInput;
+exports["diagramEdgeInput"] = diagramEdgeInput;
+exports["resolveDiagram"] = resolveDiagram;
+exports["diagramPair"] = diagramPair;
 };
 __registry["./shared/budget.js"] = function(module, exports, require) {
 /**
@@ -2795,6 +3094,8 @@ const { isChildTemplate, childReferences } = require("./shared/graph.js");
 const { resolveBinding, resolveValue } = require("./shared/binding.js");
 const { plotPointList } = require("./shared/plot-data.js");
 const { resolveErrorRanges, resolveHeatmapData, resolveParetoItems, resolveRadarData, resolveTimelineEvents } = require("./shared/display-data.js");
+const { automaticBinCount, resolveBoxSamples, resolveHistogramSamples } = require("./shared/distribution.js");
+const { resolveDiagram } = require("./shared/diagram.js");
 function contextFor(state, item) {
     return { dataModel: state.dataModel, item, locale: 'en', now: 0 };
 }
@@ -2817,13 +3118,32 @@ function dataUnitsOf(component, state, item, streaming) {
         const data = resolveRadarData(component, context, `/components/${component.id}`);
         return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue;
     }
+    if (name === 'Diagram') {
+        const data = resolveDiagram(component, context, `/components/${component.id}`);
+        return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue;
+    }
+    if (name === 'BoxPlot' || name === 'Histogram') {
+        const path = `/components/${component.id}`;
+        if (name === 'BoxPlot') {
+            const data = resolveBoxSamples(component.series, context, `${path}/series`);
+            if (data.kind !== 'ready')
+                return data.kind === 'pending' && streaming ? data.units : data.issue;
+            return data.units + data.value.length;
+        }
+        const data = resolveHistogramSamples(component.values, context, `${path}/values`);
+        if (data.kind !== 'ready')
+            return data.kind === 'pending' && streaming ? data.units : data.issue;
+        const count = data.value.reduce((total, value) => total + (value === null ? 0 : 1), 0);
+        const bins = typeof component.bins === 'number' ? component.bins : automaticBinCount(count);
+        return data.units + bins;
+    }
     try {
         if (name === 'Table') {
             const rows = resolveValue(component.rows, context);
             return Array.isArray(rows) ? rows.length : 0;
         }
         if (name === 'BarChart' || name === 'LineChart') {
-            const categories = name === 'BarChart' ? resolveValue(component.categories, context) : component.categories;
+            const categories = resolveValue(component.categories, context);
             const series = Array.isArray(component.series) ? component.series : [];
             let points = 0;
             for (const [index, entry] of series.entries()) {
@@ -2962,6 +3282,8 @@ const { LIMITS } = require("./shared/limits.js");
 const { isPlainObject } = require("./shared/json.js");
 const { plotPoints } = require("./shared/plot-data.js");
 const { checkHeatmapScale, HEATMAP_SCALES, heatmapLabelInput, heatmapValueInput, timelineEventInput, errorRangeInput, paretoItemInput, checkRadarScale, radarAxisInput, radarScoreInput } = require("./shared/display-data.js");
+const { distributionSampleInput } = require("./shared/distribution.js");
+const { DIAGRAM_DIRECTIONS, DIAGRAM_MODES, diagramNodeInput, diagramEdgeInput } = require("./shared/diagram.js");
 /** The official v1.0 basic catalog id. */
 const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 /** This plugin's extension catalog id (basic components plus data display). */
@@ -3338,6 +3660,48 @@ const EXTENSION_COMPONENTS = [
         check: checkRadarScale,
     },
     {
+        name: 'Diagram',
+        origin: 'extension',
+        summary: 'A flowchart or relationship diagram described as labeled nodes and edges.',
+        properties: {
+            mode: str({ enum: DIAGRAM_MODES }),
+            direction: str({ enum: DIAGRAM_DIRECTIONS }),
+            nodes: diagramNodeInput,
+            edges: diagramEdgeInput,
+            caption: dynStr,
+            weight,
+        },
+        required: ['nodes', 'edges'],
+        childStyle: 'none',
+    },
+    {
+        name: 'BoxPlot',
+        origin: 'extension',
+        summary: 'Compare distributions from raw numeric samples. Each series has values and an optional label. Nulls mark missing observations.',
+        properties: {
+            series: arr(obj({ label: dynStr, values: distributionSampleInput }, { required: ['values'] }), { min: 1, max: LIMITS.maxSeries }),
+            caption: dynStr,
+            valueSuffix: dynStr,
+            weight,
+        },
+        required: ['series'],
+        childStyle: 'none',
+    },
+    {
+        name: 'Histogram',
+        origin: 'extension',
+        summary: 'Show the frequency distribution of raw numeric observations. An optional bins integer requests that many equal-width intervals.',
+        properties: {
+            values: distributionSampleInput,
+            bins: num({ min: 1, max: LIMITS.maxHistogramBins, integer: true }),
+            caption: dynStr,
+            valueSuffix: dynStr,
+            weight,
+        },
+        required: ['values'],
+        childStyle: 'none',
+    },
+    {
         name: 'LineChart',
         origin: 'extension',
         summary: 'A line or area chart. Provide one value per category in order.',
@@ -3558,10 +3922,13 @@ function describeCatalog(detail = 'full') {
         lines.push('Layout: positive "weight" lets siblings share available space along their parent flex layout. Use it for widths in Row or horizontal List, and for heights in Column or vertical List.');
         lines.push(`Row/Column "justify" values: ${justifyEnum.join(', ')}. The CSS spellings space-around, space-between and space-evenly are accepted as aliases.`);
         lines.push(`Table rows are objects keyed by column key. The table makes only the first ${LIMITS.maxTableRows} rows available when there are more.`);
-        lines.push('BarChart/LineChart: provide one value per category in the same order. Use zero only when the value is actually zero.');
+        lines.push('BarChart/LineChart: categories and series values may bind to data. Supply one value per category in the same order, use null for gaps, and keep real zeros.');
         lines.push('BarChart error bars: vertical ordinary and grouped series accept errorBars:[{lower,upper},null,...] or a bound array, one slot per category. Bounds are absolute and must contain the bar value. Set errorLabel to the known meaning, e.g. "95% CI".');
         lines.push('ParetoChart: items:[{label,value}] or a bound array, with nonnegative values and a common unit in valueSuffix. The chart sorts items and calculates cumulative share.');
         lines.push('RadarChart: axes:["Speed","Quality","Cost"] and series:[{label,values:[72,90,null]}]. Each axis uses one shared scale (min 0, max 100 by default). Score arrays and axes may bind with @path. Use null for missing scores; they leave a gap.');
+        lines.push(`Diagram: use mode:"flow" for steps or "relationship" for connected entities. nodes:[{id:"start",label:"Start",kind:"start"},{id:"next",label:"Next"}], edges:[{from:"start",to:"next",label:"Continue"}]; define both endpoints in nodes. Node kinds: start, end, step, decision. Direction TB (default) or LR. Edges may set directed:true/false (default true in flow, false in relationship). Arrays may bind with @path. Limits: ${LIMITS.maxDiagramNodes} nodes, ${LIMITS.maxDiagramEdges} edges, ${LIMITS.maxDiagramParallelEdges} per pair.`);
+        lines.push(`BoxPlot: series:[{label:"Group A",values:[3,4,4,5,20]}] or use {"@path":"/samples"} for each values array. Quartiles and 1.5×IQR whiskers are computed locally. Use null for missing samples; keep real zeros.`);
+        lines.push(`Histogram: values:[0,1,1,2] or bind a raw sample array. An optional integer bins (1–${LIMITS.maxHistogramBins}) sets the requested number of equal-width intervals. Omit bins for an automatic count. Both distribution components accept at most ${LIMITS.maxDistributionSamples} samples per array and may set valueSuffix for units.`);
         lines.push('Plot: scatter points are exact numeric coordinates. Only scatter-only plots can omit both xMin and xMax. xLabel and yLabel can include units.');
         lines.push('Plot bubbles: add a finite nonnegative size to each sized point and set sizeLabel for its metric and units. Omitted size draws a normal dot. Use regression:"linear" on a scatter series to fit its original X/Y data; no formula input is needed.');
         lines.push(`Heatmap: values match rowLabels × columnLabels (max ${LIMITS.maxHeatmapAxis} on each axis). Arrays may bind with @path. Use numbers or null in cells. scale is "sequential" (default) or "diverging" (centered at zero); provide min and max together for a fixed color scale. unit and caption are optional.`);
@@ -6190,6 +6557,135 @@ function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }) {
 
 exports["ChartTooltip"] = ChartTooltip;
 };
+__registry["./client/data-export.js"] = function(module, exports, require) {
+const React = require("react");
+const { h } = require("./client/h.js");
+const { text } = require("./client/context.js");
+function categoricalExport(scope, component, categories, series, count, unit) {
+    if (series.length === 0 || count === 0)
+        return null;
+    const hasErrors = series.some((entry) => entry.errorBars !== undefined);
+    const columns = ['series_index', 'series', 'category_index', 'category', 'value'];
+    if (hasErrors)
+        columns.push('error_lower', 'error_upper', 'error_label');
+    return dataExport(scope, component, columns, function* () {
+        for (const [index, entry] of series.entries()) {
+            for (let i = 0; i < count; i += 1) {
+                const range = entry.errorBars?.[i];
+                yield [index + 1, entry.label, i + 1, categories[i], entry.values[i],
+                    ...(hasErrors ? [range?.lower, range?.upper, range ? entry.errorLabel : undefined] : [])];
+            }
+        }
+    }, unit ? { unit } : undefined);
+}
+const MAX_EXPORT_CHARS = 4 * 1024 * 1024;
+const spreadsheetPrefix = /^[\t\r\n]|^[\p{White_Space}\p{Cc}\p{Cf}]*[=+\-@＝＋－＠]/u;
+function csvCell(value) {
+    if (value == null)
+        return '';
+    if (typeof value === 'number' || typeof value === 'boolean')
+        return String(value);
+    const cell = typeof value === 'string' ? value : JSON.stringify(value);
+    // A quoted cell can still be a formula. Prefix formula-like text while
+    // keeping actual numeric values, including negatives, as numbers.
+    const escaped = cell.replace(/"/gu, '""');
+    return '"' + (spreadsheetPrefix.test(cell) ? '\t' : '') + escaped + '"';
+}
+function serialize(props, format, caption) {
+    if ('document' in props) {
+        const contents = JSON.stringify({
+            component: props.component.component, caption: caption || undefined, ...props.document(),
+        }, null, 2);
+        if (contents.length > MAX_EXPORT_CHARS)
+            throw new RangeError('exportTooLarge');
+        return contents + '\n';
+    }
+    const { component, columns, rows, metadata } = props;
+    const header = { component: component.component, caption: caption || undefined, dataset: props.dataset, columns, ...metadata };
+    const start = format === 'csv'
+        ? '\ufeff' + columns.map(csvCell).join(',') + '\r\n'
+        : JSON.stringify(header).slice(0, -1) + ',"rows":[\n';
+    const parts = [start];
+    let length = start.length;
+    for (const row of rows()) {
+        const line = format === 'csv'
+            ? row.map(csvCell).join(',') + '\r\n'
+            : (parts.length === 1 ? '' : ',\n') + JSON.stringify(row);
+        length += line.length;
+        if (length > MAX_EXPORT_CHARS)
+            throw new RangeError('exportTooLarge');
+        parts.push(line);
+    }
+    if (format === 'json')
+        parts.push('\n]}\n');
+    return parts.join('');
+}
+function fileStem(caption, fallback) {
+    const clean = (value) => Array.from(value.replace(/[<>:"/\\|?*\p{Cc}\p{Cf}]/gu, '-').trim())
+        .slice(0, 72).join('').replace(/[.\s]+$/u, '');
+    return 'a2ui-' + (clean(caption) || clean(fallback) || 'data');
+}
+function download(document, contents, filename, format) {
+    const browser = document.defaultView;
+    if (!browser)
+        throw new Error('Missing browser window');
+    const blob = new browser.Blob([contents], { type: format === 'csv' ? 'text/csv;charset=UTF-8' : 'application/json' });
+    const url = browser.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    try {
+        link.href = url;
+        link.download = filename;
+        link.hidden = true;
+        document.body.append(link);
+        link.click();
+    }
+    finally {
+        link.remove();
+        // Give the browser time to consume the URL after the click.
+        browser.setTimeout(() => browser.URL.revokeObjectURL(url), 1000);
+    }
+}
+function DataExport(props) {
+    const { scope, component } = props;
+    const formats = 'document' in props ? ['json'] : ['csv', 'json'];
+    const dataset = 'document' in props ? undefined : props.dataset;
+    const { t, surfaceId } = scope.view;
+    const label = t(dataset === 'samples' ? 'exportSamples' : dataset === 'summary' ? 'exportSummary' : 'exportData');
+    const [error, setError] = React.useState();
+    const caption = component.caption === undefined ? '' : text(scope, component.caption);
+    const start = (event, format) => {
+        event.stopPropagation();
+        setError(undefined);
+        try {
+            const contents = serialize(props, format, caption);
+            const stem = fileStem(caption, surfaceId + '-' + component.id);
+            const suffix = dataset === undefined ? '' : '-' + dataset;
+            download(event.currentTarget.ownerDocument, contents, stem + suffix + '.' + format, format);
+        }
+        catch (cause) {
+            setError(cause instanceof RangeError && cause.message === 'exportTooLarge' ? 'exportTooLarge' : 'exportFailed');
+        }
+    };
+    return h('div', { className: 'a2ui-export', role: 'group', 'aria-label': label, 'data-dataset': dataset }, h('span', { className: 'a2ui-caption' }, label), ...formats.map((format) => h('button', {
+        key: format, type: 'button', className: 'a2ui-export-button',
+        'aria-label': dataset === undefined
+            ? t('exportFormat').replace('{format}', format.toUpperCase())
+            : `${label} (${format.toUpperCase()})`,
+        'data-format': format,
+        onClick: (event) => start(event, format),
+    }, format.toUpperCase())), error === undefined ? null : h('span', { className: 'a2ui-caption a2ui-export-error', role: 'status' }, t(error)));
+}
+function dataExport(scope, component, columns, rows, metadata, dataset) {
+    return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset });
+}
+function jsonExport(scope, component, document) {
+    return scope.view.streaming ? null : h(DataExport, { scope, component, document });
+}
+
+exports["categoricalExport"] = categoricalExport;
+exports["dataExport"] = dataExport;
+exports["jsonExport"] = jsonExport;
+};
 __registry["./client/charts.js"] = function(module, exports, require) {
 /**
  * SVG charts for the extension catalog: BarChart, LineChart, PieChart, Plot.
@@ -6214,6 +6710,8 @@ const { axisFraction, fitLinearRegression, plotPointList, visibleRegressionSegme
 const { chartSeriesValues, resolveErrorRanges, resolveParetoItems } = require("./shared/display-data.js");
 const { bindingPointer } = require("./client/fields.js");
 const { ChartTooltip } = require("./client/chart-tooltip.js");
+const { categoricalExport, dataExport } = require("./client/data-export.js");
+const { interpolateNumber } = require("./shared/distribution.js");
 const VIEW_WIDTH = 640;
 const PAD = { top: 18, right: 16, bottom: 30, left: 46 };
 /** Series colour: an authored safe colour, else the theme-independent palette. */
@@ -6270,6 +6768,8 @@ function niceScale(values, forcedMin, forcedMax, tickCount = 4) {
     const niceMax = forcedMax === undefined ? Math.ceil(max / step) * step : max;
     if (!Number.isFinite(niceMin) || !Number.isFinite(niceMax))
         return scatterScale(finite, forcedMin, forcedMax);
+    if (step < 1e-10)
+        return scatterScale(finite, forcedMin, forcedMax);
     const ticks = [];
     for (let i = 0; i < 12; i++) {
         const raw = niceMin + i * step;
@@ -6318,8 +6818,8 @@ function caption(scope, component) {
         return null;
     return h('p', { className: 'a2ui-caption' }, text(scope, component.caption));
 }
-function emptyChart(scope, component, message) {
-    return h('div', { className: 'a2ui-chart-wrap' }, caption(scope, component), h('p', { className: 'a2ui-caption' }, message));
+function emptyChart(scope, component, message, footer = null) {
+    return h('div', { className: 'a2ui-chart-wrap' }, caption(scope, component), h('p', { className: 'a2ui-caption' }, message), footer);
 }
 function chartHeight(component, fallback) {
     const height = component.height;
@@ -6405,8 +6905,9 @@ function renderBarChart(scope, component) {
     const all = series.flatMap((entry) => entry.values.filter((value) => value !== undefined));
     if (allSeries.some((entry) => entry.invalidErrors))
         return emptyChart(scope, component, view.t('displayInvalid'));
+    const footer = categoricalExport(scope, component, categories, allSeries, categories.length, suffix);
     if (categories.length === 0 || series.length === 0 || all.length === 0)
-        return emptyChart(scope, component, view.t('chartEmpty'));
+        return emptyChart(scope, component, view.t('chartEmpty'), footer);
     const toggle = (index) => {
         setHover(null);
         setHidden((previous) => {
@@ -6606,13 +7107,15 @@ function renderBarChart(scope, component) {
         role: 'img',
         'aria-label': axisSummary(scope, categories, series),
         style: { maxHeight: `${height}px` },
-    }, grid, ...bars), tooltip), legend({ series: allSeries, hidden, onToggle: toggle }), suffix === '' ? null : h('p', { className: 'a2ui-caption' }, `(${suffix})`));
+    }, grid, ...bars), tooltip), component.showLegend === false ? null : legend({ series: allSeries, hidden, onToggle: toggle }), suffix === '' ? null : h('p', { className: 'a2ui-caption' }, `(${suffix})`), footer);
 }
 /** `LineChart` */
 function renderLineChart(scope, component) {
     const view = scope.view;
-    const categories = Array.isArray(component.categories) ? component.categories.map((entry) => text(scope, entry)) : [];
+    const resolvedCategories = anyValue(scope, component.categories);
+    const categories = Array.isArray(resolvedCategories) ? resolvedCategories.map((entry) => text(scope, entry)) : [];
     const allSeries = readSeries(scope, component);
+    const clipId = 'a2ui-line-clip-' + React.useId().replace(/[^a-zA-Z0-9_-]/gu, '');
     const [hidden, setHidden] = React.useState(() => new Set());
     const [hoverIndex, setHoverIndex] = React.useState(null);
     const tooltipAnchor = React.useRef(null);
@@ -6621,15 +7124,25 @@ function renderLineChart(scope, component) {
     const smooth = component.curve === 'smooth';
     const showPoints = component.showPoints !== false;
     const all = series.flatMap((entry) => entry.values).filter((value) => value !== undefined);
+    const exportCount = Math.max(categories.length, ...allSeries.map((entry) => entry.values.length));
+    const unit = text(scope, component.valueSuffix);
+    const footer = categoricalExport(scope, component, categories, allSeries, exportCount, unit);
     if (all.length === 0)
-        return emptyChart(scope, component, view.t('chartEmpty'));
+        return emptyChart(scope, component, view.t('chartEmpty'), footer);
     const height = chartHeight(component, 240);
     const plotWidth = VIEW_WIDTH - PAD.left - PAD.right;
     const plotHeight = height - PAD.top - PAD.bottom;
-    const scale = niceScale(all, numberValue(scope, component.yMin), numberValue(scope, component.yMax));
+    const yMin = numberValue(scope, component.yMin);
+    const yMax = numberValue(scope, component.yMax);
+    const scale = niceScale(all, yMin, yMax);
+    const clip = yMin !== undefined || yMax !== undefined;
     const count = Math.max(1, ...series.map((entry) => entry.values.length), categories.length);
     const xAt = (index) => PAD.left + (count === 1 ? plotWidth / 2 : (plotWidth * index) / (count - 1));
-    const yAt = (value) => PAD.top + plotHeight - ((value - scale.min) / (scale.max - scale.min)) * plotHeight;
+    const yAt = (value) => {
+        // Keep far-off points finite so the SVG can clip their segments.
+        const fraction = scale.min === scale.max ? 0.5 : axisFraction(value, scale.min, scale.max);
+        return PAD.top + (1 - Math.max(-1e6, Math.min(1e6, fraction))) * plotHeight;
+    };
     const toggle = (index) => {
         setHidden((previous) => {
             const next = new Set(previous);
@@ -6658,7 +7171,8 @@ function renderLineChart(scope, component) {
         }
         return path;
     };
-    const grid = h('g', { className: 'a2ui-grid' }, ...scale.ticks.map((tick, index) => h('g', { key: `g${index}` }, h('line', { x1: PAD.left, x2: PAD.left + plotWidth, y1: yAt(tick), y2: yAt(tick) }), h('text', { x: PAD.left - 6, y: yAt(tick) + 3.5, textAnchor: 'end', fontSize: 10 }, formatTick(tick)))));
+    const tickLabels = numericTickLabels(scale.ticks);
+    const grid = h('g', { className: 'a2ui-grid' }, ...scale.ticks.map((tick, index) => h('g', { key: `g${index}` }, h('line', { x1: PAD.left, x2: PAD.left + plotWidth, y1: yAt(tick), y2: yAt(tick) }), h('text', { x: PAD.left - 6, y: yAt(tick) + 3.5, textAnchor: 'end', fontSize: 10 }, tickLabels[index]))));
     const marks = [];
     series.forEach((entry, seriesIndex) => {
         const points = entry.values.map((value, index) => ({ x: xAt(index), y: value === undefined ? Number.NaN : yAt(value) }));
@@ -6695,18 +7209,20 @@ function renderLineChart(scope, component) {
         }
     });
     const labelStep = Math.max(1, Math.ceil(Math.max(categories.length, count) / 8));
-    categories.forEach((category, index) => {
+    const axisLabels = categories.flatMap((category, index) => {
         if (index % labelStep !== 0)
-            return;
-        marks.push(h('text', {
-            key: `x${index}`,
-            x: xAt(index),
-            y: height - 10,
-            textAnchor: 'middle',
-            fontSize: 10,
-            fill: 'currentColor',
-            opacity: hoverIndex === null || hoverIndex === index ? 0.8 : 0.45,
-        }, category.length > 12 ? `${category.slice(0, 11)}…` : category));
+            return [];
+        return [
+            h('text', {
+                key: `x${index}`,
+                x: xAt(index),
+                y: height - 10,
+                textAnchor: 'middle',
+                fontSize: 10,
+                fill: 'currentColor',
+                opacity: hoverIndex === null || hoverIndex === index ? 0.8 : 0.45,
+            }, visibleCategoryLabel(category, 12)),
+        ];
     });
     // Hover bands: one invisible column per category, so a tooltip lists every
     // series at that x without needing per-point hit areas.
@@ -6731,7 +7247,7 @@ function renderLineChart(scope, component) {
         series.forEach((entry) => {
             const value = entry.values[hoverIndex];
             if (value !== undefined)
-                lines.push(`${entry.label}: ${trim(value)}`);
+                lines.push(`${entry.label}: ${trim(value)}${unit ? ` ${unit}` : ''}`);
         });
         if (lines.length > 1)
             tooltip = h(ChartTooltip, { anchor: tooltipAnchor, lines });
@@ -6755,9 +7271,17 @@ function renderLineChart(scope, component) {
         role: 'img',
         'aria-label': axisSummary(scope, categories, series),
         style: { maxHeight: `${height}px` },
-    }, grid, guide, yLabel === '' ? null : h('text', { x: PAD.left, y: 11, fontSize: 10, fill: 'currentColor', opacity: 0.7 }, yLabel), ...marks, ...bands, hoverIndex === null || tooltip === null ? null : h('circle', {
+    }, grid, guide, yLabel === '' ? null : h('text', { x: PAD.left, y: 11, fontSize: 10, fill: 'currentColor', opacity: 0.7 }, yLabel), ...axisLabels, ...(clip ? [
+        h('defs', { key: 'clip' }, h('clipPath', { id: clipId }, h('rect', { x: PAD.left - 5, y: PAD.top, width: plotWidth + 10, height: plotHeight }))),
+        h('g', { key: 'clipped', clipPath: `url(#${clipId})` }, ...marks),
+    ] : marks), ...bands, hoverIndex === null || tooltip === null ? null : h('circle', {
         ref: tooltipAnchor, cx: xAt(hoverIndex), cy: PAD.top + 18, r: 1, opacity: 0, pointerEvents: 'none',
-    })), tooltip), legend({ series: allSeries, hidden, onToggle: toggle }));
+    })), tooltip), component.showLegend === false ? null : legend({ series: allSeries, hidden, onToggle: toggle }), footer);
+}
+function overflowProductLabel(base, factor) {
+    const [significand, power] = base.toExponential(16).split('e');
+    const [normalized, shift] = (Number(significand) * factor).toExponential(2).split('e');
+    return `${normalized}e+${Number(power) + Number(shift)}`;
 }
 /** `PieChart` */
 function renderPieChart(scope, component) {
@@ -6766,25 +7290,43 @@ function renderPieChart(scope, component) {
     const [hover, setHover] = React.useState(null);
     const allSlices = raw.map((entry, index) => {
         const record = (entry ?? {});
+        const sourceValue = numberValue(scope, record.value);
         return {
             label: record.label === undefined ? `#${index + 1}` : text(scope, record.label),
-            value: Math.max(0, numberValue(scope, record.value) ?? 0),
+            sourceValue,
+            value: Math.max(0, sourceValue ?? 0),
             color: seriesColor(index, record.color),
         };
     });
-    const total = allSlices.reduce((sum, slice) => sum + slice.value, 0);
+    // Normalize only when the sum overflows; all source amounts stay intact for export.
+    const rawTotal = allSlices.reduce((sum, slice) => sum + slice.value, 0);
+    const base = Number.isFinite(rawTotal) ? 1 : Math.max(...allSlices.map((slice) => slice.value));
+    const weighted = allSlices.map((slice) => ({ ...slice, weight: slice.value / base }));
+    const total = weighted.reduce((sum, slice) => sum + slice.weight, 0);
+    const formatAmount = (weight) => {
+        const amount = base * weight;
+        return Number.isFinite(amount) ? trim(amount) : overflowProductLabel(base, weight);
+    };
+    const suffix = component.valueSuffix === undefined ? '' : text(scope, component.valueSuffix);
+    const footer = allSlices.length === 0 ? null : dataExport(scope, component, ['label', 'value'], function* () {
+        for (const { label, sourceValue } of allSlices)
+            yield [label, sourceValue];
+    }, suffix ? { unit: suffix } : undefined);
     if (total <= 0)
-        return emptyChart(scope, component, view.t('chartEmpty'));
+        return emptyChart(scope, component, view.t('chartEmpty'), footer);
     const maxVisibleSlices = 40;
-    const slices = allSlices.slice(0, maxVisibleSlices);
+    const slices = weighted.slice(0, maxVisibleSlices);
     const remaining = allSlices.length - slices.length;
     if (remaining > 0) {
         slices.push({
             label: `${view.t('otherSlices')} (${remaining})`,
-            value: allSlices.slice(maxVisibleSlices).reduce((sum, slice) => sum + slice.value, 0),
+            sourceValue: undefined,
+            value: 0,
+            weight: weighted.slice(maxVisibleSlices).reduce((sum, slice) => sum + slice.weight, 0),
             color: seriesColor(maxVisibleSlices, undefined),
         });
     }
+    const displayAmount = (slice) => slice.sourceValue === undefined ? formatAmount(slice.weight) : trim(slice.value);
     const summary = remaining > 0
         ? h('p', { className: 'a2ui-chart-note' }, `${view.t('groupedSlices')}: ${remaining}`)
         : null;
@@ -6793,10 +7335,9 @@ function renderPieChart(scope, component) {
     const cx = VIEW_WIDTH / 4;
     const cy = height / 2;
     const donut = component.donut === true;
-    const suffix = component.valueSuffix === undefined ? '' : text(scope, component.valueSuffix);
     let angle = -Math.PI / 2;
     const arcs = slices.map((slice, index) => {
-        const sweep = (slice.value / total) * Math.PI * 2;
+        const sweep = (slice.weight / total) * Math.PI * 2;
         const start = angle;
         const end = angle + sweep;
         angle = end;
@@ -6810,18 +7351,18 @@ function renderPieChart(scope, component) {
         const path = sweep >= Math.PI * 2 - 1e-6
             ? `M${cx},${cy - radius} A${radius},${radius} 0 1 1 ${cx - 0.01},${cy - radius} Z`
             : `M${cx},${cy} L${x1.toFixed(2)},${y1.toFixed(2)} A${radius},${radius} 0 ${large} 1 ${x2.toFixed(2)},${y2.toFixed(2)} Z`;
-        return { path, color: slice.color, index, mid, lift, share: slice.value / total };
+        return { path, color: slice.color, index, mid, lift };
     });
-    const active = hover === null ? null : slices[hover];
+    const active = hover === null ? null : slices[hover] ?? null;
     const centerTop = donut || active !== null;
     const centerText = active === null
-        ? [`${view.t('total')} ${trim(total)}`]
-        : [active.label, `${trim(active.value)}${suffix === '' ? '' : ` ${suffix}`}`, `${Math.round((active.value / total) * 100)}%`];
+        ? [`${view.t('total')} ${formatAmount(total)}`]
+        : [active.label, `${displayAmount(active)}${suffix === '' ? '' : ` ${suffix}`}`, `${Math.round((active.weight / total) * 100)}%`];
     return h('div', { className: 'a2ui-chart-wrap' }, caption(scope, component), summary, h('svg', {
         className: 'a2ui-chart-svg',
         viewBox: `0 0 ${VIEW_WIDTH} ${height}`,
         role: 'img',
-        'aria-label': slices.map((slice) => `${slice.label} ${trim(slice.value)}`).join(', '),
+        'aria-label': slices.map((slice) => `${slice.label} ${displayAmount(slice)}`).join(', '),
         style: { maxHeight: `${height}px` },
     }, ...arcs.map((arc) => h('path', {
         key: `s${arc.index}`,
@@ -6846,7 +7387,7 @@ function renderPieChart(scope, component) {
             fontWeight: index === 0 ? 500 : 600,
             fill: 'var(--dsw-alias-label-primary)',
         }, line)))
-        : null, ...slices.slice(0, 10).map((slice, index) => {
+        : null, ...(component.showLegend === false ? [] : slices.slice(0, 10)).map((slice, index) => {
         const isActive = hover === index;
         return h('g', {
             key: `t${index}`,
@@ -6860,12 +7401,12 @@ function renderPieChart(scope, component) {
             fill: 'var(--dsw-alias-label-primary)',
             opacity: hover === null || isActive ? 1 : 0.5,
             textDecoration: isActive ? 'underline' : undefined,
-        }, `${slice.label.length > 18 ? `${slice.label.slice(0, 17)}…` : slice.label} · ${Math.round((slice.value / total) * 100)}%`));
+        }, `${slice.label.length > 18 ? `${slice.label.slice(0, 17)}…` : slice.label} · ${Math.round((slice.weight / total) * 100)}%`));
     }),
     // Legend cap: say how many entries are not listed instead of dropping them.
-    slices.length > 10
+    component.showLegend !== false && slices.length > 10
         ? h('text', { x: VIEW_WIDTH / 2 + 19, y: 24.5 + 10 * 19, fontSize: 11, fill: 'currentColor', opacity: 0.7 }, `+${slices.length - 10}`)
-        : null));
+        : null), footer);
 }
 function scatterScale(values, lower, upper, inset = 0) {
     let min = lower ?? (values.length > 0 ? Math.min(...values) : (upper ?? 1) - 1);
@@ -7097,7 +7638,7 @@ function plotSliderRanges(scope, variablesRaw, variables) {
 /** Sample a bounded set of slider settings once, outside the drag's update loop. */
 function linkedPlotExtent(component, fixed, ranges) {
     const { xMin, xMax, plots } = component;
-    if (typeof xMin !== 'number' || typeof xMax !== 'number' || !Number.isFinite(xMax - xMin) || !(xMax > xMin)
+    if (typeof xMin !== 'number' || typeof xMax !== 'number' || !(xMax > xMin)
         || !Array.isArray(plots))
         return undefined;
     const expressions = plots.flatMap((entry) => {
@@ -7115,7 +7656,7 @@ function linkedPlotExtent(component, fixed, ranges) {
         for (const input of settings) {
             const values = { ...input, x: xMin };
             for (let index = 0; index <= 80; index += 1) {
-                values.x = xMin + (xMax - xMin) * (index / 80);
+                values.x = interpolateNumber(xMin, xMax, index / 80);
                 const y = expression.evaluate(values);
                 if (!Number.isFinite(y))
                     return undefined;
@@ -7127,6 +7668,9 @@ function linkedPlotExtent(component, fixed, ranges) {
     return Number.isFinite(max - min) ? [min, max] : undefined;
 }
 /** `Plot` */
+function finiteCoordinate(value) {
+    return Number.isFinite(value) ? value : null;
+}
 function renderPlot(scope, component, options = {}) {
     const { width = VIEW_WIDTH, variables = readPlotVariables(scope, component.variables), linkedExtent, hidden, onToggle } = options;
     const view = scope.view;
@@ -7188,13 +7732,12 @@ function renderPlot(scope, component, options = {}) {
     const xMax = xScale?.max ?? requestedXMax ?? 10;
     if (!(xMax > xMin))
         return emptyChart(scope, component, view.t('plotInvalidRange'));
-    const step = (xMax - xMin) / (samples - 1);
     const lines = plots.map((plot) => {
         if (plot.kind === 'scatter' || plot.compiled === undefined)
             return { ...plot, samples: [] };
         const points = [];
         for (let index = 0; index < samples; index += 1) {
-            const x = xMin + step * index;
+            const x = interpolateNumber(xMin, xMax, index / (samples - 1));
             const y = plot.compiled.evaluate({ ...variables, x });
             points.push({ x, y });
         }
@@ -7208,10 +7751,10 @@ function renderPlot(scope, component, options = {}) {
         return emptyChart(scope, component, view.t('scatterInvalidYRange'));
     const xAt = (x) => left + axisFraction(x, xMin, xMax) * plotWidth;
     const yAt = (y) => PAD.top + plotHeight - axisFraction(y, scale.min, scale.max) * plotHeight;
-    const xTicks = xScale?.ticks ?? Array.from({ length: 5 }, (_, index) => xMin + ((xMax - xMin) * index) / 4);
+    const xTicks = xScale?.ticks ?? Array.from({ length: 5 }, (_, index) => interpolateNumber(xMin, xMax, index / 4));
     const xTicksShown = hasPoints && width < 420 && xTicks.length === 5 ? [xTicks[0], xTicks[2], xTicks[4]] : xTicks;
-    const xLabels = hasPoints ? numericTickLabels(xTicksShown) : xTicksShown.map(formatTick);
-    const yLabels = hasPoints ? numericTickLabels(scale.ticks) : scale.ticks.map(formatTick);
+    const xLabels = numericTickLabels(xTicksShown);
+    const yLabels = numericTickLabels(scale.ticks);
     const grid = h('g', { className: 'a2ui-grid' }, ...scale.ticks.map((tick, index) => h('g', { key: `gy${index}` }, h('line', { x1: left, x2: left + plotWidth, y1: yAt(tick), y2: yAt(tick) }), h('text', { x: left - 6, y: yAt(tick) + 3.5, textAnchor: 'end', fontSize: 10 }, yLabels[index]))), ...xTicksShown.map((tick, index) => h('g', { key: `gx${index}` }, h('line', { x1: xAt(tick), x2: xAt(tick), y1: PAD.top, y2: PAD.top + plotHeight }), h('text', {
         x: xAt(tick), y: height - 10, fontSize: 10,
         textAnchor: hasPoints && index === xTicksShown.length - 1 ? 'end' : 'middle',
@@ -7235,7 +7778,7 @@ function renderPlot(scope, component, options = {}) {
             const jump = axisFraction(next.y, scale.min, scale.max) - axisFraction(previous.y, scale.min, scale.max);
             if (Math.abs(jump) < 0.25)
                 return false;
-            const x = previous.x + (next.x - previous.x) / 2;
+            const x = interpolateNumber(previous.x, next.x, 0.5);
             const y = evaluate({ ...variables, x });
             return !Number.isFinite(y) || y < scale.min || y > scale.max;
         });
@@ -7306,7 +7849,16 @@ function renderPlot(scope, component, options = {}) {
         const diameter = 2 * bubbleRadius(size, maxSize, maxRadius);
         return h('span', { key: size }, h('span', { className: 'a2ui-plot-size-swatch', 'aria-hidden': true,
             style: { width: diameter, height: diameter, background: size === 0 ? 'transparent' : undefined } }), sizeLabels[index]);
-    })), regressionSummaries.length === 0 ? null : h('div', { className: 'a2ui-caption a2ui-plot-key' }, ...regressionSummaries));
+    })), regressionSummaries.length === 0 ? null : h('div', { className: 'a2ui-caption a2ui-plot-key' }, ...regressionSummaries), dataExport(scope, component, ['kind', 'series_index', 'series', 'x', 'y', 'point_label', 'size'], function* () {
+        for (const [index, line] of lines.entries()) {
+            for (const sample of line.samples) {
+                yield ['function_sample', index + 1, line.label, finiteCoordinate(sample.x), finiteCoordinate(sample.y), null, null];
+            }
+            for (const point of line.points) {
+                yield ['point', index + 1, line.label, point.x, point.y, point.label, point.size];
+            }
+        }
+    }, { xLabel, yLabel, sizeLabel }));
 }
 function BarChartView(props) {
     return renderBarChart(props.scope, props.component);
@@ -7338,12 +7890,10 @@ function paretoTickLabels(base, factors) {
     return values.map((value, index) => {
         if (Number.isFinite(value))
             return finiteLabels[i++];
-        const [significand, power] = base.toExponential(16).split('e');
-        const [normalized, shift] = (Number(significand) * factors[index]).toExponential(2).split('e');
-        return `${normalized}e+${Number(power) + Number(shift)}`;
+        return overflowProductLabel(base, factors[index]);
     });
 }
-function ParetoPlot({ scope, component, items }) {
+function ParetoPlot({ scope, component, items, footer }) {
     const t = scope.view.t;
     const interactive = !scope.view.streaming;
     const ref = React.useRef(null);
@@ -7440,7 +7990,7 @@ function ParetoPlot({ scope, component, items }) {
     }), ...ordered.map(({ cumulative }, index) => h('circle', {
         key: `share${index}`, cx: x(index), cy: y(cumulative / total), r: Math.min(3.2, band * 0.3),
         fill: lineColor, ...hover(index),
-    }))), interactive ? h('span', { id, className: 'a2ui-visually-hidden' }, t('paretoKeyboard')) : null, interactive ? h('span', { role: 'status', className: 'a2ui-visually-hidden' }, selection?.keyboard ? lines.join(' · ') : '') : null, selection && lines.length > 0 ? h(ChartTooltip, { anchor: selection.anchor, lines }) : null), h('div', { className: 'a2ui-caption a2ui-plot-key' }, h('span', null, h('span', { className: 'a2ui-legend-swatch', style: { background: barColor }, 'aria-hidden': true }), rawLabel), h('span', null, h('span', { className: 'a2ui-pareto-line-swatch', style: { color: lineColor }, 'aria-hidden': true }), cumulativeLabel)));
+    }))), interactive ? h('span', { id, className: 'a2ui-visually-hidden' }, t('paretoKeyboard')) : null, interactive ? h('span', { role: 'status', className: 'a2ui-visually-hidden' }, selection?.keyboard ? lines.join(' · ') : '') : null, selection && lines.length > 0 ? h(ChartTooltip, { anchor: selection.anchor, lines }) : null), h('div', { className: 'a2ui-caption a2ui-plot-key' }, h('span', null, h('span', { className: 'a2ui-legend-swatch', style: { background: barColor }, 'aria-hidden': true }), rawLabel), h('span', null, h('span', { className: 'a2ui-pareto-line-swatch', style: { color: lineColor }, 'aria-hidden': true }), cumulativeLabel)), footer);
 }
 function ParetoChartView({ component, scope }) {
     const t = scope.view.t;
@@ -7450,9 +8000,14 @@ function ParetoChartView({ component, scope }) {
     }
     if (data.value.length === 0)
         return emptyChart(scope, component, t('chartEmpty'));
+    const unit = text(scope, component.valueSuffix);
+    const footer = dataExport(scope, component, ['label', 'value'], function* () {
+        for (const { label, value } of data.value)
+            yield [label, value];
+    }, unit ? { unit } : undefined);
     if (data.value.every((item) => item.value === 0))
-        return emptyChart(scope, component, t('paretoZeroTotal'));
-    return h(ParetoPlot, { scope, component, items: data.value });
+        return emptyChart(scope, component, t('paretoZeroTotal'), footer);
+    return h(ParetoPlot, { scope, component, items: data.value, footer });
 }
 function LineChartView(props) {
     return renderLineChart(props.scope, props.component);
@@ -7508,6 +8063,7 @@ exports["splitPlotSegments"] = splitPlotSegments;
 exports["renderBarChart"] = renderBarChart;
 exports["renderLineChart"] = renderLineChart;
 exports["renderPieChart"] = renderPieChart;
+exports["numericTickLabels"] = numericTickLabels;
 exports["renderPlot"] = renderPlot;
 exports["BarChartView"] = BarChartView;
 exports["useChartWidth"] = useChartWidth;
@@ -7525,6 +8081,7 @@ const { caption, emptyChart, seriesColor, useChartWidth } = require("./client/ch
 const { ChartTooltip } = require("./client/chart-tooltip.js");
 const { accessibilityAttributes, resolveContext, text } = require("./client/context.js");
 const { h } = require("./client/h.js");
+const { categoricalExport } = require("./client/data-export.js");
 const dashPatterns = ['', '7 4', '2 4', '10 4 2 4', '4 3', '10 5', '2 3 6 3', '4 3 1 3'];
 const rings = [0.25, 0.5, 0.75, 1];
 function labelWidth(value) {
@@ -7732,7 +8289,7 @@ function RadarPlot({ component, scope, data }) {
             key: entry.index, type: 'button', className: `a2ui-legend-item${hidden.has(entry.index) ? ' a2ui-legend-off' : ''}`,
             'aria-pressed': !hidden.has(entry.index), onClick: () => toggle(entry.index),
         }, swatch, h('span', null, name)) : h('span', { key: entry.index, className: 'a2ui-legend-item' }, swatch, h('span', null, name));
-    })), visible.length === 0 ? h('p', { className: 'a2ui-caption' }, t('radarAllHidden')) : null, active && showInlineReadout ? h('div', { className: 'a2ui-caption a2ui-radar-readout' }, ...readout.map((line, index) => h(index === 0 ? 'strong' : 'span', { key: index }, line))) : null);
+    })), visible.length === 0 ? h('p', { className: 'a2ui-caption' }, t('radarAllHidden')) : null, active && showInlineReadout ? h('div', { className: 'a2ui-caption a2ui-radar-readout' }, ...readout.map((line, index) => h(index === 0 ? 'strong' : 'span', { key: index }, line))) : null, categoricalExport(scope, component, axes, series, axes.length));
 }
 function RadarChartView({ component, scope }) {
     const data = resolveRadarData(component, resolveContext(scope), '');
@@ -7750,6 +8307,7 @@ const { resolveHeatmapData, resolveTimelineEvents } = require("./shared/display-
 const { ChartTooltip } = require("./client/chart-tooltip.js");
 const { accessibilityAttributes, fallback, resolveContext, text } = require("./client/context.js");
 const { h } = require("./client/h.js");
+const { dataExport } = require("./client/data-export.js");
 const baseColor = 'var(--a2ui-heat-base)';
 const highColor = 'var(--a2ui-heat-high)';
 const lowColor = 'var(--a2ui-heat-low)';
@@ -7975,7 +8533,13 @@ function HeatmapGrid({ component, data, scope }) {
         } : {}),
     }, h('thead', null, h('tr', null, h('td', { className: 'a2ui-heat-corner', ref: cornerRef, 'aria-hidden': true }), ...columnLabels.map((label, index) => h('th', { key: index, scope: 'col' }, label)))), h('tbody', null, ...body))), h('div', { className: 'a2ui-heat-legend a2ui-caption' }, showScale ? h('div', { className: 'a2ui-heat-scale', 'aria-label': t('heatmapScale') }, h('div', { className: 'a2ui-heat-ramp', style: { backgroundImage: `linear-gradient(to right in oklab, ${colorStops.join(',')})` }, 'aria-hidden': true }), h('div', { className: 'a2ui-heat-ticks' }, h('span', null, withUnit(range.min, unit)), range.diverging ? h('span', null, withUnit(0, unit)) : null, h('span', null, withUnit(range.max, unit)))) : range === undefined
         ? h('span', null, t('heatmapNoValues'))
-        : h('span', { className: 'a2ui-heat-key' }, h('span', { className: 'a2ui-heat-chip', style: { backgroundColor: cellColor(range.min, range) }, 'aria-hidden': true }), withUnit(range.min, unit)), values.some((row) => row.includes(null)) ? h('span', { className: 'a2ui-heat-key' }, h('span', { className: 'a2ui-heat-chip a2ui-heat-missing', 'aria-hidden': true }), t('heatmapMissing')) : null), selected !== undefined && lines.length > 0
+        : h('span', { className: 'a2ui-heat-key' }, h('span', { className: 'a2ui-heat-chip', style: { backgroundColor: cellColor(range.min, range) }, 'aria-hidden': true }), withUnit(range.min, unit)), values.some((row) => row.includes(null)) ? h('span', { className: 'a2ui-heat-key' }, h('span', { className: 'a2ui-heat-chip a2ui-heat-missing', 'aria-hidden': true }), t('heatmapMissing')) : null), dataExport(scope, component, ['row_index', 'row', 'column_index', 'column', 'value'], function* () {
+        for (const [row, cells] of values.entries()) {
+            for (const [column, value] of cells.entries()) {
+                yield [row + 1, rowLabels[row], column + 1, columnLabels[column], value];
+            }
+        }
+    }, unit ? { unit } : undefined), selected !== undefined && lines.length > 0
         ? h(ChartTooltip, { anchor: selected.anchor, lines, viewport: scrollRef.current ?? undefined,
             viewportStartCorner: cornerRef.current ?? undefined })
         : null);
@@ -7998,7 +8562,10 @@ function TimelineView({ component, scope }) {
     if (events.units === 0)
         return fallback(scope, t('timelineEmpty'));
     const caption = component.caption === undefined ? '' : text(scope, component.caption);
-    return h('div', { className: 'a2ui-timeline', ...accessibilityAttributes(scope, component) }, caption === '' ? null : h('p', { className: 'a2ui-caption' }, caption), h('ol', { className: 'a2ui-timeline-list', 'aria-label': caption || t('timeline') }, ...events.value.map((event, index) => h('li', { className: 'a2ui-timeline-item', key: index }, h('span', { className: 'a2ui-timeline-when' }, event.when), h('span', { className: 'a2ui-timeline-track', 'aria-hidden': true }, h('span', { className: 'a2ui-timeline-dot' })), h('div', { className: 'a2ui-timeline-content' }, h('div', { className: 'a2ui-timeline-head' }, h('span', { className: 'a2ui-timeline-title' }, event.title), event.status === undefined ? null : h('span', { className: `a2ui-timeline-status a2ui-timeline-${event.status}` }, t(`timelineStatus-${event.status}`))), event.description ? h('p', { className: 'a2ui-timeline-description' }, event.description) : null)))));
+    return h('div', { className: 'a2ui-timeline', ...accessibilityAttributes(scope, component) }, caption === '' ? null : h('p', { className: 'a2ui-caption' }, caption), h('ol', { className: 'a2ui-timeline-list', 'aria-label': caption || t('timeline') }, ...events.value.map((event, index) => h('li', { className: 'a2ui-timeline-item', key: index }, h('span', { className: 'a2ui-timeline-when' }, event.when), h('span', { className: 'a2ui-timeline-track', 'aria-hidden': true }, h('span', { className: 'a2ui-timeline-dot' })), h('div', { className: 'a2ui-timeline-content' }, h('div', { className: 'a2ui-timeline-head' }, h('span', { className: 'a2ui-timeline-title' }, event.title), event.status === undefined ? null : h('span', { className: `a2ui-timeline-status a2ui-timeline-${event.status}` }, t(`timelineStatus-${event.status}`))), event.description ? h('p', { className: 'a2ui-timeline-description' }, event.description) : null)))), dataExport(scope, component, ['when', 'title', 'description', 'status'], function* () {
+        for (const event of events.value)
+            yield [event.when, event.title, event.description, event.status];
+    }));
 }
 
 exports["HeatmapView"] = HeatmapView;
@@ -8014,6 +8581,7 @@ __registry["./client/player.js"] = function(module, exports, require) {
  */
 const React = require("react");
 const { h } = require("./client/h.js");
+const { dataExport } = require("./client/data-export.js");
 const { numberValue, text } = require("./client/context.js");
 const { LIMITS } = require("./shared/limits.js");
 function readFrames(scope, component) {
@@ -8097,7 +8665,15 @@ function renderFramePlayer(scope, component) {
         'aria-label': view.t('speed'),
         onChange: (event) => setSpeed(1760 - Number(event.target.value)),
         style: { width: '92px', accentColor: 'var(--dsw-alias-brand-primary)' },
-    })), h('span', { className: 'a2ui-player-note' }, `${frame.label} · ${index + 1}/${frames.length} (${percent}%)`)), h('div', { className: 'a2ui-progress' }, h('div', { className: 'a2ui-progress-track' }, h('div', { className: 'a2ui-progress-fill', style: { width: `${percent}%` } }))), mode === 'bars' ? bars : list);
+    })), h('span', { className: 'a2ui-player-note' }, `${frame.label} · ${index + 1}/${frames.length} (${percent}%)`)), h('div', { className: 'a2ui-progress' }, h('div', { className: 'a2ui-progress-track' }, h('div', { className: 'a2ui-progress-fill', style: { width: `${percent}%` } }))), mode === 'bars' ? bars : list, dataExport(scope, component, ['frame_index', 'frame', 'item_index', 'item', 'value', 'state'], function* () {
+        for (const [frameIndex, entry] of frames.entries()) {
+            if (entry.items.length === 0)
+                yield [frameIndex + 1, entry.label, null, null, null, null];
+            for (const [itemIndex, item] of entry.items.entries()) {
+                yield [frameIndex + 1, entry.label, itemIndex + 1, item.label, item.value, item.state];
+            }
+        }
+    }));
 }
 function FramePlayerView(props) {
     return renderFramePlayer(props.scope, props.component);
@@ -8105,6 +8681,715 @@ function FramePlayerView(props) {
 
 exports["renderFramePlayer"] = renderFramePlayer;
 exports["FramePlayerView"] = FramePlayerView;
+};
+__registry["./client/distribution.js"] = function(module, exports, require) {
+const React = require("react");
+const { h } = require("./client/h.js");
+const { histogramBins, interpolateNumber, resolveBoxSamples, resolveHistogramSamples, summarizeBox } = require("./shared/distribution.js");
+const { axisFraction } = require("./shared/plot-data.js");
+const { isPlainObject } = require("./shared/json.js");
+const { accessibilityAttributes, resolveContext, text } = require("./client/context.js");
+const { caption, emptyChart, numericTickLabels, seriesColor, useChartWidth } = require("./client/charts.js");
+const { ChartTooltip } = require("./client/chart-tooltip.js");
+const { dataExport } = require("./client/data-export.js");
+function DistributionFrame({ scope, component, titleKey, height, layout, footer }) {
+    const { t, streaming } = scope.view;
+    const sideReadout = component.component === 'BoxPlot';
+    const ref = React.useRef(null);
+    const width = useChartWidth(ref, true);
+    const helpId = React.useId();
+    const [selected, setSelected] = React.useState();
+    const pointer = React.useRef('');
+    const { grid, marks } = layout(width);
+    React.useEffect(() => {
+        const frame = ref.current;
+        if (selected?.mode !== 'touch' || !frame)
+            return undefined;
+        const doc = frame.ownerDocument;
+        const dismiss = (event) => {
+            if (!frame.contains(event.target))
+                setSelected(undefined);
+        };
+        doc.addEventListener('pointerdown', dismiss);
+        return () => doc.removeEventListener('pointerdown', dismiss);
+    }, [selected]);
+    const active = selected === undefined ? undefined : marks[selected.index];
+    const lines = !active || !selected ? [] : selected.value === undefined
+        ? active.lines
+        : [active.lines[0], t('boxOutlier') + ': ' + selected.value, ...active.lines.slice(1)];
+    const a11y = accessibilityAttributes(scope, component);
+    const label = a11y['aria-label'] ?? (text(scope, component.caption) || t(titleKey));
+    const selectMark = (index) => {
+        const anchor = ref.current?.querySelector(`[data-distribution-index="${index}"]`);
+        if (anchor)
+            setSelected({ index, anchor, mode: 'keyboard' });
+    };
+    const handleKey = (event) => {
+        const count = marks.length;
+        const index = selected?.index;
+        let next;
+        switch (event.key) {
+            case 'ArrowRight':
+            case 'ArrowDown':
+                next = index === undefined ? 0 : (index + 1) % count;
+                break;
+            case 'ArrowLeft':
+            case 'ArrowUp':
+                next = index === undefined ? count - 1 : (index - 1 + count) % count;
+                break;
+            case 'Home':
+                next = 0;
+                break;
+            case 'End':
+                next = count - 1;
+                break;
+            case 'Escape':
+                if (!selected)
+                    return;
+                event.preventDefault();
+                event.stopPropagation();
+                setSelected(undefined);
+                return;
+            default: return;
+        }
+        event.preventDefault();
+        selectMark(next);
+    };
+    const point = (target) => {
+        const element = target;
+        const anchor = element.closest?.('[data-distribution-outlier]') ?? undefined;
+        return { anchor, value: anchor?.getAttribute('data-distribution-outlier') ?? undefined };
+    };
+    const plot = h('div', {
+        ref, className: 'a2ui-plot-frame',
+        ...(streaming ? {} : {
+            ...a11y, role: 'group', tabIndex: 0, 'aria-label': label, 'aria-describedby': helpId,
+            onFocus: () => selectMark(0), onBlur: () => setSelected(undefined), onKeyDown: handleKey,
+            onPointerDown: (event) => { pointer.current = event.pointerType; },
+            onPointerCancel: () => { pointer.current = ''; },
+        }),
+    }, h('svg', {
+        viewBox: `0 0 ${width} ${height}`, className: 'a2ui-chart-svg a2ui-axis',
+        style: { maxHeight: height }, role: 'img', 'aria-label': label, 'aria-hidden': !streaming || undefined,
+    }, grid, ...marks.map(({ graphic }, index) => h('g', {
+        key: index, 'data-distribution-index': index,
+        className: selected?.index === index ? 'a2ui-distribution-active' : undefined,
+        ...(!streaming ? {
+            onPointerOver: (event) => {
+                if (event.pointerType === 'touch')
+                    return;
+                const { anchor, value } = point(event.target);
+                setSelected({ index, anchor: anchor ?? event.currentTarget, mode: 'hover', value });
+            },
+            onPointerLeave: () => setSelected((current) => current?.mode === 'hover' && current.index === index ? undefined : current),
+            onClick: (event) => {
+                if (pointer.current !== 'touch')
+                    return;
+                pointer.current = '';
+                const { anchor, value } = point(event.target);
+                const target = anchor ?? event.currentTarget;
+                setSelected((current) => current?.mode === 'touch' && current.anchor === target
+                    ? undefined : { index, anchor: target, mode: 'touch', value });
+            },
+        } : {}),
+    }, graphic))), streaming ? null : h('span', { className: 'a2ui-visually-hidden', id: helpId }, t('distributionKeyboard')), streaming ? null : h('span', { className: 'a2ui-visually-hidden', role: 'status' }, selected?.mode === 'keyboard' ? lines.join(' · ') : ''), !sideReadout && selected && lines.length > 0 ? h(ChartTooltip, { anchor: selected.anchor, lines }) : null);
+    return h('div', { className: 'a2ui-chart-wrap a2ui-distribution' }, caption(scope, component), sideReadout ? h('div', { className: 'a2ui-box-layout' }, plot, h('div', { className: 'a2ui-box-readout', 'aria-hidden': true }, ...lines.map((line, index) => h(index === 0 ? 'strong' : 'div', { key: index }, line)))) : plot, footer);
+}
+function axisTicks(min, max, count) {
+    return min === max ? [min] : [...new Set(Array.from({ length: count }, (_, i) => interpolateNumber(min, max, i / (count - 1))))];
+}
+function xAxis(min, max, left, width, top, bottom, unit) {
+    const ticks = axisTicks(min, max, width < 300 ? 3 : 5);
+    const labels = numericTickLabels(ticks);
+    const last = ticks.length - 1;
+    const showLast = last > 0 && (labels[0].length + labels[last].length) * 6.5 + 8 < width;
+    const lastStart = left + width - (showLast ? labels[last].length * 6.5 + 8 : 0);
+    let previousEnd = left;
+    return h('g', { className: 'a2ui-grid', 'aria-hidden': true }, ...ticks.map((value, index) => {
+        const point = left + width * position(value, min, max);
+        const anchor = last === 0 ? 'middle' : index === 0 ? 'start' : index === last ? 'end' : 'middle';
+        const labelWidth = labels[index].length * 6.5;
+        const show = index === 0 || (index === last ? showLast
+            : point - labelWidth / 2 >= previousEnd + 8 && point + labelWidth / 2 < lastStart);
+        if (show)
+            previousEnd = point + (anchor === 'start' ? labelWidth : labelWidth / 2);
+        return h('g', { key: index }, h('line', { x1: point, x2: point, y1: top, y2: bottom }), show ? h('text', { x: point, y: bottom + 16, textAnchor: anchor, fontSize: 11 }, labels[index]) : null);
+    }), unit === '' ? null : h('text', { x: left + width / 2, y: bottom + 33, textAnchor: 'middle', fontSize: 11 }, shortLabel(unit, Math.max(2, Math.floor(width / 11)))));
+}
+function position(value, min, max) {
+    return min === max ? 0.5 : Math.max(0, Math.min(1, axisFraction(value, min, max)));
+}
+function shortLabel(textValue, length) {
+    const chars = Array.from(textValue);
+    return chars.length <= length ? textValue : chars.slice(0, length - 1).join('') + '…';
+}
+function BoxPlotView({ component, scope }) {
+    const { t, streaming } = scope.view;
+    const data = resolveBoxSamples(component.series, resolveContext(scope), '/series');
+    if (data.kind !== 'ready')
+        return emptyChart(scope, component, t(data.kind === 'pending' && streaming ? 'displayWaiting' : 'displayInvalid'));
+    const definitions = Array.isArray(component.series) ? component.series : [];
+    const groups = data.value.map((values, index) => {
+        const definition = definitions[index];
+        const label = isPlainObject(definition) ? text(scope, definition.label) : '';
+        return { label: label || `${t('series')} ${index + 1}`, values, stats: summarizeBox(values) };
+    });
+    const summaries = groups.flatMap(({ stats }) => stats === undefined ? [] : [stats]);
+    const unit = text(scope, component.valueSuffix);
+    const metadata = unit ? { unit } : undefined;
+    const footer = h(React.Fragment, null, data.units > 0 ? dataExport(scope, component, ['series_index', 'series', 'sample_index', 'value'], function* () {
+        for (const [index, group] of groups.entries()) {
+            for (const [sample, value] of group.values.entries())
+                yield [index + 1, group.label, sample + 1, value];
+        }
+    }, metadata, 'samples') : null, summaries.length > 0 ? dataExport(scope, component, ['series_index', 'series', 'count', 'missing', 'min', 'q1', 'median', 'q3', 'max', 'whisker_low', 'whisker_high', 'outlier_count', 'outliers'], function* () {
+        for (const [index, { label, values, stats }] of groups.entries()) {
+            yield [index + 1, label, stats?.count ?? 0, stats?.missing ?? values.length, stats?.min, stats?.q1,
+                stats?.median, stats?.q3, stats?.max, stats?.whiskerLow, stats?.whiskerHigh, stats?.outliers.length ?? 0, stats?.outliers ?? []];
+        }
+    }, { ...metadata, quartileMethod: 'R-7', whiskerIqrMultiplier: 1.5 }, 'summary') : null);
+    if (summaries.length === 0)
+        return emptyChart(scope, component, t('distributionEmpty'), footer);
+    const min = Math.min(...summaries.map((stats) => stats.min));
+    const max = Math.max(...summaries.map((stats) => stats.max));
+    const rowHeight = Math.max(30, Math.ceil(140 / groups.length));
+    const bottom = 16 + rowHeight * groups.length;
+    const height = bottom + (unit ? 40 : 24);
+    const layout = (width) => {
+        const left = width < 360 ? 75 : 112;
+        const plotWidth = width - left - 18;
+        const at = (value) => left + 4 + (plotWidth - 8) * position(value, min, max);
+        const marks = groups.map(({ label, values, stats }, index) => {
+            const y = 16 + rowHeight * (index + 0.5);
+            const color = seriesColor(index, undefined);
+            const shape = stats === undefined ? h('text', { x: left + 8, y: y + 4, className: 'a2ui-distribution-missing' }, '–') : h('g', null, h('line', { x1: at(stats.whiskerLow), x2: at(stats.whiskerHigh), y1: y, y2: y, stroke: color, strokeWidth: 1.5 }), ...[...new Set([stats.whiskerLow, stats.whiskerHigh])].map((end) => h('line', { key: end, x1: at(end), x2: at(end), y1: y - 5, y2: y + 5, stroke: color, strokeWidth: 1.5 })), stats.q1 === stats.q3
+                ? h('circle', { cx: at(stats.median), cy: y, r: 3.8, fill: color, 'data-box-flat': '' })
+                : h(React.Fragment, null, h('rect', { x: at(stats.q1), y: y - 9, width: at(stats.q3) - at(stats.q1), height: 18, rx: 2,
+                    fill: color, fillOpacity: 0.24, stroke: color, strokeWidth: 1.5 }), h('line', { x1: at(stats.median), x2: at(stats.median), y1: y - 10, y2: y + 10, className: 'a2ui-box-median' })), ...[...new Set(stats.outliers)].map((value) => h('circle', { key: value, cx: at(value), cy: y, r: 3, fill: color, 'data-distribution-outlier': String(value) })));
+            const sampleCount = `${t('distributionCount')}: ${stats?.count ?? 0}`;
+            const missing = stats?.missing ?? values.length;
+            const count = missing > 0 ? `${sampleCount} · ${t('distributionMissing')}: ${missing}` : sampleCount;
+            return {
+                graphic: h(React.Fragment, null, h('rect', { x: 0, y: y - rowHeight / 2 + 1, width, height: rowHeight - 2, rx: 3, className: 'a2ui-distribution-hit' }), h('text', { x: left - 6, y: y + 4, textAnchor: 'end', fontSize: 11 }, shortLabel(label, Math.floor((left - 8) / 11))), shape),
+                lines: stats === undefined ? [label, count] : [
+                    label, count,
+                    `${t('boxMedian')}: ${stats.median}`,
+                    `Q1: ${stats.q1} · Q3: ${stats.q3}`,
+                    `${t('boxWhiskers')}: ${stats.whiskerLow} – ${stats.whiskerHigh}`,
+                    `${t('boxOutliers')}: ${stats.outliers.length}`,
+                ],
+            };
+        });
+        return { grid: xAxis(min, max, left + 4, plotWidth - 8, 14, bottom, unit), marks };
+    };
+    return h(DistributionFrame, { scope, component, titleKey: 'boxPlot', height, layout, footer });
+}
+const HISTOGRAM_TOP = 26;
+const HISTOGRAM_BOTTOM = 202;
+function histogramLayout(bins, width, unit, t) {
+    const start = bins[0].lower;
+    const end = bins[bins.length - 1].upper;
+    const max = Math.max(...bins.map((bin) => bin.count));
+    const step = Math.max(1, Math.ceil(max / 4));
+    const countTicks = Array.from({ length: Math.ceil(max / step) + 1 }, (_, index) => index * step);
+    const left = 42, right = 18;
+    const plotWidth = width - left - right;
+    const plotHeight = HISTOGRAM_BOTTOM - HISTOGRAM_TOP;
+    const x = (value) => left + plotWidth * position(value, start, end);
+    const y = (value) => HISTOGRAM_BOTTOM - plotHeight * value / countTicks[countTicks.length - 1];
+    const grid = h(React.Fragment, null, h('g', { className: 'a2ui-grid', 'aria-hidden': true }, h('text', { x: left, y: 14, fontSize: 11 }, t('histogramFrequency')), ...countTicks.map((value) => h('g', { key: value }, h('line', { x1: left, x2: width - right, y1: y(value), y2: y(value) }), h('text', { x: left - 7, y: y(value) + 4, textAnchor: 'end', fontSize: 11 }, String(value))))), xAxis(start, end, left, plotWidth, HISTOGRAM_TOP, HISTOGRAM_BOTTOM, unit));
+    return { grid, marks: bins.map((bin) => {
+            const lo = start === end ? left + plotWidth * 0.3 : x(bin.lower);
+            const hi = start === end ? left + plotWidth * 0.7 : x(bin.upper);
+            const gap = Math.min(1.5, (hi - lo) / 5);
+            const interval = bin.lower === bin.upper ? String(bin.lower) : `[${bin.lower}, ${bin.upper}${bin.upperInclusive ? ']' : ')'}`;
+            return {
+                graphic: h(React.Fragment, null, h('rect', { x: lo, y: HISTOGRAM_TOP, width: hi - lo, height: plotHeight, className: 'a2ui-distribution-hit' }), h('rect', { x: lo + gap / 2, y: y(bin.count), width: Math.max(0, hi - lo - gap), height: HISTOGRAM_BOTTOM - y(bin.count),
+                    className: 'a2ui-histogram-bar', fill: seriesColor(0, undefined), 'data-histogram-count': bin.count })),
+                lines: [`${unit ? `${interval} ${unit}` : interval}`, `${t('histogramFrequency')}: ${bin.count}`],
+            };
+        }) };
+}
+function HistogramView({ component, scope }) {
+    const { streaming, t } = scope.view;
+    const data = resolveHistogramSamples(component.values, resolveContext(scope), '/values');
+    if (data.kind !== 'ready')
+        return emptyChart(scope, component, t(data.kind === 'pending' && streaming ? 'displayWaiting' : 'displayInvalid'));
+    const requested = typeof component.bins === 'number' ? component.bins : undefined;
+    const bins = histogramBins(data.value, requested);
+    const unit = text(scope, component.valueSuffix);
+    const metadata = unit ? { unit } : undefined;
+    const footer = h(React.Fragment, null, data.units > 0 ? dataExport(scope, component, ['sample_index', 'value'], function* () {
+        for (const [index, sample] of data.value.entries())
+            yield [index + 1, sample];
+    }, metadata, 'samples') : null, bins.length > 0 ? dataExport(scope, component, ['lower', 'upper', 'count', 'upper_inclusive'], function* () {
+        for (const bin of bins)
+            yield [bin.lower, bin.upper, bin.count, bin.upperInclusive];
+    }, { ...metadata, rule: requested === undefined ? 'sturges' : 'equal_width', requestedBins: requested ?? null }, 'summary') : null);
+    if (bins.length === 0)
+        return emptyChart(scope, component, t('distributionEmpty'), footer);
+    return h(DistributionFrame, {
+        scope, component, titleKey: 'histogram', height: HISTOGRAM_BOTTOM + (unit ? 40 : 24),
+        layout: (width) => histogramLayout(bins, width, unit, t), footer,
+    });
+}
+
+exports["BoxPlotView"] = BoxPlotView;
+exports["HistogramView"] = HistogramView;
+};
+__registry["./client/diagram-layout.js"] = function(module, exports, require) {
+const { diagramPair } = require("./shared/diagram.js");
+const NODE_WIDTH = 160;
+const NODE_HEIGHT = 72;
+const NODE_GAP = 68;
+const PADDING = 20;
+function connectedGroups(data) {
+    const neighbors = new Map(data.nodes.map((node) => [node.id, new Set()]));
+    const byId = new Map(data.nodes.map((node) => [node.id, node]));
+    for (const { from, to } of data.edges) {
+        if (from === to)
+            continue;
+        neighbors.get(from)?.add(to);
+        neighbors.get(to)?.add(from);
+    }
+    const visited = new Set();
+    const groups = [];
+    for (const node of data.nodes) {
+        if (visited.has(node.id))
+            continue;
+        const group = [node];
+        visited.add(node.id);
+        for (const current of group) {
+            for (const id of neighbors.get(current.id) ?? []) {
+                const next = byId.get(id);
+                if (!next || visited.has(id))
+                    continue;
+                visited.add(id);
+                group.push(next);
+            }
+        }
+        // Preserve authored order for stable placement and keyboard navigation.
+        groups.push(group.sort((a, b) => data.nodes.indexOf(a) - data.nodes.indexOf(b)));
+    }
+    return groups;
+}
+function flowRanks(group, edges) {
+    const outgoing = new Map(group.map(({ id }) => [id, []]));
+    const incoming = new Set();
+    for (const { from, to } of edges) {
+        if (from === to)
+            continue;
+        outgoing.get(from)?.push(to);
+        incoming.add(to);
+    }
+    const visited = new Set();
+    const active = new Set();
+    const order = [];
+    const forward = new Map();
+    const visit = (id) => {
+        visited.add(id);
+        active.add(id);
+        const children = [];
+        for (const next of outgoing.get(id) ?? []) {
+            // Back edges remain visible but cannot impose a rank constraint.
+            if (active.has(next))
+                continue;
+            children.push(next);
+            if (!visited.has(next))
+                visit(next);
+        }
+        forward.set(id, children);
+        active.delete(id);
+        order.push(id);
+    };
+    const starting = group.filter((node) => node.kind === 'start' || !incoming.has(node.id));
+    for (const node of [...starting, ...group])
+        if (!visited.has(node.id))
+            visit(node.id);
+    const ranks = new Map(group.map(({ id }) => [id, 0]));
+    for (const id of order.reverse()) {
+        const nextRank = (ranks.get(id) ?? 0) + 1;
+        for (const next of forward.get(id) ?? [])
+            ranks.set(next, Math.max(ranks.get(next) ?? 0, nextRank));
+    }
+    return ranks;
+}
+function relationshipRanks(group, edges) {
+    const neighbors = new Map(group.map(({ id }) => [id, new Set()]));
+    for (const { from, to } of edges) {
+        if (from === to)
+            continue;
+        neighbors.get(from)?.add(to);
+        neighbors.get(to)?.add(from);
+    }
+    const center = group.reduce((best, node) => (neighbors.get(node.id)?.size ?? 0) > (neighbors.get(best.id)?.size ?? 0) ? node : best);
+    const ranks = new Map([[center.id, 0]]);
+    const queue = [center.id];
+    for (const current of queue) {
+        for (const next of neighbors.get(current) ?? []) {
+            if (ranks.has(next))
+                continue;
+            ranks.set(next, (ranks.get(current) ?? 0) + 1);
+            queue.push(next);
+        }
+    }
+    return ranks;
+}
+function layersOf(group, edges, ranks) {
+    const layers = Array.from({ length: Math.max(...ranks.values()) + 1 }, () => []);
+    for (const node of group)
+        layers[ranks.get(node.id) ?? 0].push(node);
+    for (let rank = 1; rank < layers.length; rank += 1) {
+        const previous = new Map(layers[rank - 1].map(({ id }, index) => [id, index]));
+        const score = (id) => {
+            const related = edges.flatMap(({ from, to }) => {
+                const neighbor = from === id ? to : to === id ? from : '';
+                const position = previous.get(neighbor);
+                return position === undefined ? [] : [position];
+            });
+            return related.length === 0 ? (previous.size - 1) / 2 : related.reduce((sum, x) => sum + x, 0) / related.length;
+        };
+        const scored = layers[rank].map((node) => ({ node, score: score(node.id) }));
+        layers[rank] = scored.sort((a, b) => a.score - b.score).map(({ node }) => node);
+    }
+    return layers;
+}
+function groupLayout(data, group) {
+    const ids = new Set(group.map(({ id }) => id));
+    const edges = data.edges.filter(({ from }) => ids.has(from));
+    const ranks = data.mode === 'relationship' ? relationshipRanks(group, edges) : flowRanks(group, edges);
+    const layers = layersOf(group, edges, ranks);
+    const horizontal = data.direction === 'LR';
+    const layerGap = horizontal ? 106 : 76;
+    const primarySize = horizontal ? NODE_WIDTH : NODE_HEIGHT;
+    const crossSize = horizontal ? NODE_HEIGHT : NODE_WIDTH;
+    const stride = crossSize + NODE_GAP;
+    const crossExtent = (Math.max(...layers.map((layer) => layer.length)) - 1) * stride;
+    const coordinates = new Map();
+    layers.forEach((layer, rank) => layer.forEach(({ id }, index) => {
+        coordinates.set(id, {
+            primary: rank * (primarySize + layerGap),
+            cross: (crossExtent - (layer.length - 1) * stride) / 2 + index * stride,
+        });
+    }));
+    const byId = new Map(group.map((node) => [node.id, node]));
+    const physical = (p, c) => horizontal ? { x: p, y: c } : { x: c, y: p };
+    const port = (id, offset) => {
+        const kind = byId.get(id)?.kind;
+        const half = primarySize / 2;
+        if (kind === 'decision')
+            return half * (1 - Math.abs(offset) * 2 / crossSize);
+        if (horizontal && (kind === 'start' || kind === 'end')) {
+            const radius = NODE_HEIGHT / 2;
+            return half - radius + Math.sqrt(radius * radius - offset * offset);
+        }
+        return half;
+    };
+    const outgoing = new Map(group.map(({ id }) => [id, []]));
+    const incoming = new Map(group.map(({ id }) => [id, []]));
+    for (const edge of edges) {
+        outgoing.get(edge.from)?.push(edge);
+        incoming.get(edge.to)?.push(edge);
+    }
+    const offsetOf = (edge, peers) => peers.length < 2 ? 0 : (peers.indexOf(edge) / (peers.length - 1) - 0.5) * Math.min(42, (peers.length - 1) * 14);
+    const seenPairs = new Map();
+    const counts = new Map();
+    for (const edge of edges) {
+        const key = diagramPair(edge);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    const lanes = [[], []];
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    const include = ({ x, y }, halfWidth = 0, halfHeight = 0) => {
+        minX = Math.min(minX, x - halfWidth);
+        minY = Math.min(minY, y - halfHeight);
+        maxX = Math.max(maxX, x + halfWidth);
+        maxY = Math.max(maxY, y + halfHeight);
+    };
+    const placedNodes = group.map((node) => {
+        const at = coordinates.get(node.id);
+        const center = physical(at.primary, at.cross);
+        include(center, NODE_WIDTH / 2, NODE_HEIGHT / 2);
+        return { node, ...center };
+    });
+    const placedEdges = edges.map((edge) => {
+        const { from, to } = edge;
+        const start = coordinates.get(from);
+        const end = coordinates.get(to);
+        const key = diagramPair(edge);
+        const slot = seenPairs.get(key) ?? 0;
+        seenPairs.set(key, slot + 1);
+        const parallel = (slot - ((counts.get(key) ?? 1) - 1) / 2) * 10;
+        const short = end.primary - start.primary === primarySize + layerGap;
+        const fromOffset = offsetOf(edge, outgoing.get(from) ?? []);
+        const toOffset = offsetOf(edge, incoming.get(to) ?? []);
+        const a = start.primary + port(from, fromOffset);
+        const b = end.primary - port(to, toOffset);
+        const startCross = start.cross + fromOffset;
+        const endCross = end.cross + toOffset;
+        let points;
+        let label;
+        if (short) {
+            const trunk = (a + b) / 2 + parallel;
+            points = [physical(a, startCross), physical(trunk, startCross), physical(trunk, endCross), physical(b, endCross)];
+            label = physical(trunk, (startCross + endCross) / 2);
+        }
+        else {
+            // Cycles, same-layer edges and links spanning ranks travel outside the
+            // node grid. Reuse a lane when its previous route ends before this one.
+            const before = b - 30 - parallel / 2;
+            const after = a + 30 + parallel / 2;
+            const side = (start.cross + end.cross) / 2 <= crossExtent / 2 ? 0 : 1;
+            const first = Math.min(before, after), last = Math.max(before, after);
+            const used = lanes[side];
+            let lane = used.findIndex(([lo, hi]) => last + 20 < lo || first - 20 > hi);
+            if (lane < 0)
+                lane = used.length;
+            const existing = used[lane];
+            used[lane] = existing ? [Math.min(first, existing[0]), Math.max(last, existing[1])] : [first, last];
+            const outside = crossSize / 2 + 46 + lane * 22;
+            const cross = side === 0 ? -outside : crossExtent + outside;
+            points = [physical(a, startCross), physical(after, startCross), physical(after, cross),
+                physical(before, cross), physical(before, endCross), physical(b, endCross)];
+            label = physical((before + after) / 2, cross);
+        }
+        points.forEach((point) => include(point, 4, 4));
+        if (edge.label?.trim())
+            include(label, 91, 20);
+        return { edge, points, label };
+    });
+    const move = ({ x, y }) => ({ x: x - minX + PADDING, y: y - minY + PADDING });
+    return {
+        width: Math.ceil(maxX - minX + 2 * PADDING), height: Math.ceil(maxY - minY + 2 * PADDING),
+        nodes: placedNodes.map((node) => ({ ...node, ...move(node) })),
+        edges: placedEdges.map(({ edge, points, label }) => ({ edge, points: points.map(move), label: move(label) })),
+    };
+}
+function layoutDiagram(data) {
+    const groups = connectedGroups(data).map((group) => groupLayout(data, group));
+    const shelf = Math.max(720, ...groups.map(({ width }) => width));
+    let x = 0, y = 0, rowHeight = 0, width = 0;
+    const nodes = [], edges = [];
+    for (const group of groups) {
+        if (x > 0 && x + group.width > shelf) {
+            x = 0;
+            y += rowHeight + 16;
+            rowHeight = 0;
+        }
+        const move = (point) => ({ x: point.x + x, y: point.y + y });
+        nodes.push(...group.nodes.map((node) => ({ ...node, ...move(node) })));
+        edges.push(...group.edges.map(({ edge, points, label }) => ({ edge, points: points.map(move), label: move(label) })));
+        width = Math.max(width, x + group.width);
+        rowHeight = Math.max(rowHeight, group.height);
+        x += group.width + 16;
+    }
+    return {
+        width, height: y + rowHeight,
+        nodes: nodes.sort((a, b) => data.nodes.indexOf(a.node) - data.nodes.indexOf(b.node)),
+        edges: edges.sort((a, b) => data.edges.indexOf(a.edge) - data.edges.indexOf(b.edge)),
+    };
+}
+
+exports["NODE_WIDTH"] = NODE_WIDTH;
+exports["NODE_HEIGHT"] = NODE_HEIGHT;
+exports["layoutDiagram"] = layoutDiagram;
+};
+__registry["./client/diagram.js"] = function(module, exports, require) {
+const React = require("react");
+const { h } = require("./client/h.js");
+const { resolveDiagram } = require("./shared/diagram.js");
+const { accessibilityAttributes, resolveContext, text } = require("./client/context.js");
+const { caption, emptyChart } = require("./client/charts.js");
+const { jsonExport } = require("./client/data-export.js");
+const { layoutDiagram, NODE_HEIGHT, NODE_WIDTH } = require("./client/diagram-layout.js");
+const MAX_ZOOM = 2;
+function labelLines(label, limit, maxLines) {
+    const lines = [];
+    for (const paragraph of label.trim().split(/\r?\n/u)) {
+        let line = '';
+        let width = 0;
+        for (const character of paragraph) {
+            const weight = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Extended_Pictographic}]/u.test(character) ? 2 : 1;
+            // Keep closing punctuation with the previous line in short labels.
+            const allowance = /[、，。！？；：）】》」』!?.,;:]/u.test(character) ? 1 : 0;
+            if (width + weight > limit + allowance && line !== '') {
+                lines.push(line.trimEnd());
+                line = '';
+                width = 0;
+            }
+            line += character;
+            width += weight;
+        }
+        lines.push(line.trimEnd());
+    }
+    if (lines.length <= maxLines)
+        return lines;
+    return [...lines.slice(0, maxLines - 1), lines[maxLines - 1].trimEnd() + '…'];
+}
+function pathData(points) {
+    return points.map(({ x, y }, index) => (index === 0 ? 'M' : 'L') + `${x} ${y}`).join(' ');
+}
+function diagramNode({ x, y, node }) {
+    const halfWidth = NODE_WIDTH / 2, halfHeight = NODE_HEIGHT / 2;
+    const decision = node.kind === 'decision';
+    const terminal = node.kind === 'start' || node.kind === 'end';
+    const lines = labelLines(node.label, decision ? 12 : 20, 3);
+    const shape = decision
+        ? h('polygon', { className: 'a2ui-diagram-shape', points: `0,${-halfHeight} ${halfWidth},0 0,${halfHeight} ${-halfWidth},0` })
+        : h('rect', {
+            className: 'a2ui-diagram-shape', x: -halfWidth, y: -halfHeight, width: NODE_WIDTH, height: NODE_HEIGHT, rx: terminal ? halfHeight : 9,
+        });
+    return h('g', { transform: `translate(${x} ${y})` }, shape, h('text', { textAnchor: 'middle', dominantBaseline: 'central', className: 'a2ui-diagram-node-text', pointerEvents: 'none' }, ...lines.map((line, index) => h('tspan', { key: index, x: 0, y: (index - (lines.length - 1) / 2) * 15 }, line))));
+}
+function DiagramCanvas({ component, scope, data }) {
+    const { t, streaming } = scope.view;
+    // Bound lists retain their identity when only local zoom or selection changes.
+    const { nodes, edges, mode, direction } = data;
+    const diagram = React.useMemo(() => layoutDiagram({ nodes, edges, mode, direction }), [nodes, edges, mode, direction]);
+    const markerId = 'a2ui-diagram-' + React.useId().replace(/[^a-zA-Z0-9_-]/gu, '');
+    const ref = React.useRef(null);
+    const [available, setAvailable] = React.useState({ width: 640, height: 440 });
+    const [manualZoom, setManualZoom] = React.useState();
+    const [focused, setFocused] = React.useState(0);
+    const [selected, setSelected] = React.useState();
+    React.useEffect(() => {
+        const viewport = ref.current;
+        if (!viewport)
+            return undefined;
+        const browser = viewport.ownerDocument.defaultView;
+        const measure = () => {
+            const width = viewport.clientWidth;
+            if (width <= 24)
+                return;
+            const style = browser?.getComputedStyle(viewport);
+            const maxHeight = Number.parseFloat(style?.maxHeight ?? '');
+            const borders = (Number.parseFloat(style?.borderTopWidth ?? '') || 0) + (Number.parseFloat(style?.borderBottomWidth ?? '') || 0);
+            const height = Number.isFinite(maxHeight) ? Math.min(440, Math.max(1, Math.floor(maxHeight - borders))) : 440;
+            setAvailable((last) => last.width === width && last.height === height ? last : { width, height });
+        };
+        measure();
+        browser?.addEventListener('resize', measure);
+        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+        observer?.observe(viewport);
+        return () => {
+            observer?.disconnect();
+            browser?.removeEventListener('resize', measure);
+        };
+    }, []);
+    const fit = Math.min(1, Math.max(1, available.width - 10) / diagram.width, available.height / diagram.height);
+    const scale = manualZoom ?? fit;
+    const active = nodes.find((node) => node.id === selected);
+    React.useEffect(() => {
+        const viewport = ref.current;
+        if (streaming || !active || !viewport)
+            return undefined;
+        const doc = viewport.ownerDocument;
+        const clearOutside = (event) => {
+            if (!viewport.contains(event.target))
+                setSelected(undefined);
+        };
+        doc.addEventListener('click', clearOutside, true);
+        return () => doc.removeEventListener('click', clearOutside, true);
+    }, [streaming, active]);
+    const adjacent = new Set();
+    if (active) {
+        for (const edge of edges) {
+            if (edge.from === edge.to)
+                continue;
+            if (edge.from === active.id)
+                adjacent.add(edge.to);
+            if (edge.to === active.id)
+                adjacent.add(edge.from);
+        }
+    }
+    const toggleNode = (id) => setSelected((previous) => previous === id ? undefined : id);
+    const onNodeKey = (event, index) => {
+        const count = diagram.nodes.length;
+        let next;
+        switch (event.key) {
+            case 'ArrowLeft':
+            case 'ArrowUp':
+                next = (index - 1 + count) % count;
+                break;
+            case 'ArrowRight':
+            case 'ArrowDown':
+                next = (index + 1) % count;
+                break;
+            case 'Home':
+                next = 0;
+                break;
+            case 'End':
+                next = count - 1;
+                break;
+            case 'Enter':
+            case ' ':
+                event.preventDefault();
+                toggleNode(diagram.nodes[index].node.id);
+                return;
+            case 'Escape':
+                if (!active)
+                    return;
+                event.stopPropagation();
+                setSelected(undefined);
+                return;
+            default: return;
+        }
+        event.preventDefault();
+        const node = ref.current?.querySelector(`[data-diagram-index="${next}"]`);
+        node?.focus();
+        node?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    };
+    const zoomOut = Math.max(Math.min(0.25, fit), scale / 1.3);
+    const zoomIn = Math.min(MAX_ZOOM, Math.max(0.5, scale * 1.3));
+    const accessibility = accessibilityAttributes(scope, component);
+    const label = accessibility['aria-label'] ?? (text(scope, component.caption) || t(mode === 'flow' ? 'diagramFlow' : 'diagramRelationship'));
+    const shownFocus = Math.min(focused, nodes.length - 1);
+    const connections = active ? t('diagramConnections').replace('{count}', String(adjacent.size)) : '';
+    return h('div', { className: 'a2ui-diagram a2ui-chart-wrap' }, caption(scope, component), streaming ? null : h('div', { className: 'a2ui-diagram-toolbar' }, h('div', { className: 'a2ui-diagram-tools', role: 'group', 'aria-label': t('diagramViewControls') }, h('button', { className: 'a2ui-export-button', type: 'button', 'aria-label': t('diagramZoomOut'),
+        disabled: zoomOut >= scale, onClick: () => setManualZoom(zoomOut) }, '−'), h('output', { className: 'a2ui-caption', 'aria-live': 'off' }, `${Math.max(1, Math.round(scale * 100))}%`), h('button', { className: 'a2ui-export-button', type: 'button', 'aria-label': t('diagramZoomIn'),
+        disabled: zoomIn <= scale, onClick: () => setManualZoom(zoomIn) }, '+'), h('button', { className: 'a2ui-export-button', type: 'button', onClick: () => setManualZoom(undefined),
+        disabled: manualZoom === undefined }, t('diagramFit'))), h('div', { className: 'a2ui-caption a2ui-diagram-details', role: 'status',
+        title: active ? `${active.label} · ${connections}` : undefined }, active ? h(React.Fragment, null, h('strong', null, active.label), ' · ', connections) : null)), h('div', { className: 'a2ui-diagram-viewport', ref, ...accessibility, role: 'group', 'aria-label': label }, h('div', { className: 'a2ui-diagram-stage' }, h('svg', { xmlns: 'http://www.w3.org/2000/svg',
+        role: streaming ? 'img' : 'group', 'aria-label': label, viewBox: `0 0 ${diagram.width} ${diagram.height}`,
+        width: Math.ceil(diagram.width * scale), height: Math.ceil(diagram.height * scale),
+    }, h('defs', null, h('marker', { id: markerId, viewBox: '0 0 10 10', refX: 9.5, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' }, h('path', { d: 'M0 0 L10 5 L0 10 Z', fill: 'context-stroke' }))), ...diagram.edges.map(({ edge, points, label: at }, index) => {
+        const incident = active && (edge.from === active.id || edge.to === active.id);
+        const edgeLabel = edge.label?.trim();
+        return h('g', { key: index, className: 'a2ui-diagram-edge', 'aria-hidden': true,
+            'data-highlight': active ? incident ? 'active' : 'dim' : undefined,
+        }, h('path', { d: pathData(points), fill: 'none', className: 'a2ui-diagram-link',
+            markerEnd: (edge.directed ?? mode === 'flow') ? `url(#${markerId})` : undefined }), edgeLabel ? h('text', { x: at.x, y: at.y - 5, textAnchor: 'middle', className: 'a2ui-diagram-edge-text' }, h('title', null, edgeLabel), labelLines(edgeLabel, 24, 1)[0]) : null);
+    }), ...diagram.nodes.map((placed, index) => {
+        const { node } = placed;
+        const isSelected = active?.id === node.id;
+        const connected = adjacent.has(node.id);
+        return h('g', {
+            key: node.id, className: `a2ui-diagram-node a2ui-diagram-${node.kind ?? 'step'}`,
+            'data-diagram-index': index, 'data-highlight': active ? isSelected ? 'active' : connected ? 'connected' : 'dim' : undefined,
+            ...(!streaming ? {
+                role: 'button', tabIndex: index === shownFocus ? 0 : -1, 'aria-label': node.label, 'aria-pressed': isSelected,
+                onClick: () => toggleNode(node.id), onFocus: () => setFocused(index),
+                onKeyDown: (event) => onNodeKey(event, index),
+            } : {}),
+        }, h('title', null, node.label), diagramNode(placed));
+    })))), jsonExport(scope, component, () => ({
+        mode, direction,
+        nodes: nodes.map(({ id, label, kind }) => ({ id, label, ...(kind ? { kind } : {}) })),
+        edges: edges.map(({ from, to, label, directed }) => ({
+            from, to, ...(label === undefined ? {} : { label }), directed: directed ?? mode === 'flow',
+        })),
+    })));
+}
+function DiagramView({ component, scope }) {
+    const { streaming, t } = scope.view;
+    const graph = resolveDiagram(component, resolveContext(scope), '');
+    if (graph.kind !== 'ready') {
+        return emptyChart(scope, component, t(graph.kind === 'pending' && streaming ? 'displayWaiting' : 'displayInvalid'));
+    }
+    return h(DiagramCanvas, { scope, component, data: graph.value });
+}
+
+exports["DiagramView"] = DiagramView;
 };
 __registry["./client/surface.js"] = function(module, exports, require) {
 /**
@@ -8124,6 +9409,7 @@ const React = require("react");
 const { h } = require("./client/h.js");
 const { COMPONENT_BY_NAME, resolveCatalogId } = require("./shared/catalog.js");
 const { LIMITS } = require("./shared/limits.js");
+const { isJsonValue, isPlainObject } = require("./shared/json.js");
 const { safeMediaUrl, safeSvgPath } = require("./shared/url.js");
 const { accessibilityAttributes, anyValue, fallback, numberValue, templateItems, text, weightStyle } = require("./client/context.js");
 const { renderText } = require("./client/markdown.js");
@@ -8132,6 +9418,9 @@ const { BarChartView, LineChartView, ParetoChartView, PieChartView, PlotView } =
 const { RadarChartView } = require("./client/radar.js");
 const { HeatmapView, TimelineView } = require("./client/display.js");
 const { FramePlayerView } = require("./client/player.js");
+const { BoxPlotView, HistogramView } = require("./client/distribution.js");
+const { DiagramView } = require("./client/diagram.js");
+const { dataExport } = require("./client/data-export.js");
 const JUSTIFY = {
     start: 'flex-start',
     center: 'center',
@@ -8354,6 +9643,12 @@ function ComponentNode(props) {
             return wrap(h(ParetoChartView, { component, scope }));
         case 'RadarChart':
             return wrap(h(RadarChartView, { component, scope }));
+        case 'Diagram':
+            return wrap(h(DiagramView, { component, scope }));
+        case 'BoxPlot':
+            return wrap(h(BoxPlotView, { component, scope }));
+        case 'Histogram':
+            return wrap(h(HistogramView, { component, scope }));
         case 'LineChart':
             return wrap(h(LineChartView, { component, scope }));
         case 'PieChart':
@@ -8653,7 +9948,15 @@ function renderTable(scope, component) {
         }));
     })))), rows.length > 40
         ? h('button', { type: 'button', className: 'a2ui-btn a2ui-btn-borderless', onClick: () => setExpanded(!expanded) }, expanded ? view.t('showLess') : `${showRows} (${rows.length})`)
-        : null);
+        : null, Array.isArray(rowsValue) ? dataExport(scope, component, columns.map((column) => column.label === undefined ? String(column.key ?? '') : text(scope, column.label)), function* () {
+        for (const row of rowsValue) {
+            const record = isPlainObject(row) ? row : {};
+            yield columns.map(({ key }) => {
+                const cell = typeof key === 'string' && Object.hasOwn(record, key) ? record[key] : null;
+                return isJsonValue(cell) ? cell : null;
+            });
+        }
+    }, { columnKeys: columns.map((column) => String(column.key ?? '')) }) : null);
 }
 function renderStat(scope, component) {
     const view = scope.view;

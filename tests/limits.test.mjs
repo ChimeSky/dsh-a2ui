@@ -146,6 +146,22 @@ test('a chart bound to a huge series is rejected by the data-unit budget', () =>
   assert.match(result.errors.map((error) => error.message).join('\n'), /data rows, points or animation items/u)
 })
 
+test('line axes bound to the data model count toward the expansion budget', () => {
+  const categories = Array.from({ length: LIMITS.maxExpandedDataUnits + 1 }, () => 'label')
+  const result = v([{
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'chart',
+      dataModel: { categories },
+      components: [{
+        id: 'root', component: 'LineChart', categories: { '@path': '/categories' }, series: [{ values: [1] }],
+      }],
+    },
+  }])
+  assert.equal(result.ok, false)
+  assert.match(result.errors.map((error) => error.message).join('\n'), /data rows, points or animation items/u)
+})
+
 test('a normal nested template stays inside the budget', () => {
   const result = v([
     {

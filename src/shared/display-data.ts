@@ -36,7 +36,7 @@ export interface RadarData {
   max: number
 }
 
-type ResolvedDisplayData<T> =
+export type ResolvedDisplayData<T> =
   | { kind: 'ready'; value: T; units: number }
   | { kind: 'pending' | 'invalid'; issue: Violation; units: number }
 
@@ -66,7 +66,7 @@ const radarAxes = arr((value, path, out) => {
 }, { min: 3, max: LIMITS.maxRadarAxes })
 const radarScores = arr(nullableNumber, { min: 3, max: LIMITS.maxRadarAxes })
 
-function arrayOrBinding(check: Check): Check {
+export function arrayOrBinding(check: Check): Check {
   return (value, path, out) => {
     if (isDataBinding(value)) bindingOrCall(value, path, out)
     else check(value, path, out)
@@ -93,7 +93,7 @@ export function checkHeatmapScale(component: Record<string, unknown>, path: stri
   }
 }
 
-function resolveArray<T>(
+export function resolveArray<T>(
   input: unknown,
   context: ResolveContext,
   check: Check,
