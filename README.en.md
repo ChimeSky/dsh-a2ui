@@ -3,9 +3,9 @@
 > **Make data-heavy AI answers easier to understand.**
 > *Let the agent answer with an inline, on-demand A2UI surface when a picture explains better than a paragraph.*
 
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-221%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-251%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
@@ -13,21 +13,21 @@
 
 **dsh-a2ui** brings Google A2UI 1.0 to DeepSeek Harness (DSH). The agent can generate interactive charts, sortable tables, and forms inline when an answer calls for them. Charts can appear progressively, and hover, legend toggles, and sliders work locally.
 
-### What's new in v0.5.0
+### What's new in v0.6.0
 
-- **Downloadable data.** Export CSV or JSON after rendering. Legend toggles and axis limits leave the source data intact.
-- **Statistical charts.** Box plots and histograms offer separate exports for raw samples and computed summaries.
-- **Flowcharts and relationship diagrams.** Highlight node connections, zoom or fit the view, and export nodes and edges as JSON.
+- **Local reactivity.** Use `compute` to update costs, metrics, and plots, and `Conditional` to reveal sections based on inputs.
+- **Table search and filters.** Filter by keyword, category, or range and export the full data or matching rows.
+- **Lightweight layouts and Sankey charts.** Use `Box`, `Grid`, and plain `Stat` for compact layouts. `SankeyChart` shows weighted splits and merges and exports flow data.
 
-[Read the v0.5.0 release notes](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
+[Read the v0.6.0 release notes](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
 
 ---
 
 ## Quick start
 
-- **Install v0.5.0 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.5.0`.
-- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.5.0`. Use `web` in place of `desktop` for the web profile.
-- **Offline install.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
+- **Install v0.6.0 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.6.0`.
+- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.6.0`. Use `web` in place of `desktop` for the web profile.
+- **Offline install.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
 
 Enter `dsh-a2ui` to install the selected npm registry’s `latest` version. Restart DSH after updating. [npm package](https://www.npmjs.com/package/dsh-a2ui)
 
@@ -124,15 +124,16 @@ Default `catalogId` is `dsh-a2ui/catalog/v1` (everything below); the official ba
 
 `Text`, `Image`, `Icon`, `Video`, `AudioPlayer`, `Row`, `Column`, `List`, `Card`, `Tabs`, `Modal`, `Divider`, `Button`, `TextField`, `CheckBox`, `ChoicePicker`, `Slider`, `DateTimeInput` — plus `checks` validation rules (`required`, `regex`, `length`, `numeric`, `email`) that disable the action button and show the message when they fail.
 
-### Extension catalog (16)
+### Extension catalog (20)
 
 | Component | Notes |
 |---|---|
-| `Table` | Column declarations + rows; number/currency/percent/date formatting, alignment, horizontal scroll, 40-row fold |
+| `Table` | Column declarations + rows; number/currency/percent/date formatting, alignment, horizontal scroll, 40-row fold, search and filtering |
 | `BarChart` | Grouped, stacked or horizontal bars, with optional error bars for vertical non-stacked bars |
 | `ParetoChart` | Descending category bars with a cumulative share line |
 | `RadarChart` | Compare profiles on a shared scoring scale |
 | `Diagram` | Flowcharts and relationship diagrams with branches, loops, node highlighting, zoom, and JSON export |
+| `SankeyChart` | Weighted flows with splits, merges, cross-column routes, and CSV/JSON export |
 | `BoxPlot` | Compare sample distributions using medians, quartiles, whiskers and outliers |
 | `Histogram` | Count observations across numeric intervals with an optional bin count |
 | `LineChart` | Line, area, smooth curves, point markers |
@@ -144,6 +145,8 @@ Default `catalogId` is `dsh-a2ui/catalog/v1` (everything below); the official ba
 | `Heatmap` | Matrix heatmap with sequential and diverging scales, missing-cell markers, and two-axis scrolling |
 | `Timeline` | Vertical timeline in input order with optional descriptions and statuses |
 | `Section` | Lightweight content group with a title and optional description |
+| `Box` / `Grid` | Theme-aware container and responsive grid |
+| `Conditional` | Show or hide children based on a strict condition |
 
 `Plot` expressions are evaluated by a **hand-written parser** that accepts only numbers, `x`, caller-supplied variables, `+ - * / ^ %`, parentheses and a closed set of math functions. Anything outside the whitelist fails to compile. No `eval`, no `new Function`.
 
@@ -166,6 +169,24 @@ Both charts count real zeros and skip `null` when computing statistics. Export t
 `Diagram` takes `nodes: [{ "id": "a", "label": "Start", "kind": "start" }, { "id": "b", "label": "Process", "kind": "step" }]` and `edges: [{ "from": "a", "to": "b", "label": "Next" }]`. Both arrays can bind to the data model. Set `mode` to `flow` or `relationship`, and `direction` to `TB` or `LR`. Relationship edges default to undirected, with a `directed` override per edge.
 
 Select a node to highlight its neighbors and see its details in the toolbar. Select it again or click outside the plot to clear the highlight. Diagrams support keyboard selection, zoom, fit view, and JSON export. Each can contain up to 40 nodes, 100 edges, and 4 edges per node pair.
+
+### In-card reactivity and layout
+
+`compute` evaluates a finite scalar on read. For example, `{"@call":"compute","args":{"expression":"n * rate","variables":{"n":{"@path":"/n"},"rate":0.02}}}` can feed a Stat, Progress, Plot variable, or the value of `formatNumber` or `formatCurrency`. Variables can bind to the current model or use nested calls.
+
+`Conditional.when` accepts a boolean binding, comparisons such as `{ "op": "gt", "left": ..., "right": ... }` and logical combinations. Only a true result mounts its children. Bound values survive hiding.
+
+`Grid` takes `columns: 1–4` and reduces the column count as the container narrows. `Box` offers controlled direction, alignment, spacing and theme treatments, with a transparent default. Use `Stat.appearance: "plain"` inside a group and Compact for small surfaces.
+
+### Table search and filtering
+
+Opt in with `search: true` or `filters: [{ "column": "score", "kind": "range" }]`. Use `kind: "category"` to filter by a category. Select **Search** to apply the keyword and filters. Search, filtering and sorting use the first 500 rows. Filtered export includes all matches in current sort order, while complete export follows the source order.
+
+### Sankey chart
+
+`SankeyChart` takes `nodes: [{ "id": "a", "label": "Source" }, { "id": "b", "label": "Destination" }]` and `edges: [{ "from": "a", "to": "b", "value": 70 }]`. Each list can bind via `@path`. Use `unit` to describe the weight. Band thickness is proportional to value, including direct flows that skip columns. The chart accepts up to 32 nodes and 64 edges, with nonnegative weights and acyclic connections. Columns follow the longest positive-flow path, up to 32 columns. A 32-color palette assigns node colors by default, and an optional `color` accepts `#RGB` or `#RRGGBB`.
+
+Bands use a gradient from their source to their target color. Where space permits, a band displays its share of the source node’s total outflow. Hover over any band for its endpoints, value, and share. Select a node to highlight its immediate flows and click outside to clear. Use arrow keys to inspect an item and Esc to clear. CSV contains the edge rows and JSON contains the source graph. Zero-weight edges remain in the exports.
 
 ### Bindings and functions
 
@@ -274,7 +295,7 @@ npm run pack:vendor              # regenerate vendor/dsh-a2ui-<version>.tgz
 npm run all                      # all of the above
 ```
 
-v0.5.0 passes 221 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
+v0.6.0 passes 251 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
 
 `index.js`, `lib/**` and `client.js` are build artifacts committed to the repository so that `dsh plugin add github:` works without a build step; rerun `npm run build` and commit after changing `src/`. The build never deletes a file and does not use esbuild (the sandbox refuses its native service pipes).
 

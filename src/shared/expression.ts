@@ -312,7 +312,7 @@ class Parser {
   }
 }
 
-function evaluateNode(node: Node, scope: ExpressionScope): number {
+function evaluateNode(node: Node, scope: ExpressionScope, finite: boolean): number {
   switch (node.kind) {
     case 'number':
       return node.value
@@ -321,12 +321,13 @@ function evaluateNode(node: Node, scope: ExpressionScope): number {
       return typeof value === 'number' ? value : Number.NaN
     }
     case 'unary': {
-      const operand = evaluateNode(node.operand, scope)
+      const operand = evaluateNode(node.operand, scope, finite)
       return node.operator === '-' ? -operand : operand
     }
     case 'binary': {
-      const left = evaluateNode(node.left, scope)
-      const right = evaluateNode(node.right, scope)
+      const left = evaluateNode(node.left, scope, finite)
+      const right = evaluateNode(node.right, scope, finite)
+      if (finite && (!Number.isFinite(left) || !Number.isFinite(right))) return Number.NaN
       switch (node.operator) {
         case '+':
           return left + right
@@ -345,7 +346,8 @@ function evaluateNode(node: Node, scope: ExpressionScope): number {
       }
     }
     case 'call': {
-      const values = node.args.map((argument) => evaluateNode(argument, scope))
+      const values = node.args.map((argument) => evaluateNode(argument, scope, finite))
+      if (finite && !values.every(Number.isFinite)) return Number.NaN
       const unary = UNARY_FUNCTIONS[node.name]
       if (unary !== undefined) return unary(values[0] as number)
       const binary = BINARY_FUNCTIONS[node.name]
@@ -361,12 +363,12 @@ function evaluateNode(node: Node, scope: ExpressionScope): number {
  * Compile an expression.
  * @throws {ExpressionError} when the source uses anything outside the grammar.
  */
-export function compileExpression(source: string): CompiledExpression {
+export function compileExpression(source: string, options: { includeX?: boolean; finite?: boolean } = {}): CompiledExpression {
   const parser = new Parser(tokenize(source))
   const ast = parser.parse()
-  const variables = [...parser.variables].filter((name) => name !== 'x')
+  const variables = [...parser.variables].filter((name) => options.includeX || name !== 'x')
   return {
-    evaluate: (scope) => evaluateNode(ast, scope),
+    evaluate: (scope) => evaluateNode(ast, scope, options.finite === true),
     variables,
   }
 }

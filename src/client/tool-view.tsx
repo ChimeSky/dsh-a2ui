@@ -13,7 +13,7 @@ import type { A2UIComponent, SurfaceState, SurfaceTouch } from '../shared/valida
 import { validateToolArguments, applyMessageBatch } from '../shared/validate.js'
 import { COMPONENT_BY_NAME } from '../shared/catalog.js'
 import type { JsonValue } from '../shared/json.js'
-import { interactionFor, modelFor, setInteractionState, stateKey, storeVersion, subscribeStore, writeModel } from './model-store.js'
+import { interactionFor, modelFor, readTableState, setInteractionState, stateKey, storeVersion, subscribeStore, writeModel, writeTableState } from './model-store.js'
 import type { Violation } from '../shared/schema.js'
 import { FUNCTIONS } from '../shared/functions.js'
 import { estimateExpansion } from '../shared/budget.js'
@@ -503,6 +503,9 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
     interaction: interactionFor(keyFor(surface.surfaceId)),
     t,
     setValue: (pointer, value) => setValue(surface.surfaceId, pointer, value),
+    tableStateScope: keyFor(surface.surfaceId),
+    readTableState: (instance) => readTableState(keyFor(surface.surfaceId), instance),
+    writeTableState: (instance, state) => writeTableState(keyFor(surface.surfaceId), instance, state),
     submit: (scope, component, name, context, userMessage) => submit(surface.surfaceId, scope, component, name, context, userMessage),
     runLocal: (scope, component, call) => runLocal(surface.surfaceId, scope, component, call),
   })

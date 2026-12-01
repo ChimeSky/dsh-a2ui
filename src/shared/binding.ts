@@ -7,10 +7,13 @@
  * `FUNCTIONS` table.
  */
 import { isFunctionCall, isDataBinding } from './schema.js'
+import { computeValue, COMPUTE_FUNCTION } from './compute.js'
 import { pointerGet, type JsonValue } from './json.js'
+import { MAX_RESOLVE_DEPTH } from './limits.js'
 import { FUNCTIONS, truthyValidation, type FunctionEnvironment } from './functions.js'
 
-const MAX_RESOLVE_DEPTH = 16
+const MAX_COMPUTE_CALLS = 64
+type Evaluation = { computeCalls: number }
 
 export interface ResolveContext {
   /** Surface data model root. */
@@ -46,29 +49,29 @@ export function resolveBinding(pointer: string, context: ResolveContext): unknow
   return absolute.found ? absolute.value : undefined
 }
 
-function resolveArgs(args: unknown, context: ResolveContext, depth: number): Record<string, unknown> {
+function resolveArgs(args: unknown, context: ResolveContext, depth: number, evaluation: Evaluation): Record<string, unknown> {
   if (args === null || typeof args !== 'object' || Array.isArray(args)) return {}
   const out: Record<string, unknown> = {}
   for (const [key, value] of Object.entries(args as Record<string, unknown>)) {
-    out[key] = resolveValue(value, context, depth + 1)
+    out[key] = resolveValue(value, context, depth + 1, evaluation)
   }
   return out
 }
 
-function makeEnvironment(context: ResolveContext, depth: number): FunctionEnvironment {
+function makeEnvironment(context: ResolveContext, depth: number, evaluation: Evaluation): FunctionEnvironment {
   return {
     locale: context.locale,
     index: context.index,
     now: context.now,
-    evaluate: (value) => resolveValue(value, context, depth + 1),
+    evaluate: (value) => resolveValue(value, context, depth + 1, evaluation),
   }
 }
 
 /** Resolve any dynamic value: literal, data binding, or function call. */
-export function resolveValue(value: unknown, context: ResolveContext, depth = 0): unknown {
+export function resolveValue(value: unknown, context: ResolveContext, depth = 0, evaluation: Evaluation = { computeCalls: 0 }): unknown {
   if (depth > MAX_RESOLVE_DEPTH) return undefined
   if (value === null || value === undefined) return value
-  if (Array.isArray(value)) return value.map((entry) => resolveValue(entry, context, depth + 1))
+  if (Array.isArray(value)) return value.map((entry) => resolveValue(entry, context, depth + 1, evaluation))
   if (typeof value !== 'object') return value
   if (isDataBinding(value)) {
     const pointer = bindingPath(value as Record<string, unknown>)
@@ -77,11 +80,19 @@ export function resolveValue(value: unknown, context: ResolveContext, depth = 0)
   if (isFunctionCall(value)) {
     const name = callName(value as Record<string, unknown>)
     if (name === undefined) return undefined
+    if (name === COMPUTE_FUNCTION) {
+      if (++evaluation.computeCalls > MAX_COMPUTE_CALLS) return undefined
+      try {
+        return computeValue(value.args, (entry) => resolveValue(entry, context, depth + 1, evaluation))
+      } catch {
+        return undefined
+      }
+    }
     const implementation = FUNCTIONS[name]
     if (implementation === undefined) return undefined
-    const args = resolveArgs((value as Record<string, unknown>).args, context, depth)
+    const args = resolveArgs((value as Record<string, unknown>).args, context, depth, evaluation)
     try {
-      return implementation(args, makeEnvironment(context, depth))
+      return implementation(args, makeEnvironment(context, depth, evaluation))
     } catch {
       return undefined
     }

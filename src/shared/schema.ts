@@ -7,8 +7,9 @@
  * model that authored the payload.
  */
 import { isJsonValue, isPlainObject } from './json.js'
-import { LIMITS, limitMessage } from './limits.js'
+import { LIMITS, MAX_RESOLVE_DEPTH, limitMessage } from './limits.js'
 import { MAX_REGEX_INPUT, regexUnsafeReason } from './regex.js'
+import { compileCompute, COMPUTE_FUNCTION, COMPUTE_VARIABLE, MAX_COMPUTE_VARIABLES } from './compute.js'
 
 export interface Violation {
   /** JSON Pointer relative to the validated message, e.g. `/components/0/text`. */
@@ -17,7 +18,12 @@ export interface Violation {
 }
 
 /** A validator adds violations to `out` and never throws. */
-export type Check = (value: unknown, path: string, out: Violation[]) => void
+export interface CheckContext {
+  extensions?: boolean
+  callDepth?: number
+}
+
+export type Check = (value: unknown, path: string, out: Violation[], context?: CheckContext) => void
 
 export function fail(out: Violation[], path: string, message: string): void {
   out.push({ path, message })
@@ -105,7 +111,7 @@ function checkBinding(value: Record<string, unknown>, path: string, out: Violati
   if (extra.length > 0) fail(out, path, `data binding has unexpected properties: ${extra.join(', ')}`)
 }
 
-function checkCall(value: Record<string, unknown>, path: string, out: Violation[]): void {
+function checkCall(value: Record<string, unknown>, path: string, out: Violation[], context?: CheckContext): void {
   const name = value['@call'] ?? value.call
   if (typeof name !== 'string' || name === '') {
     fail(out, path, 'function call needs a non-empty string "@call"')
@@ -117,11 +123,76 @@ function checkCall(value: Record<string, unknown>, path: string, out: Violation[
   if (!name.startsWith('@') && knownFunctions.size > 0 && !knownFunctions.has(name)) {
     fail(out, path, `unknown function "${name}" (known: ${[...knownFunctions].sort().join(', ')})`)
   }
-  if (Object.prototype.hasOwnProperty.call(value, 'args')) {
+  if (name === COMPUTE_FUNCTION) {
+    if (context?.extensions === false || (value.catalogId !== undefined && value.catalogId !== 'dsh-a2ui/catalog/v1')) {
+      fail(out, path, 'compute belongs to the dsh-a2ui extension catalog')
+      return
+    }
+    checkCompute(value.args, `${path}/args`, out, context)
+  } else if (Object.hasOwn(value, 'args')) {
     if (!isPlainObject(value.args)) fail(out, `${path}/args`, 'must be an object')
     else if (!isJsonValue(value.args)) fail(out, `${path}/args`, 'must be a lossless JSON value')
-    else if (name === 'regex') checkRegexArguments(value.args as Record<string, unknown>, `${path}/args`, out)
+    else {
+      if (name === 'regex') checkRegexArguments(value.args, `${path}/args`, out)
+      checkNestedComputeArgs(value.args, `${path}/args`, out, context)
+    }
   }
+}
+
+function checkCompute(args: unknown, path: string, out: Violation[], context?: CheckContext): void {
+  // Leave a level for the innermost variable to resolve.
+  if ((context?.callDepth ?? 0) >= MAX_RESOLVE_DEPTH) { fail(out, path, 'compute calls are nested too deeply'); return }
+  if (!isPlainObject(args)) { fail(out, path, 'must provide compute arguments'); return }
+  for (const key of Object.keys(args)) {
+    if (key !== 'expression' && key !== 'variables') fail(out, `${path}/${key}`, 'is not a compute argument')
+  }
+  if (typeof args.expression !== 'string') { fail(out, `${path}/expression`, 'must be a literal math expression'); return }
+  let names: readonly string[]
+  try {
+    names = compileCompute(args.expression).variables
+  } catch (error) {
+    fail(out, `${path}/expression`, error instanceof Error ? error.message : 'invalid math expression')
+    return
+  }
+  const variables = args.variables === undefined ? {} : args.variables
+  if (!isPlainObject(variables)) { fail(out, `${path}/variables`, 'must map variable names to numeric values or bindings'); return }
+  if (Object.keys(variables).length > MAX_COMPUTE_VARIABLES || names.length > MAX_COMPUTE_VARIABLES) {
+    fail(out, `${path}/variables`, `compute supports up to ${MAX_COMPUTE_VARIABLES} variables`)
+    return
+  }
+  for (const name of names) {
+    if (!Object.hasOwn(variables, name)) fail(out, `${path}/variables/${name}`, 'is used by the expression and must be declared')
+  }
+  for (const [name, value] of Object.entries(variables)) {
+    const variablePath = `${path}/variables/${name}`
+    if (!COMPUTE_VARIABLE.test(name)) fail(out, variablePath, 'must be a math identifier')
+    else dynNum(value, variablePath, out, { ...context, callDepth: (context?.callDepth ?? 0) + 1 })
+  }
+}
+
+function checkNestedComputeArgs(args: Record<string, unknown>, path: string, out: Violation[], context?: CheckContext): void {
+  for (const [key, value] of Object.entries(args)) {
+    checkNestedCompute(value, `${path}/${key}`, out, { ...context, callDepth: (context?.callDepth ?? 0) + 1 })
+  }
+}
+
+/** Follow values the binding resolver evaluates, leaving plain JSON records as data. */
+export const checkNestedCompute: Check = (value, path, out, context) => {
+  const depth = context?.callDepth ?? 0
+  if (depth > MAX_RESOLVE_DEPTH + 1) return
+  if (isCallValue(value)) {
+    if ((value['@call'] ?? value.call) === COMPUTE_FUNCTION) checkCall(value, path, out, context)
+    else if (isPlainObject(value.args)) checkNestedComputeArgs(value.args, `${path}/args`, out, context)
+  } else if (Array.isArray(value)) {
+    value.forEach((entry, index) => checkNestedCompute(entry, `${path}/${index}`, out, { ...context, callDepth: depth + 1 }))
+  }
+}
+
+export function hasCompute(value: unknown, depth = 0): boolean {
+  if (depth > MAX_RESOLVE_DEPTH) return false
+  if (isCallValue(value)) return (value['@call'] ?? value.call) === COMPUTE_FUNCTION
+    || (isPlainObject(value.args) && Object.values(value.args).some((entry) => hasCompute(entry, depth + 1)))
+  return Array.isArray(value) && value.some((entry) => hasCompute(entry, depth + 1))
 }
 
 /**
@@ -144,52 +215,53 @@ function checkRegexArguments(args: Record<string, unknown>, path: string, out: V
 }
 
 /** A string, a data binding, or a function call. */
-export const dynStr: Check = (value, path, out) => {
+export const dynStr: Check = (value, path, out, context) => {
   if (typeof value === 'string') {
     if (value.length > LIMITS.maxStringLength) fail(out, path, limitMessage('string length', LIMITS.maxStringLength, value.length))
     return
   }
   if (isBindingValue(value)) return checkBinding(value, path, out)
-  if (isCallValue(value)) return checkCall(value, path, out)
+  if (isCallValue(value)) return checkCall(value, path, out, context)
   fail(out, path, `must be a string, a data binding ({"@path": "/..."}), or a function call (got ${typeName(value)})`)
 }
 
 /** A number, a data binding, or a function call. */
-export const dynNum: Check = (value, path, out) => {
+export const dynNum: Check = (value, path, out, context) => {
   if (typeof value === 'number' && Number.isFinite(value)) return
   if (isBindingValue(value)) return checkBinding(value, path, out)
-  if (isCallValue(value)) return checkCall(value, path, out)
+  if (isCallValue(value)) return checkCall(value, path, out, context)
   fail(out, path, `must be a finite number, a data binding, or a function call (got ${typeName(value)})`)
 }
 
 /** A boolean, a data binding, or a function call. */
-export const dynBool: Check = (value, path, out) => {
+export const dynBool: Check = (value, path, out, context) => {
   if (typeof value === 'boolean') return
   if (isBindingValue(value)) return checkBinding(value, path, out)
-  if (isCallValue(value)) return checkCall(value, path, out)
+  if (isCallValue(value)) return checkCall(value, path, out, context)
   fail(out, path, `must be a boolean, a data binding, or a function call (got ${typeName(value)})`)
 }
 
 /** A value: literal, data binding, or function call. */
-export const dynValue: Check = (value, path, out) => {
+export const dynValue: Check = (value, path, out, context) => {
   if (isBindingValue(value)) return checkBinding(value, path, out)
-  if (isCallValue(value)) return checkCall(value, path, out)
+  if (isCallValue(value)) return checkCall(value, path, out, context)
   if (!isJsonValue(value)) fail(out, path, 'must be a lossless JSON value')
+  else if (Array.isArray(value)) checkNestedCompute(value, path, out, context)
 }
 
 /** A string list, a data binding, or a function call. */
-export const dynStrList: Check = (value, path, out) => {
+export const dynStrList: Check = (value, path, out, context) => {
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) str()(value[index], `${path}/${index}`, out)
     return
   }
   if (isBindingValue(value)) return checkBinding(value, path, out)
-  if (isCallValue(value)) return checkCall(value, path, out)
+  if (isCallValue(value)) return checkCall(value, path, out, context)
   fail(out, path, 'must be an array of strings, a data binding, or a function call')
 }
 
 /** Numeric series with null gaps, a data binding, or a function call. */
-export const dynNumList: Check = (value, path, out) => {
+export const dynNumList: Check = (value, path, out, context) => {
   if (Array.isArray(value)) {
     for (let index = 0; index < value.length; index += 1) {
       if (value[index] !== null) num()(value[index], `${path}/${index}`, out)
@@ -201,14 +273,14 @@ export const dynNumList: Check = (value, path, out) => {
     return
   }
   if (isBindingValue(value)) return checkBinding(value, path, out)
-  if (isCallValue(value)) return checkCall(value, path, out)
+  if (isCallValue(value)) return checkCall(value, path, out, context)
   fail(out, path, 'must be an array of numbers or nulls, a data binding, or a function call')
 }
 
 /** A data binding or a function call (no literal allowed). */
-export const bindingOrCall: Check = (value, path, out) => {
+export const bindingOrCall: Check = (value, path, out, context) => {
   if (isBindingValue(value)) return checkBinding(value, path, out)
-  if (isCallValue(value)) return checkCall(value, path, out)
+  if (isCallValue(value)) return checkCall(value, path, out, context)
   fail(out, path, 'must be a data binding ({"@path": "/..."}) or a function call ({"@call": "..."})')
 }
 
@@ -235,7 +307,7 @@ export const childList: Check = (value, path, out) => {
 }
 
 /** `Action`: an agent event or a local renderer function call. */
-export const action: Check = (value, path, out) => {
+export const action: Check = (value, path, out, context) => {
   if (!isPlainObject(value)) {
     fail(out, path, 'must be an object with "event" or "functionCall"')
     return
@@ -257,19 +329,19 @@ export const action: Check = (value, path, out) => {
       }
     }
     str({ minLength: 1 })(event.name, `${path}/event/name`, out)
-    if (Object.prototype.hasOwnProperty.call(event, 'userMessage')) dynStr(event.userMessage, `${path}/event/userMessage`, out)
+    if (Object.prototype.hasOwnProperty.call(event, 'userMessage')) dynStr(event.userMessage, `${path}/event/userMessage`, out, context)
     if (Object.prototype.hasOwnProperty.call(event, 'context')) {
-      const context = event.context
-      if (!isPlainObject(context)) fail(out, `${path}/event/context`, 'must be an object')
+      const actionContext = event.context
+      if (!isPlainObject(actionContext)) fail(out, `${path}/event/context`, 'must be an object')
       else {
-        for (const [key, entry] of Object.entries(context)) dynValue(entry, `${path}/event/context/${key}`, out)
+        for (const [key, entry] of Object.entries(actionContext)) dynValue(entry, `${path}/event/context/${key}`, out, context)
       }
     }
     return
   }
   if (keys[0] === 'functionCall') {
     if (!isPlainObject(value.functionCall)) fail(out, `${path}/functionCall`, 'must be a function call object')
-    else checkCall(value.functionCall, `${path}/functionCall`, out)
+    else checkCall(value.functionCall, `${path}/functionCall`, out, context)
     return
   }
   fail(out, path, 'must have exactly one of "event" or "functionCall"')
@@ -277,7 +349,7 @@ export const action: Check = (value, path, out) => {
 
 /** An array of a validated item type. */
 export function arr(item: Check, options: { min?: number; max?: number } = {}): Check {
-  return (value, path, out) => {
+  return (value, path, out, context) => {
     if (!Array.isArray(value)) {
       fail(out, path, `must be an array (got ${typeName(value)})`)
       return
@@ -287,7 +359,7 @@ export function arr(item: Check, options: { min?: number; max?: number } = {}): 
       fail(out, path, limitMessage('array length', options.max, value.length))
       return
     }
-    for (let index = 0; index < value.length; index += 1) item(value[index], `${path}/${index}`, out)
+    for (let index = 0; index < value.length; index += 1) item(value[index], `${path}/${index}`, out, context)
   }
 }
 
@@ -298,7 +370,7 @@ export function obj(
 ): Check {
   const required = new Set(options.required ?? [])
   const strict = options.strict !== false
-  return (value, path, out) => {
+  return (value, path, out, context) => {
     if (!isPlainObject(value)) {
       fail(out, path, `must be an object (got ${typeName(value)})`)
       return
@@ -317,18 +389,18 @@ export function obj(
     }
     for (const [key, check] of Object.entries(properties)) {
       if (!Object.prototype.hasOwnProperty.call(value, key) || value[key] === undefined) continue
-      check(value[key], `${path}/${key}`, out)
+      check(value[key], `${path}/${key}`, out, context)
     }
   }
 }
 
 /** Accepts the first branch that produces no violations. */
 export function oneOf(branches: readonly Check[]): Check {
-  return (value, path, out) => {
+  return (value, path, out, context) => {
     let best: Violation[] | undefined
     for (const branch of branches) {
       const attempt: Violation[] = []
-      branch(value, path, attempt)
+      branch(value, path, attempt, context)
       if (attempt.length === 0) return
       if (best === undefined || attempt.length < best.length) best = attempt
     }
@@ -338,9 +410,9 @@ export function oneOf(branches: readonly Check[]): Check {
 
 /** Rejects a value that is present but `undefined`-like; used for optional fields. */
 export function optional(check: Check): Check {
-  return (value, path, out) => {
+  return (value, path, out, context) => {
     if (value === undefined) return
-    check(value, path, out)
+    check(value, path, out, context)
   }
 }
 

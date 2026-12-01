@@ -1664,3 +1664,541 @@ test('Diagram flow previews are inert and render arrowheads after history replay
     feeds.delete(sessionId)
   }
 })
+
+test('Sankey highlights the appropriate flows and exports bound weights in both formats', async (t) => {
+  const capture = captureExports(t)
+  const nodes = [
+    { id: 'a', label: '线上渠道（用于验收截断与完整标签的名称）' }, { id: 'b', label: '代理商' },
+    { id: 'm', label: '中转' }, { id: 'x', label: '交付' }, { id: 'y', label: '库存' },
+  ]
+  const edges = [
+    { from: 'a', to: 'x', value: 70 }, { from: 'a', to: 'm', value: 30 },
+    { from: 'b', to: 'm', value: 20 }, { from: 'm', to: 'y', value: 40 }, { from: 'b', to: 'x', value: 0 },
+  ]
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'SankeyChart', caption: '出货流向', unit: '件',
+    nodes: { '@path': '/nodes' }, edges: { '@path': '/flows' },
+  }], { nodes, flows: edges })
+  try {
+    const graph = query(container, '.a2ui-sankey')
+    const a = query(graph, '[data-sankey-node=a]')
+    const b = query(graph, '[data-sankey-node=b]')
+    const m = query(graph, '[data-sankey-node=m]')
+    const flow = query(graph, '[data-sankey-mark=flow-0]')
+    assert.equal(graph.querySelectorAll('.a2ui-sankey-band').length, 4)
+    const wrapped = [...a.querySelectorAll('text tspan')].map((line) => line.textContent)
+    assert.ok(wrapped.length > 1)
+    assert.equal(wrapped.join(''), nodes[0].label)
+    assert.ok(a.getAttribute('aria-label').includes(nodes[0].label))
+    assert.match(m.getAttribute('aria-label'), /Inflow 50 件 · Outflow 40 件/u)
+    click(a)
+    assert.equal(a.getAttribute('aria-pressed'), 'true')
+    assert.equal(m.dataset.highlight, 'related')
+    assert.equal(b.dataset.highlight, 'dim')
+    assert.equal(flow.dataset.highlight, 'active')
+    assert.equal(query(graph, '[data-sankey-mark=flow-2]').dataset.highlight, 'dim')
+    click(query(graph, '.a2ui-caption'))
+    assert.equal(a.getAttribute('aria-pressed'), 'false')
+    act(() => flow.dispatchEvent(new window.MouseEvent('pointerover', { bubbles: true })))
+    assert.match(query(graph, '[role=tooltip]').textContent, /交付70 件Share of source outflow 70%/u)
+    act(() => flow.dispatchEvent(new window.MouseEvent('pointerout', { bubbles: true })))
+    assert.equal(graph.querySelector('[role=tooltip]'), null)
+    act(() => a.focus())
+    keyboard(a, 'End')
+    assert.equal(window.document.activeElement, query(graph, '[data-sankey-mark=flow-3]'))
+    assert.match(query(graph, '[role=tooltip]').textContent, /中转 → 库存40 件/u)
+    keyboard(window.document.activeElement, 'Escape')
+    assert.equal(graph.querySelector('[role=tooltip]'), null)
+
+    const json = await downloadExport(graph, capture)
+    assert.deepEqual(json.nodes, nodes)
+    assert.deepEqual(json.edges, edges)
+    assert.equal(json.unit, '件')
+    const csv = await downloadExport(graph, capture, 'csv')
+    assert.match(csv, /"from_id","from","to_id","to","value","unit"/u)
+    assert.ok(csv.includes('"b","代理商","x","交付",0,"件"'))
+  } finally {
+    unmount()
+  }
+})
+
+test('Sankey preview waits for both bindings and replay restores the chart', () => {
+  const nodes = [{ id: 'a', label: 'Input' }, { id: 'b', label: 'Output' }]
+  const messages = exportMessages([{
+    id: 'root', component: 'SankeyChart', nodes: { '@path': '/nodes' }, edges: { '@path': '/flows' },
+  }], { nodes })
+  const { callId, sessionId } = viewProps()
+  const feed = sessionEvents()
+  feeds.set(sessionId, feed)
+  const view = mount(React.createElement(View, viewProps({
+    callId, sessionId, phase: 'preparing', block: { phase: 'preparing', callId, name: 'a2ui', subCalls: [] },
+  })))
+  try {
+    const prefix = JSON.stringify({ messages }).slice(0, -2)
+    act(() => feed.append(toolDelta(1, callId, prefix, { name: 'a2ui' })))
+    assert.equal(view.container.querySelector('.a2ui-sankey-band'), null)
+    const update = { version: '1.0', updateDataModel: { surfaceId: 'export', path: '/flows', value: [{ from: 'a', to: 'b', value: 1 }] } }
+    act(() => feed.append(toolDelta(2, callId, ',' + JSON.stringify(update))))
+    assert.ok(view.container.querySelector('.a2ui-sankey-band'))
+    assert.equal(view.container.querySelector('[data-sankey-mark][tabindex]'), null)
+    assert.equal(view.container.querySelector('.a2ui-export'), null)
+    const block = { ...surfaceBlock([...messages, update]), call: undefined }
+    view.render(React.createElement(View, viewProps({ callId, sessionId, block })))
+    assert.ok(view.container.querySelector('[data-sankey-mark][tabindex="0"]'))
+    assert.equal(view.container.querySelectorAll('.a2ui-export-button').length, 2)
+  } finally {
+    view.unmount()
+    feeds.delete(sessionId)
+  }
+})
+
+test('a zero-only Sankey keeps the source flow available for export', async (t) => {
+  const capture = captureExports(t)
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'SankeyChart',
+    nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], edges: [{ from: 'a', to: 'b', value: 0 }],
+  }])
+  try {
+    assert.match(container.textContent, /No positive flows/u)
+    assert.equal(container.querySelector('.a2ui-sankey-band'), null)
+    assert.deepEqual((await downloadExport(container, capture)).edges, [{ from: 'a', to: 'b', value: 0 }])
+  } finally {
+    unmount()
+  }
+})
+
+test('Sankey node tooltips stay on the side opposite the label', () => {
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'SankeyChart', nodes: [
+      { id: 'a', label: 'Source with a long name' }, { id: 'm', label: 'Middle' }, { id: 'z', label: 'End' },
+    ],
+    edges: [{ from: 'a', to: 'm', value: 4 }, { from: 'm', to: 'z', value: 4 }],
+  }])
+  const prototype = window.HTMLElement.prototype
+  const original = prototype.getBoundingClientRect
+  const box = (left, top, width, height) => ({ left, top, width, height, right: left + width, bottom: top + height })
+  prototype.getBoundingClientRect = function () {
+    return this.matches('.a2ui-bar-tip') ? box(0, 0, 104, 60) : original.call(this)
+  }
+  try {
+    const plot = query(container, '.a2ui-sankey-plot')
+    const viewport = query(plot, '.a2ui-sankey-viewport')
+    Object.defineProperties(plot, { clientWidth: { value: 640 }, clientHeight: { value: 308 } })
+    plot.getBoundingClientRect = () => box(0, 0, 640, 308)
+    viewport.getBoundingClientRect = plot.getBoundingClientRect
+    for (const [id, x, side, expected] of [
+      ['a', 124, 'right', 146], ['m', 313, 'left', 201], ['z', 502, 'left', 390],
+    ]) {
+      const group = query(plot, '[data-sankey-node=' + id + ']')
+      const label = query(group, 'text')
+      query(group, 'rect').getBoundingClientRect = () => box(x, 21, 14, 266)
+      label.getBoundingClientRect = () => box(side === 'right' ? x - 100 : x + 21, 138, 93, 32)
+      act(() => label.dispatchEvent(new window.MouseEvent('pointerover', { bubbles: true, clientX: 83, clientY: 150 })))
+      const tip = query(plot, '[role=tooltip]')
+      assert.equal(tip.style.left, expected + 'px')
+      assert.equal(tip.style.top, '124px')
+      act(() => label.dispatchEvent(new window.MouseEvent('pointerout', { bubbles: true })))
+    }
+
+    const middle = query(plot, '[data-sankey-node=m]')
+    query(middle, 'rect').getBoundingClientRect = () => box(35, 21, 14, 266)
+    const label = query(middle, 'text')
+    label.getBoundingClientRect = () => box(56, 138, 93, 32)
+    act(() => label.dispatchEvent(new window.MouseEvent('pointerover', { bubbles: true })))
+    const tip = query(plot, '[role=tooltip]')
+    assert.equal(tip.style.top, '70px', 'with no space on its preferred side, the tip moves above the visible label')
+  } finally {
+    prototype.getBoundingClientRect = original
+    unmount()
+  }
+})
+
+test('Sankey paints and exports authored colors and assigns unique gradients per chart', async (t) => {
+  const capture = captureExports(t)
+  const N = 32
+  const nodes = Array.from({ length: N }, (_, index) => ({
+    id: 'n' + index, label: 'Stage ' + index, ...(index === 0 ? { color: '#af76dc' } : {}),
+  }))
+  const edges = nodes.slice(1).map(({ id }, index) => ({ from: nodes[index].id, to: id, value: 1 }))
+  const chart = (id) => ({ id, component: 'SankeyChart', nodes, edges })
+  const { container, unmount } = exportView([
+    { id: 'root', component: 'Column', children: ['left', 'right'] }, chart('left'), chart('right'),
+  ])
+  try {
+    const graphs = [...container.querySelectorAll('.a2ui-sankey')]
+    assert.equal(graphs.length, 2)
+    const gradients = [...container.querySelectorAll('linearGradient')]
+    assert.equal(gradients.length, 2 * (N - 1))
+    assert.equal(new Set(gradients.map(({ id }) => id)).size, gradients.length)
+    const graph = graphs[0]
+    const nodeColors = [...graph.querySelectorAll('.a2ui-sankey-node')].map((rect) => rect.getAttribute('fill'))
+    assert.equal(new Set(nodeColors).size, N)
+    const path = query(graph, '[data-sankey-mark=flow-0] .a2ui-sankey-band')
+    const id = path.getAttribute('fill').slice(5, -1)
+    const used = query(graph, 'linearGradient[id="' + id + '"]')
+    assert.deepEqual([...used.querySelectorAll('stop')].map((stop) => stop.getAttribute('stop-color')), nodeColors.slice(0, 2))
+    assert.equal(query(graph, '[data-sankey-node=n0] rect').getAttribute('rx'), '5')
+    assert.match(query(graph, '.a2ui-sankey-share').textContent, /100%/u)
+    assert.deepEqual((await downloadExport(graph, capture)).nodes, nodes)
+  } finally {
+    unmount()
+  }
+})
+
+function scalarCompute(expression, variables) {
+  return { '@call': 'compute', args: { expression, variables } }
+}
+
+test('a single compute input updates Text, Stat, Progress, Plot and Conditional in both presentations', () => {
+  const cost = scalarCompute('count * 3', { count: { '@path': '/count' } })
+  const missing = scalarCompute('1/count', { count: { '@path': '/count' } })
+  for (const presentation of ['card', 'compact']) {
+    const messages = exportMessages([
+      { id: 'root', component: 'Column', children: ['count', 'text', 'stat', 'progress', 'plot', 'condition', 'reciprocal'] },
+      { id: 'count', component: 'Slider', min: 0, max: 10, value: { '@path': '/count' } },
+      { id: 'text', component: 'Text', text: { '@call': 'formatCurrency', args: { value: cost, currency: 'USD' } } },
+      { id: 'stat', component: 'Stat', label: 'Cost amount', value: cost },
+      { id: 'progress', component: 'Progress', value: cost, max: 20 },
+      { id: 'plot', component: 'Plot', variables: { a: cost }, xMin: -1, xMax: 1, yMin: -30, yMax: 30, plots: [{ expression: 'a*x^2' }] },
+      { id: 'condition', component: 'Conditional', when: { op: 'gt', left: cost, right: 10 }, children: ['warning'] },
+      { id: 'warning', component: 'Text', text: 'Budget exceeded' },
+      { id: 'reciprocal', component: 'Progress', value: missing, max: 1 },
+    ], { count: 1 })
+    const block = surfaceBlock(messages)
+    block.meta.presentation = presentation
+    const { container, unmount } = mount(React.createElement(View, viewProps({ block })))
+    try {
+      assert.match(container.textContent, /\$3\.00/u)
+      assert.doesNotMatch(container.textContent, /Budget exceeded/u)
+      const plot = query(container, '.a2ui-chart-svg path[stroke]')
+      const before = plot.getAttribute('d')
+      const slider = query(container, 'input[type=range]')
+      typeInto(slider, '5')
+      assert.match(container.textContent, /\$15\.00/u)
+      assert.match(query(container, '.a2ui-stat-value').textContent, /^15$/u)
+      assert.equal(query(container, '[role=progressbar]').getAttribute('aria-valuenow'), '15')
+      assert.match(container.textContent, /Budget exceeded/u)
+      assert.notEqual(query(container, '.a2ui-chart-svg path[stroke]').getAttribute('d'), before)
+      typeInto(slider, '10')
+      assert.match(container.textContent, /\$30\.00/u)
+      assert.equal(query(container, '[role=progressbar]').getAttribute('aria-valuenow'), '20')
+      typeInto(slider, '0')
+      assert.match(container.textContent, /Waiting for valid input/u)
+      assert.equal(container.querySelectorAll('[role=progressbar]').length, 1)
+      assert.doesNotMatch(container.textContent, /Budget exceeded/u)
+    } finally {
+      unmount()
+    }
+  }
+})
+
+test('Conditional unmounts the hidden subtree and preserves data-bound form edits', () => {
+  const { container, unmount } = exportView([
+    { id: 'root', component: 'Column', children: ['check', 'conditional'] },
+    { id: 'check', component: 'CheckBox', label: 'Advanced settings', value: { '@path': '/advanced' } },
+    { id: 'conditional', component: 'Conditional', when: { '@path': '/advanced' }, children: ['settings'] },
+    { id: 'settings', component: 'TextField', label: 'Custom tag', value: { '@path': '/tag' } },
+  ], { advanced: false, tag: '' })
+  try {
+    const check = query(container, 'input[type=checkbox]')
+    assert.equal(container.querySelector('input[type=text]'), null)
+    click(check)
+    typeInto(query(container, 'input[type=text]'), 'kept')
+    click(check)
+    assert.equal(container.querySelector('input[type=text]'), null)
+    click(check)
+    assert.equal(query(container, 'input[type=text]').value, 'kept')
+  } finally {
+    unmount()
+  }
+})
+
+test('a streamed unresolved negated condition stays hidden until its model value arrives', () => {
+  const { callId, sessionId } = viewProps()
+  const feed = sessionEvents()
+  feeds.set(sessionId, feed)
+  const messages = exportMessages([
+    { id: 'root', component: 'Conditional', when: { op: 'not', value: { '@path': '/ready' } }, children: ['child'] },
+    { id: 'child', component: 'Text', text: 'Awaiting readiness' },
+  ])
+  const view = mount(React.createElement(View, viewProps({
+    callId, sessionId, phase: 'preparing', block: { phase: 'preparing', callId, name: 'a2ui', subCalls: [] },
+  })))
+  try {
+    act(() => feed.append(toolDelta(1, callId, JSON.stringify({ messages }).slice(0, -2), { name: 'a2ui' })))
+    assert.doesNotMatch(view.container.textContent, /Awaiting readiness/u)
+    const update = { version: '1.0', updateDataModel: { surfaceId: 'export', path: '/ready', value: false } }
+    act(() => feed.append(toolDelta(2, callId, ',' + JSON.stringify(update))))
+    assert.match(view.container.textContent, /Awaiting readiness/u)
+    const block = { ...surfaceBlock([...messages, update]), call: undefined }
+    view.render(React.createElement(View, viewProps({ callId, sessionId, block })))
+    assert.match(view.container.textContent, /Awaiting readiness/u)
+  } finally {
+    view.unmount()
+    feeds.delete(sessionId)
+  }
+})
+
+function filterTable(rows, options = {}) {
+  return exportMessages([{
+    id: 'root', component: 'Table', columns: [
+      { key: 'label', label: 'Model' }, { key: 'group', label: 'Group' },
+      { key: 'score', label: 'Score', format: 'number' },
+    ],
+    rows: { '@path': '/rows' }, search: true,
+    filters: [{ column: 'group', kind: 'category' }, { column: 'score', kind: 'range' }], ...options,
+  }], { rows })
+}
+
+function pickTableCategory(container, name) {
+  click(query(container, '[role=combobox]'))
+  click([...container.querySelectorAll('[role=option]')].find((option) => option.textContent === name))
+}
+
+test('an empty weighted Conditional leaves no flex wrapper beside visible content', () => {
+  const { container, unmount } = exportView([
+    { id: 'root', component: 'Row', children: ['outer', 'sibling'] },
+    { id: 'outer', component: 'Conditional', when: true, weight: 1, children: ['inner'] },
+    { id: 'inner', component: 'Conditional', when: false, children: ['hidden'] },
+    { id: 'hidden', component: 'Text', text: 'Hidden' },
+    { id: 'sibling', component: 'Text', text: 'Visible', weight: 1 },
+  ])
+  try {
+    const conditional = query(container, '.a2ui-conditional')
+    assert.equal(conditional.childElementCount, 0)
+    assert.ok(conditional.parentElement.classList.contains('a2ui-row'))
+    assert.equal(conditional.style.flexGrow, '1')
+  } finally {
+    unmount()
+  }
+})
+
+test('table combines search, category and range filters with sorting, collapse and both exports', async (t) => {
+  const capture = captureExports(t)
+  const rows = [
+    { label: 'Alpha Zero', group: 'A', score: 0, hidden: 'private' },
+    { label: 'Alpha Missing', group: 'A', score: null },
+    { label: 'Alpha Other', group: 'B', score: 44 },
+    ...Array.from({ length: 497 }, (_, score) => ({ label: 'Alpha ' + score, group: 'A', score })),
+    { label: 'Alpha Beyond Scope', group: 'A', score: 500 },
+  ]
+  const block = surfaceBlock(filterTable(rows))
+  block.meta.presentation = 'compact'
+  const { container, unmount } = mount(React.createElement(View, viewProps({ block })))
+  try {
+    const scoreHeader = query(container, 'thead th:nth-child(3) button')
+    typeInto(query(container, 'input[type=search]'), 'ＡＬＰＨＡ')
+    pickTableCategory(container, 'A')
+    typeInto(query(container, 'input[aria-label="Score — Minimum"]'), '0')
+    typeInto(query(container, 'input[aria-label="Score — Maximum"]'), '80')
+    assert.match(container.textContent, /500 matches · 500 available to filter · 501 total/u)
+    const originalResult = await downloadExport(query(container, '.a2ui-export[data-dataset=filtered]'), capture)
+    assert.equal(originalResult.rows.length, 500)
+    click(query(container, '.a2ui-table-search'))
+    click(scoreHeader)
+    click(scoreHeader)
+    assert.match(container.textContent, /82 matches · 500 available to filter · 501 total/u)
+    assert.equal(container.querySelectorAll('tbody tr').length, 40)
+    assert.match(query(container, 'tbody tr').textContent, /Alpha 80/u)
+    const full = await downloadExport(query(container, '.a2ui-export:not([data-dataset])'), capture)
+    const filtered = await downloadExport(query(container, '.a2ui-export[data-dataset=filtered]'), capture)
+    const filteredCsv = await downloadExport(query(container, '.a2ui-export[data-dataset=filtered]'), capture, 'csv')
+    assert.equal(full.rows.length, 501)
+    assert.deepEqual(full.rows.at(-1), ['Alpha Beyond Scope', 'A', 500])
+    assert.deepEqual(filtered.rows[0], ['Alpha 80', 'A', 80])
+    assert.equal(filtered.rows.length, 82)
+    assert.ok(filtered.rows.some(([label, , score]) => label === 'Alpha Zero' && score === 0))
+    assert.ok(filtered.rows.every(([, , score]) => typeof score === 'number' && score <= 80))
+    assert.match(filteredCsv, /"Alpha 80","A",80/u)
+    typeInto(query(container, 'input[aria-label="Score — Minimum"]'), '81')
+    assert.equal(container.querySelector('[role=alert]'), null)
+    click(query(container, '.a2ui-table-search'))
+    assert.match(query(container, '[role=alert]').textContent, /Enter a valid range/u)
+    assert.match(query(container, 'tbody tr').textContent, /Alpha 80/u)
+    assert.deepEqual((await downloadExport(query(container, '.a2ui-export[data-dataset=filtered]'), capture)).rows, filtered.rows)
+    click([...container.querySelectorAll('button')].find((button) => button.textContent === 'Reset search and filters'))
+    assert.match(container.textContent, /500 matches/u)
+    const search = query(container, 'input[type=search]')
+    typeInto(search, 'Beyond Scope')
+    act(() => search.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true })))
+    assert.match(container.textContent, /500 matches/u)
+    keyboard(search, 'Enter')
+    assert.match(container.textContent, /No matching rows/u)
+    assert.equal(container.querySelector('tbody tr'), null)
+    assert.deepEqual((await downloadExport(query(container, '.a2ui-export[data-dataset=filtered]'), capture)).rows, [])
+  } finally {
+    unmount()
+  }
+})
+
+test('table sorts mixed values consistently and shows only source cells', async (t) => {
+  const capture = captureExports(t)
+  const { container, unmount } = exportView([{
+    id: 'root', component: 'Table', search: true, columns: [
+      { key: 'label', label: 'Label' }, { key: 'score', label: 'Score', format: 'number' },
+      { key: 'constructor', label: 'Source value' },
+    ],
+    rows: [
+      { label: 'Missing', score: null }, { label: 'Ten', score: 10 }, { label: 'Fallback', score: '1x' },
+      { label: 'Metadata', score: { toString: 'normal metadata' } },
+      { label: 'Two', score: '2' }, { label: 'Zero', score: 0 }, { label: 'Empty', score: '' },
+    ],
+  }])
+  try {
+    const labels = () => [...container.querySelectorAll('tbody td:first-child')].map((cell) => cell.textContent)
+    const heading = query(container, 'thead th:nth-child(2) button')
+    const sourceCells = [...container.querySelectorAll('tbody td:nth-child(3)')]
+    assert.ok(sourceCells.every((cell) => cell.textContent === ''))
+    click(heading)
+    assert.deepEqual(labels().slice(0, 3), ['Zero', 'Two', 'Ten'])
+    assert.deepEqual(labels().slice(-2), ['Missing', 'Empty'])
+    click(heading)
+    assert.deepEqual(labels().slice(0, 3), ['Ten', 'Two', 'Zero'])
+    assert.deepEqual(labels().slice(-2), ['Missing', 'Empty'])
+    const filtered = await downloadExport(query(container, '.a2ui-export[data-dataset=filtered]'), capture)
+    assert.deepEqual(filtered.rows.map(([label]) => label), labels())
+    assert.ok(filtered.rows.every(([, , source]) => source === null))
+  } finally {
+    unmount()
+  }
+})
+
+test('an expanded table stays expanded when moved from the process row to the turn tail', () => {
+  const messages = filterTable(Array.from({ length: 45 }, (_, score) => ({ label: 'Model ' + score, score })))
+  const props = viewProps({ block: surfaceBlock(messages) })
+  const row = mount(React.createElement(View, props))
+  click([...row.container.querySelectorAll('button')].find((button) => /Show all/u.test(button.textContent)))
+  assert.equal(row.container.querySelectorAll('tbody tr').length, 45)
+  row.unmount()
+
+  const nodes = new Map([['call:dom', nodeFor(surfaceBlock(messages), 1)]])
+  const tail = mount(React.createElement(Tail, tailProps(props.sessionId, nodes, 1)))
+  try {
+    assert.equal(tail.container.querySelectorAll('tbody tr').length, 45)
+  } finally {
+    tail.unmount()
+  }
+})
+
+test('table filter and sort controls survive the process-row handover and stay isolated by session', () => {
+  const messages = filterTable([
+    { label: 'Alpha', group: 'A', score: 2 }, { label: 'Beta', group: 'A', score: 1 }, { label: 'Other', group: 'B', score: 3 },
+  ])
+  const props = viewProps({ block: surfaceBlock(messages) })
+  const row = mount(React.createElement(View, props))
+  typeInto(query(row.container, 'input[type=search]'), 'Alpha')
+  pickTableCategory(row.container, 'A')
+  typeInto(query(row.container, 'input[aria-label="Score — Minimum"]'), '1')
+  click(query(row.container, '.a2ui-table-search'))
+  click(query(row.container, 'thead th:nth-child(3) button'))
+  typeInto(query(row.container, 'input[type=search]'), 'Beta')
+  row.unmount()
+
+  const nodes = new Map([['call:dom', nodeFor(surfaceBlock(messages), 1)]])
+  const tail = mount(React.createElement(Tail, tailProps(props.sessionId, nodes, 1)))
+  try {
+    assert.equal(query(tail.container, 'input[type=search]').value, 'Beta')
+    assert.equal(query(tail.container, '[role=combobox]').textContent, 'A')
+    assert.equal(query(tail.container, 'input[aria-label="Score — Minimum"]').value, '1')
+    assert.equal(query(tail.container, 'thead th:nth-child(3)').getAttribute('aria-sort'), 'ascending')
+    assert.equal(tail.container.querySelectorAll('tbody tr').length, 1)
+    assert.match(query(tail.container, 'tbody tr').textContent, /Alpha/u)
+    click(query(tail.container, '.a2ui-table-search'))
+    assert.match(query(tail.container, 'tbody tr').textContent, /Beta/u)
+    tail.render(React.createElement(Tail, tailProps(props.sessionId + '-other', nodes, 1)))
+    assert.equal(query(tail.container, 'input[type=search]').value, '')
+    assert.equal(query(tail.container, 'thead th:nth-child(3)').getAttribute('aria-sort'), 'none')
+  } finally {
+    tail.unmount()
+  }
+})
+
+test('table category dropdown supports keyboard draft selection and outside dismissal', () => {
+  const block = surfaceBlock(filterTable([
+    { label: 'Alpha', group: 'A', score: 2 }, { label: 'Beta', group: 'B', score: 1 },
+  ]))
+  const { container, unmount } = mount(React.createElement(View, viewProps({ block })))
+  try {
+    const trigger = query(container, '[role=combobox]')
+    trigger.focus()
+    keyboard(trigger, 'ArrowDown')
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true')
+    keyboard(trigger, 'End')
+    assert.equal(document.getElementById(trigger.getAttribute('aria-activedescendant')).textContent, 'B')
+    keyboard(trigger, 'Escape')
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    assert.equal(document.activeElement, trigger)
+    assert.equal(trigger.textContent, 'All values')
+    click(trigger)
+    keyboard(trigger, 'End')
+    keyboard(trigger, 'Enter')
+    assert.equal(trigger.textContent, 'B')
+    assert.equal(container.querySelectorAll('tbody tr').length, 2)
+    click(trigger)
+    act(() => query(container, 'table').dispatchEvent(new window.MouseEvent('pointerdown', { bubbles: true })))
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false')
+    click(query(container, '.a2ui-table-search'))
+    assert.match(query(container, 'tbody tr').textContent, /Beta/u)
+  } finally {
+    unmount()
+  }
+})
+
+test('Box and Grid render controlled layout and plain indicators in Card and Compact', () => {
+  const messages = exportMessages([
+    { id: 'root', component: 'Box', padding: 'lg', gap: 'sm', direction: 'column', align: 'stretch',
+      border: true, radius: 'md', background: 'subtle', children: ['grid'] },
+    { id: 'grid', component: 'Grid', columns: 4, align: 'start', gap: 'lg', children: ['a', 'b'] },
+    { id: 'a', component: 'Stat', label: 'Channel share', value: 42, appearance: 'plain' },
+    { id: 'b', component: 'Text', text: 'Focus on the largest channel.' },
+  ])
+  for (const presentation of ['card', 'compact']) {
+    const block = surfaceBlock(messages)
+    block.meta.presentation = presentation
+    const { container, unmount } = mount(React.createElement(View, viewProps({ block })))
+    try {
+      const box = query(container, '.a2ui-box')
+      assert.equal(box.dataset.background, 'subtle')
+      assert.ok(box.hasAttribute('data-border'))
+      assert.equal(box.style.padding, 'var(--a2ui-panel-padding)')
+      assert.equal(box.style.flexDirection, 'column')
+      const grid = query(box, '.a2ui-grid-layout')
+      assert.equal(grid.style.getPropertyValue('--a2ui-grid-full'), '4')
+      assert.equal(grid.style.getPropertyValue('--a2ui-grid-medium'), '2')
+      assert.equal(grid.style.alignItems, 'start')
+      assert.match(query(grid, '.a2ui-stat-plain').textContent, /Channel share42/u)
+      assert.match(grid.textContent, /Focus on the largest channel/u)
+    } finally {
+      unmount()
+    }
+  }
+})
+
+test('normal distribution controls update the density and its computed peak together', () => {
+  const mean = { '@path': '/mu' }, width = { '@path': '/sigma' }
+  const peak = scalarCompute('1/(sqrt(2*pi)*sigma)', { sigma: width })
+  const { container, unmount } = exportView([
+    { id: 'root', component: 'Box', children: ['inputs', 'peak', 'curve'] },
+    { id: 'inputs', component: 'Grid', columns: 2, children: ['mean', 'width'] },
+    { id: 'mean', component: 'Slider', label: 'Mean', min: -2, max: 2, value: mean },
+    { id: 'width', component: 'Slider', label: 'Sigma', min: 1, max: 3, value: width },
+    { id: 'peak', component: 'Stat', label: 'Peak density', value: peak, appearance: 'plain' },
+    { id: 'curve', component: 'Plot', xMin: -6, xMax: 6, yMin: 0, yMax: 0.5, variables: { mu: mean, sigma: width, peak },
+      plots: [{ expression: 'peak*exp(-((x-mu)/sigma)^2/2)' }] },
+  ], { mu: 0, sigma: 1 })
+  try {
+    const path = () => query(container, '.a2ui-chart-svg path[stroke]').getAttribute('d')
+    assert.match(query(container, '.a2ui-stat-value').textContent, /0\.3989/u)
+    const oldPath = path()
+    const sliders = container.querySelectorAll('input[type=range]')
+    typeInto(sliders[1], '2')
+    assert.match(query(container, '.a2ui-stat-value').textContent, /0\.1995/u)
+    assert.notEqual(path(), oldPath)
+    const wider = path()
+    typeInto(sliders[0], '1')
+    assert.notEqual(path(), wider)
+    assert.match(query(container, '.a2ui-stat-value').textContent, /0\.1995/u)
+  } finally {
+    unmount()
+  }
+})

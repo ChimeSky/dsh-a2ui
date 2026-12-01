@@ -2,11 +2,12 @@ import * as React from 'react'
 import { h } from './h.js'
 
 /** Measure the data mark and tooltip in CSS pixels, including SVG scaling. */
-export function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }: {
+export function ChartTooltip({ anchor, lines, viewport, viewportStartCorner, placement }: {
   anchor: SVGGraphicsElement | HTMLElement | React.RefObject<SVGGraphicsElement>
   lines: string[]
   viewport?: HTMLElement
   viewportStartCorner?: HTMLElement
+  placement?: { side: 'left' | 'right'; avoid: SVGGraphicsElement }
 }): ReturnType<typeof h> {
   const ref = React.useRef<HTMLDivElement>(null)
   React.useLayoutEffect(() => {
@@ -17,6 +18,7 @@ export function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }: {
     const update = (): void => {
       const frame = layer.getBoundingClientRect()
       const mark = element.getBoundingClientRect()
+      const label = placement?.avoid.getBoundingClientRect()
       if (viewport !== undefined) {
         const clip = viewport.getBoundingClientRect()
         const x = (mark.left + mark.right) / 2
@@ -26,28 +28,46 @@ export function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }: {
         const start = boundary !== undefined && !rtl ? Math.max(clip.left, boundary.right) : clip.left
         const end = boundary !== undefined && rtl ? Math.min(clip.right, boundary.left) : clip.right
         const top = Math.max(clip.top, boundary?.bottom ?? clip.top)
-        if (x < start || x > end || y < top || y > clip.bottom) {
+        const outside = (box: DOMRect): boolean => box.right < start || box.left > end || box.bottom < top || box.top > clip.bottom
+        if (label ? outside(mark) && outside(label) : x < start || x > end || y < top || y > clip.bottom) {
           tip.style.visibility = 'hidden'
           return
         }
       }
       const scaleX = frame.width > 0 && layer.clientWidth > 0 ? frame.width / layer.clientWidth : 1
       const scaleY = frame.height > 0 && layer.clientHeight > 0 ? frame.height / layer.clientHeight : 1
-      const box = tip.getBoundingClientRect()
-      const width = box.width / scaleX
-      const height = box.height / scaleY
       const left = (mark.left - frame.left) / scaleX
       const right = (mark.right - frame.left) / scaleX
       const top = (mark.top - frame.top) / scaleY
       const bottom = (mark.bottom - frame.top) / scaleY
       const gap = 8
       const inset = 4
+      const room = placement?.side === 'left' ? left - gap - inset : layer.clientWidth - right - gap - inset
+      const placeOnSide = placement !== undefined && room >= 96
+      const labelTop = label ? (label.top - frame.top) / scaleY : top
+      const labelBottom = label ? (label.bottom - frame.top) / scaleY : bottom
+      const above = Math.max(0, labelTop - gap - inset)
+      const below = Math.max(0, layer.clientHeight - labelBottom - gap - inset)
+
+      tip.style.maxWidth = placeOnSide ? `${Math.min(280, room)}px` : ''
+      // When horizontal scrolling hides the preferred side, leave the label
+      // unobstructed by using the space vertically beside the label.
+      tip.style.maxHeight = label && !placeOnSide
+        ? `${Math.min(layer.clientHeight - 2 * inset, Math.max(above, below))}px` : ''
+      const box = tip.getBoundingClientRect()
+      const width = box.width / scaleX
+      const height = box.height / scaleY
       const maxX = Math.max(inset, layer.clientWidth - width - inset)
       const maxY = Math.max(inset, layer.clientHeight - height - inset)
 
       let x: number
       let y = (top + bottom - height) / 2
-      if (right + gap <= maxX) x = right + gap
+      if (placeOnSide) {
+        x = placement.side === 'left' ? left - gap - width : right + gap
+      } else if (label) {
+        x = (left + right - width) / 2
+        y = above >= height || above >= below ? labelTop - gap - height : labelBottom + gap
+      } else if (right + gap <= maxX) x = right + gap
       else if (left - gap - width >= inset) x = left - gap - width
       else {
         x = (left + right - width) / 2
@@ -70,7 +90,7 @@ export function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }: {
       observer?.disconnect()
       viewport?.removeEventListener('scroll', update)
     }
-  }, [anchor, lines, viewport, viewportStartCorner])
+  }, [anchor, lines, viewport, viewportStartCorner, placement])
   return h('div', { ref, className: 'a2ui-bar-tip', role: 'tooltip' },
     ...lines.map((line, index) => h('div', { key: index }, line)),
   )

@@ -4,9 +4,9 @@
 > 
 > *Make data-heavy AI answers easier to understand with inline, on-demand A2UI visualizations.*
 
-[![Version](https://img.shields.io/badge/version-0.5.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-221%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-251%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
@@ -14,21 +14,21 @@
 
 **dsh-a2ui** 是基于 Google A2UI 1.0 的 DeepSeek Harness（DSH）插件。Agent 可以在对话中按需生成交互图表、可排序表格和表单。图表支持流式显示，悬停、图例切换和滑块调参均在本地完成。
 
-### v0.5.0 新功能
+### v0.6.0 新功能
 
-- **数据可下载**。完成渲染后可下载 CSV 或 JSON。图例显隐与坐标轴裁剪不会删掉源数据。
-- **统计图表**。箱线图和直方图支持分别导出原始样本与统计摘要。
-- **流程图与关系图**。可高亮节点关系、缩放和适配视图，并导出节点与连线的 JSON。
+- **本地联动**。用 `compute` 驱动费用、指标和曲线，用 `Conditional` 按输入显示相关内容。
+- **表格搜索与筛选**。支持关键词、分类和范围筛选，可分别导出完整数据和筛选结果。
+- **轻量布局与桑基图**。`Box`、`Grid` 和无卡面的 `Stat` 适合紧凑排版，`SankeyChart` 可展示分流、汇流并导出流量数据。
 
-[查看 v0.5.0 发布说明](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
+[查看 v0.6.0 发布说明](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
 
 ---
 
 ## 快速开始
 
-- **在 DSH 安装 v0.5.0**。打开「插件」→「添加插件」，输入 `github:ChimeSky/dsh-a2ui#v0.5.0`。
-- **命令行**。运行 `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.5.0`。Web 端可将 `desktop` 换成 `web`。
-- **离线安装**。下载 `dsh-a2ui.tgz`，在「添加插件」里输入文件的绝对路径。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.5.0)
+- **在 DSH 安装 v0.6.0**。打开「插件」→「添加插件」，输入 `github:ChimeSky/dsh-a2ui#v0.6.0`。
+- **命令行**。运行 `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.6.0`。Web 端可将 `desktop` 换成 `web`。
+- **离线安装**。下载 `dsh-a2ui.tgz`，在「添加插件」里输入文件的绝对路径。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
 
 输入 `dsh-a2ui` 会安装所选 npm 源的 `latest` 版本。更新后重启 DSH。 [npm 包页面](https://www.npmjs.com/package/dsh-a2ui)
 
@@ -125,15 +125,16 @@ CSV 使用 UTF-8，缺失项留空。可能被表格软件当作公式的文本�
 
 `Text`、`Image`、`Icon`、`Video`、`AudioPlayer`、`Row`、`Column`、`List`、`Card`、`Tabs`、`Modal`、`Divider`、`Button`、`TextField`、`CheckBox`、`ChoicePicker`、`Slider`、`DateTimeInput`，以及 `checks` 校验规则（`required` / `regex` / `length` / `numeric` / `email`）：校验失败时按钮禁用并显示错误。
 
-### 扩展 catalog（16）
+### 扩展 catalog（20）
 
 | 组件 | 说明 |
 |---|---|
-| `Table` | 列声明 + 数据行；支持 `number` / `currency` / `percent` / `date` 格式化、对齐、横向滚动、40 行折叠 |
+| `Table` | 列声明 + 数据行；支持 `number` / `currency` / `percent` / `date` 格式化、对齐、横向滚动、40 行折叠、搜索与筛选 |
 | `BarChart` | 分组 / 堆叠 / 横向柱状图，普通和分组竖向柱支持误差棒 |
 | `ParetoChart` | 分类降序柱状图与累计占比折线 |
 | `RadarChart` | 在同一评分刻度上比较多组维度分数 |
 | `Diagram` | 流程图与关系图，支持分支、回路、节点高亮、缩放和 JSON 导出 |
+| `SankeyChart` | 按流量比例展示分流、汇流和跨列连接，支持 CSV 与 JSON 导出 |
 | `BoxPlot` | 从样本计算中位数、四分位数、须线和离群点，比较多组分布 |
 | `Histogram` | 按连续数值区间统计频数，可指定分箱数 |
 | `LineChart` | 折线、面积、平滑曲线、数据点 |
@@ -145,6 +146,8 @@ CSV 使用 UTF-8，缺失项留空。可能被表格软件当作公式的文本�
 | `Heatmap` | 矩阵热力图，支持顺序与发散色阶、缺失值标记和双向滚动 |
 | `Timeline` | 按输入顺序排列的纵向时间线，可附说明与状态 |
 | `Section` | 带标题和可选说明的轻量内容分区 |
+| `Box` / `Grid` | 主题化轻量容器与响应式网格 |
+| `Conditional` | 按严格条件显示和隐藏子组件 |
 
 `Plot` 的表达式由**自写解析器**求值：只接受数字、`x`、调用方变量、`+ - * / ^ %`、括号与固定数学函数（`sin`、`sqrt`、`max` 等）。白名单之外的标识符一律编译失败，**不使用 `eval` / `new Function`**。
 
@@ -167,6 +170,24 @@ CSV 使用 UTF-8，缺失项留空。可能被表格软件当作公式的文本�
 `Diagram` 使用 `nodes: [{ "id": "a", "label": "开始", "kind": "start" }, { "id": "b", "label": "处理", "kind": "step" }]` 和 `edges: [{ "from": "a", "to": "b", "label": "下一步" }]`。数组可绑定数据模型。`mode` 可选 `flow` 或 `relationship`，`direction` 可选 `TB` 或 `LR`。关系图默认无箭头，可逐条设置 `directed`。
 
 点击节点可高亮相邻关系，详情显示在缩放工具栏。点击同一节点或绘图区外可取消。图解支持键盘选择、缩放、适配视图和 JSON 导出。每张图最多 40 个节点、100 条边，同一对节点之间最多 4 条边。
+
+### 实时计算、条件和布局
+
+`compute` 在读取动态属性时计算有限标量。例如 `{"@call":"compute","args":{"expression":"n * rate","variables":{"n":{"@path":"/n"},"rate":0.02}}}` 可以传给 `Stat.value`、`Progress.value`、`Plot.variables`，或作为 `formatNumber` / `formatCurrency` 的 `value`。变量可以引用绑定或嵌套调用。输入暂不可用时显示占位，计算结果留在当前显示和显式 Action 取值链路里。
+
+`Conditional` 的 `when` 支持布尔绑定、`{ "op": "gt", "left": ..., "right": ... }` 及 `and/or/not/includes`。仅结果为 `true` 时挂载 `children`，收起后仍保留绑定数据。
+
+`Grid` 用 `columns: 1–4` 设置最多的列数，并按容器宽度自动减列。`Box` 默认透明，支持方向、对齐、间距及主题背景。组合指标时可用 `Stat.appearance: "plain"`。小型内容可搭配 Compact。
+
+### 表格搜索和筛选
+
+设置 `search: true` 启用关键词搜索，或用 `filters: [{ "column": "score", "kind": "range" }]` 配置数值范围。分类筛选使用 `kind: "category"`。点击「搜索」后应用关键词和筛选条件。搜索、筛选和排序基于前 500 行，结果导出包含排序后的全部匹配行，完整导出仍按原顺序读取源数据。
+
+### 桑基图
+
+`SankeyChart` 使用 `nodes: [{ "id": "a", "label": "来源" }, { "id": "b", "label": "去向" }]` 和 `edges: [{ "from": "a", "to": "b", "value": 70 }]`。两个列表都可用 `@path` 绑定数据，`unit` 可指定流量单位。色带宽度按流量等比例绘制，支持分流、汇流和跨列直连。最多 32 个节点和 64 条连线，数值必须非负且连线不能成环。列数由最长正流量路径决定，最长支持 32 列。节点默认从 32 色中自动取色，也可用 `color` 指定 `#RGB` 或 `#RRGGBB`。
+
+色带从起点颜色渐变到终点颜色。空间允许时，色带内显示其占起点总流出的百分比，细带和交叉处可悬停查看。点击节点高亮相邻流向，点图外取消。用方向键切换查看节点和色带，按 Esc 清除高亮。CSV 导出流向明细，JSON 导出原始节点和连线。零流量不画色带，仍保留在导出中。
 
 ### 数据绑定与函数
 
@@ -275,7 +296,7 @@ npm run pack:vendor              # 重新生成 vendor/dsh-a2ui-<version>.tgz
 npm run all                      # 以上全部
 ```
 
-v0.5.0 通过 221 个自动化用例、19 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+v0.6.0 通过 251 个自动化用例、19 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 `index.js`、`lib/**`、`client.js` 是构建产物，随仓库提交，便于 `dsh plugin add github:` 直接安装；改源码后重新执行 `npm run build` 再提交。构建不会删除任何文件，也不会使用 esbuild（受限沙箱禁止其原生服务所需的管道）。
 

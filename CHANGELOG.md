@@ -3,6 +3,16 @@
 All notable changes to this plugin. Version numbers follow [SemVer](https://semver.org/); the
 `engines.dsh` range states which DeepSeek Harness releases a version was verified against.
 
+## 0.6.0 — 2026-12-02
+
+- Added scalar `compute` calls and tri-state `Conditional` display within the extension catalog.
+- Added opt-in table search with a Search button, theme-aware category menus, range filters and filtered CSV/JSON export. Draft and applied filters survive the handover from the process row to the turn tail.
+- Added responsive `Grid`, theme-aware `Box` and a plain presentation for `Stat`.
+- Added `SankeyChart` with weighted bands, endpoint colors, flow shares and CSV/JSON exports.
+- Fixed table expansion across the process-row handover and sorting with mixed or missing cells. Numeric values and text sort in separate groups. Missing cells stay last.
+- Fixed empty weighted conditionals reserving layout space, aligned calculation nesting validation with the renderer, and kept progress readouts within the accessible range.
+- Updated validation feedback to request at most one repair attempt per turn.
+
 ## 0.5.0 — 2026-12-01
 
 ### Added

@@ -292,7 +292,8 @@ function checkComponentProperties(
       fail(out, `${path}/${key}`, message)
     }
   }
-  if (component.accessibility !== undefined) accessibilityValidator(component.accessibility, `${path}/accessibility`, out)
+  const context = { extensions: isExtensionCatalog }
+  if (component.accessibility !== undefined) accessibilityValidator(component.accessibility, `${path}/accessibility`, out, context)
   if (component.metadata !== undefined) metadataValidator(component.metadata, `${path}/metadata`, out)
   for (const key of spec.required) {
     if (!Object.prototype.hasOwnProperty.call(component, key)) fail(out, path, `is missing required property "${key}" for ${spec.name}`)
@@ -303,10 +304,9 @@ function checkComponentProperties(
     if (key === 'weight') continue
     const value = component[key]
     if (value === undefined) continue
-    validator(value, `${path}/${key}`, out)
+    validator(value, `${path}/${key}`, out, context)
   }
   spec.check?.(component, path, out)
-  if (isExtensionCatalog && spec.origin === 'basic') return
 }
 
 /**

@@ -7,6 +7,8 @@
  * again by the browser renderer (which must stay responsive even when it reads
  * a payload written by an older or a newer plugin version).
  */
+export const MAX_RESOLVE_DEPTH = 16
+
 export const LIMITS = {
   /** Maximum number of A2UI messages in one tool call. */
   maxMessages: 32,
@@ -56,6 +58,8 @@ export const LIMITS = {
   maxDiagramEdges: 100,
   /** Parallel edges share ports and label space. */
   maxDiagramParallelEdges: 4,
+  maxSankeyNodes: 32,
+  maxSankeyEdges: 64,
   /** Maximum number of histogram intervals. */
   maxHistogramBins: 40,
   /** Maximum number of events on one timeline. */

@@ -205,6 +205,10 @@ test('every catalog component validates with a minimal sample', () => {
     ParetoChart: { items: [{ label: 'A', value: 1 }] },
     RadarChart: { axes: ['Speed', 'Quality', 'Stability'], series: [{ values: [80, 90, 70] }] },
     Diagram: { nodes: [{ id: 'a', label: 'Start' }], edges: [] },
+    Conditional: { when: true, children: ['leaf'] },
+    Box: { children: ['leaf'], direction: 'column' },
+    Grid: { children: ['leaf'], columns: 4 },
+    SankeyChart: { nodes: [{ id: 'a', label: 'Source' }, { id: 'b', label: 'Destination' }], edges: [{ from: 'a', to: 'b', value: 1 }] },
     BoxPlot: { series: [{ values: [0, 2, 3, 10] }] },
     Histogram: { values: [0, 1, 1, 2], bins: 2 },
     LineChart: { categories: ['Q1'], series: [{ label: 'S', values: [1] }] },
@@ -317,5 +321,5 @@ test('the catalog examples validate and the reference explains renderer limits',
 
 test('every catalog function is registered as known', () => {
   for (const name of BASIC_FUNCTION_NAMES) assert.ok(knownFunctions.has(name), name)
-  assert.equal(COMPONENTS.length, 34)
+  assert.equal(COMPONENTS.length, 38)
 })

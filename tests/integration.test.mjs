@@ -183,6 +183,8 @@ test('the tool rejects an invalid payload with path-qualified reasons', async ()
       assert.match(error.message, /A2UI payload rejected/u)
       assert.match(error.message, /\/messages\/0\/createSurface\/components\/0\/component/u)
       assert.match(error.message, /unknown component "Nope"/u)
+      assert.match(error.message, /at most once/u)
+      assert.match(error.message, /stop calling/u)
       return true
     },
   )

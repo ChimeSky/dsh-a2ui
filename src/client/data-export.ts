@@ -7,10 +7,11 @@ import { text, type Scope } from './context.js'
 type DataRow = readonly (JsonValue | undefined)[]
 type ExportFormat = 'csv' | 'json'
 type ExportError = 'exportTooLarge' | 'exportFailed'
-type ExportDataset = 'samples' | 'summary'
+type ExportDataset = 'samples' | 'summary' | 'filtered'
 
-type DataExportProps = { scope: Scope; component: A2UIComponent } & (
-  | { columns: readonly string[]; rows: () => Iterable<DataRow>; metadata?: Record<string, JsonValue>; dataset?: ExportDataset }
+type DataExportProps = { scope: Scope; component: A2UIComponent; label?: string } & (
+  | { columns: readonly string[]; rows: () => Iterable<DataRow>; metadata?: Record<string, JsonValue>; dataset?: ExportDataset;
+      document?: () => Record<string, JsonValue> }
   | { document: () => Record<string, JsonValue> }
 )
 
@@ -58,13 +59,14 @@ function csvCell(value: DataRow[number]): string {
 }
 
 function serialize(props: DataExportProps, format: ExportFormat, caption: string): string {
-  if ('document' in props) {
+  if (format === 'json' && props.document !== undefined) {
     const contents = JSON.stringify({
       component: props.component.component, caption: caption || undefined, ...props.document(),
     }, null, 2)
     if (contents.length > MAX_EXPORT_CHARS) throw new RangeError('exportTooLarge')
     return contents + '\n'
   }
+  if (!('columns' in props)) throw new Error('Missing tabular export')
   const { component, columns, rows, metadata } = props
   const header = { component: component.component, caption: caption || undefined, dataset: props.dataset, columns, ...metadata }
   const start = format === 'csv'
@@ -111,10 +113,11 @@ function download(document: Document, contents: string, filename: string, format
 
 function DataExport(props: DataExportProps): ReturnType<typeof h> {
   const { scope, component } = props
-  const formats: ExportFormat[] = 'document' in props ? ['json'] : ['csv', 'json']
-  const dataset = 'document' in props ? undefined : props.dataset
+  const formats: ExportFormat[] = 'columns' in props ? ['csv', 'json'] : ['json']
+  const dataset = 'columns' in props ? props.dataset : undefined
   const { t, surfaceId } = scope.view
-  const label = t(dataset === 'samples' ? 'exportSamples' : dataset === 'summary' ? 'exportSummary' : 'exportData')
+  const label = props.label ?? t(dataset === 'samples' ? 'exportSamples' : dataset === 'summary' ? 'exportSummary'
+    : dataset === 'filtered' ? 'exportTableFiltered' : 'exportData')
   const [error, setError] = React.useState<ExportError>()
   const caption = component.caption === undefined ? '' : text(scope, component.caption)
   const start = (event: React.MouseEvent<HTMLButtonElement>, format: ExportFormat): void => {
@@ -133,7 +136,7 @@ function DataExport(props: DataExportProps): ReturnType<typeof h> {
     h('span', { className: 'a2ui-caption' }, label),
     ...formats.map((format) => h('button', {
       key: format, type: 'button', className: 'a2ui-export-button',
-      'aria-label': dataset === undefined
+      'aria-label': dataset === undefined && props.label === undefined
         ? t('exportFormat').replace('{format}', format.toUpperCase())
         : `${label} (${format.toUpperCase()})`,
       'data-format': format,
@@ -150,8 +153,17 @@ export function dataExport(
   rows: () => Iterable<DataRow>,
   metadata?: Record<string, JsonValue>,
   dataset?: ExportDataset,
+  label?: string,
 ): ReturnType<typeof h> | null {
-  return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset })
+  return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset, label })
+}
+
+/** Export a graph as structural JSON or tabular edge rows through the same control. */
+export function graphExport(
+  scope: Scope, component: A2UIComponent,
+  columns: readonly string[], rows: () => Iterable<DataRow>, document: () => Record<string, JsonValue>,
+): ReturnType<typeof h> | null {
+  return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, document })
 }
 
 export function jsonExport(scope: Scope, component: A2UIComponent, document: () => Record<string, JsonValue>): ReturnType<typeof h> | null {

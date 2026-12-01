@@ -57,6 +57,26 @@ const zh = {
     choose: '请选择',
     chooseMultiple: '可选择多项',
     noOptions: '没有可选项',
+    tableFilterControls: '筛选表格',
+    tableSearch: '搜索关键词',
+    tableApplyFilters: '搜索',
+    tableAnyValue: '全部',
+    tableRangeMin: '最小值',
+    tableRangeMax: '最大值',
+    tableResetFilters: '重置搜索和筛选',
+    tableMatching: '匹配 {matches} 行 · 可筛选 {limit} 行 · 共 {total} 行',
+    tableInvalidRange: '请输入有效范围，最小值不能大于最大值。',
+    tableNoMatches: '没有找到符合条件的行。',
+    exportTableAll: '导出完整数据',
+    exportTableFiltered: '导出筛选结果',
+    computeUnavailable: '等待有效输入',
+    sankey: '桑基图',
+    sankeyIn: '流入',
+    sankeyOut: '流出',
+    sankeyOutflowShare: '占起点流出',
+    sankeyShareNote: '百分比按各起点的总流出量计算',
+    sankeyEmpty: '没有大于零的流量。',
+    sankeyKeyboard: '使用方向键查看节点或流向，回车选中，Esc 清除高亮。',
     diagramFlow: '流程图',
     diagramRelationship: '关系图',
     diagramViewControls: '图解缩放',
@@ -178,6 +198,26 @@ const en = {
     tableEmpty: 'No data',
     tableRowLimit: 'Only the first {limit} of {total} rows are available in this table.',
     tableShowAvailable: 'Show available rows',
+    tableFilterControls: 'Filter table',
+    tableSearch: 'Search keywords',
+    tableApplyFilters: 'Search',
+    tableAnyValue: 'All values',
+    tableRangeMin: 'Minimum',
+    tableRangeMax: 'Maximum',
+    tableResetFilters: 'Reset search and filters',
+    tableMatching: '{matches} matches · {limit} available to filter · {total} total',
+    tableInvalidRange: 'Enter a valid range with the minimum at or below the maximum.',
+    tableNoMatches: 'No matching rows.',
+    exportTableAll: 'Export complete data',
+    exportTableFiltered: 'Export filtered results',
+    computeUnavailable: 'Waiting for valid input',
+    sankey: 'Sankey chart',
+    sankeyIn: 'Inflow',
+    sankeyOut: 'Outflow',
+    sankeyOutflowShare: 'Share of source outflow',
+    sankeyShareNote: 'Percentages use each source’s total outflow.',
+    sankeyEmpty: 'No positive flows to display.',
+    sankeyKeyboard: 'Use arrow keys to inspect nodes and flows, Enter to select, and Esc to clear.',
     diagramFlow: 'Flowchart',
     diagramRelationship: 'Relationship diagram',
     diagramViewControls: 'Diagram zoom',
@@ -309,6 +349,25 @@ const CSS = `
   .a2ui-compact .a2ui-row,.a2ui-section .a2ui-row{flex-direction:column;align-items:stretch!important}
   .a2ui-compact .a2ui-row>*,.a2ui-section .a2ui-row>*{flex-basis:auto!important;min-width:0;max-width:100%}
 }
+.a2ui-box{display:flex;min-inline-size:0;max-inline-size:100%}
+.a2ui-box>*{min-inline-size:0;max-inline-size:100%}
+.a2ui-box[data-border]{border:1px solid var(--a2ui-border,currentColor)}
+.a2ui-box[data-radius=sm]{border-radius:5px}
+.a2ui-box[data-radius=md]{border-radius:var(--a2ui-radius)}
+.a2ui-box[data-background=subtle]{background:color-mix(in oklab,var(--a2ui-fg,currentColor) 5%,transparent)}
+.a2ui-box[data-background=accent]{--a2ui-box-accent:var(--dsw-alias-brand-primary,currentColor)}
+.a2ui-box[data-background=success]{--a2ui-box-accent:var(--dsw-alias-state-success-primary,currentColor)}
+.a2ui-box[data-background=warning]{--a2ui-box-accent:var(--dsw-alias-state-warn-primary,currentColor)}
+.a2ui-box[data-background=danger]{--a2ui-box-accent:var(--dsw-alias-state-error-primary,currentColor)}
+.a2ui-box:is([data-background=accent],[data-background=success],[data-background=warning],[data-background=danger]){
+  background:color-mix(in oklab,var(--a2ui-box-accent) 10%,transparent)}
+.a2ui-grid-host{container:a2ui-grid / inline-size;min-inline-size:0;max-inline-size:100%;inline-size:100%}
+.a2ui-grid-layout{display:grid;grid-template-columns:minmax(0,1fr);min-inline-size:0}
+.a2ui-grid-layout>*{min-inline-size:0;max-inline-size:100%}
+@container a2ui-grid (min-width:350px){.a2ui-grid-layout{grid-template-columns:repeat(var(--a2ui-grid-medium),minmax(0,1fr))}}
+@container a2ui-grid (min-width:590px){.a2ui-grid-layout{grid-template-columns:repeat(var(--a2ui-grid-wide),minmax(0,1fr))}}
+@container a2ui-grid (min-width:780px){.a2ui-grid-layout{grid-template-columns:repeat(var(--a2ui-grid-full),minmax(0,1fr))}}
+.a2ui-conditional:empty{display:none}
 .a2ui-surface{display:flex;flex-direction:column;gap:var(--a2ui-gap);min-width:0}
 .a2ui-stack{display:flex;flex-direction:column;gap:var(--a2ui-gap);min-width:0}
 .a2ui-row{display:flex;flex-direction:row;gap:var(--a2ui-gap);min-width:0;flex-wrap:wrap}
@@ -358,8 +417,32 @@ const CSS = `
 .a2ui-modal-backdrop{position:fixed;inset:0;background:color-mix(in oklab, #000 42%, transparent);display:flex;align-items:center;justify-content:center;padding:24px;z-index:60}
 .a2ui-modal{background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l2);border-radius:12px;max-width:min(560px,100%);max-height:80vh;overflow:auto;padding:16px;box-shadow:0 16px 48px rgba(0,0,0,.28);min-width:0}
 .a2ui-modal-close{display:flex;justify-content:flex-end;margin-bottom:6px}
+.a2ui-table-controls{display:flex;flex-wrap:wrap;align-items:end;gap:var(--a2ui-space-sm) var(--a2ui-gap);min-width:0}
+.a2ui-table-control{display:grid;gap:3px;min-width:0;max-width:100%;font-size:var(--a2ui-caption-size);color:var(--a2ui-muted)}
+.a2ui-table-controls>.a2ui-table-control{width:min(11rem,100%)}
+.a2ui-table-control>.a2ui-input{width:100%;min-width:0;background:var(--dsw-alias-bg-layer-3,var(--dsw-alias-bg-overlay,transparent));
+  border:1px solid var(--dsw-alias-border-l2,var(--a2ui-border,currentColor));color:var(--dsw-alias-label-primary,inherit)}
+.a2ui-table-control>.a2ui-input:focus-visible{border-color:var(--dsw-alias-brand-primary,Highlight)}
+.a2ui-table-category{position:relative}
+.a2ui-table-category-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;text-align:start}
+.a2ui-table-category-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.a2ui-table-category-trigger::after{content:"";flex:none;width:6px;height:6px;border-inline-end:1.5px solid;border-block-end:1.5px solid;transform:translateY(-2px) rotate(45deg)}
+.a2ui-table-category-menu{position:absolute;top:calc(100% + 4px);inset-inline:0;z-index:4;margin:0;padding:3px;box-sizing:border-box;
+  max-height:256px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--dsw-alias-border-l2,var(--a2ui-border,currentColor));
+  border-radius:8px;background:var(--dsw-alias-bg-overlay,var(--dsw-alias-bg-layer-3,Canvas));color:var(--dsw-alias-label-primary,CanvasText);
+  box-shadow:0 6px 20px rgb(0 0 0 / 20%)}
+.a2ui-table-category-menu[popover]{position:fixed;inset:auto}
+.a2ui-table-category-option{display:flex;justify-content:space-between;gap:8px;padding:6px 9px;line-height:1.4;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}
+.a2ui-table-category-option[data-active],.a2ui-table-category-option:hover{background:var(--dsw-alias-interactive-bg-hover-solid,color-mix(in oklab,currentColor 11%,transparent))}
+.a2ui-table-category-option[aria-selected=true]{font-weight:600;color:var(--dsw-alias-brand-primary,inherit)}
+.a2ui-table-category-option[aria-selected=true]::after{content:"✓";flex:none}
+.a2ui-table-filter-error{flex-basis:100%;color:var(--dsw-alias-state-error-primary,var(--a2ui-fg))}
+.a2ui-table-exports{display:flex;flex-wrap:wrap;gap:4px var(--a2ui-panel-padding)}
+.a2ui-table-range{display:flex;min-width:0;max-width:100%;width:min(22rem,100%);margin:0;padding:0;border:0;gap:6px}
+.a2ui-table-range legend{padding:0;color:var(--a2ui-fg);font-size:var(--a2ui-caption-size)}
+.a2ui-table-range>.a2ui-table-control{flex:1 1 0}
 .a2ui-table-wrap{overflow:auto;border:1px solid var(--dsw-alias-border-l1);border-radius:var(--a2ui-radius);min-width:0;max-width:100%}
-.a2ui-table{border-collapse:collapse;width:100%;font-size:12.5px}
+.a2ui-table{border-collapse:collapse;width:100%;font-size:12.5px;color:inherit}
 .a2ui-table th,.a2ui-table td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--dsw-alias-border-l1);white-space:nowrap}
 .a2ui-table th{font-weight:600;color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-1);position:sticky;top:0;z-index:1;font-size:11.5px;padding:0}
 .a2ui-th-sort{appearance:none;font:inherit;font-size:11.5px;font-weight:600;color:inherit;background:none;border:0;padding:6px 10px;width:100%;text-align:inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px}
@@ -415,6 +498,24 @@ const CSS = `
 .a2ui-diagram [data-highlight=active] .a2ui-diagram-link,.a2ui-diagram-node[data-highlight=active] .a2ui-diagram-shape,
 .a2ui-diagram-node[data-highlight=connected] .a2ui-diagram-shape,.a2ui-diagram-node:focus-visible .a2ui-diagram-shape{
   stroke:var(--dsw-alias-brand-primary,Highlight);stroke-width:2.5}
+.a2ui-sankey-plot{position:relative;min-width:0}
+.a2ui-sankey-viewport{max-height:min(540px,72vh);overflow:auto;overscroll-behavior:contain auto;border-radius:var(--a2ui-radius);
+  background:var(--dsw-alias-interactive-bg-hover,transparent);direction:ltr;scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--dsw-alias-label-secondary,currentColor) 42%,transparent) transparent}
+.a2ui-sankey-viewport svg{display:block;max-width:none}
+.a2ui-sankey [data-sankey-mark],#root .a2ui-root .a2ui-sankey [data-sankey-mark]:focus{outline:none;box-shadow:none}
+.a2ui-sankey [aria-pressed]{cursor:pointer}
+.a2ui-sankey-band{fill-opacity:.22}
+.a2ui-sankey-band[data-separator]{stroke-opacity:.28;stroke-width:.6}
+.a2ui-sankey [data-highlight=active] .a2ui-sankey-band{fill-opacity:.5}
+.a2ui-sankey [data-highlight=dim]{opacity:.26}
+.a2ui-sankey-share{fill:var(--dsw-alias-label-primary,currentColor);font:600 11px sans-serif;font-variant-numeric:tabular-nums;
+  paint-order:stroke;stroke:var(--dsw-alias-bg-layer-2,Canvas);stroke-opacity:.8;stroke-width:2;stroke-linejoin:round}
+.a2ui-sankey-footer{display:flex;align-items:center;justify-content:space-between;column-gap:12px;row-gap:3px;flex-wrap:wrap}
+.a2ui-sankey-label{fill:var(--dsw-alias-label-primary,currentColor);font:600 12px sans-serif;white-space:pre}
+.a2ui-sankey-label-interior{paint-order:stroke;stroke:var(--dsw-alias-bg-layer-2,Canvas);stroke-width:2.5;stroke-linejoin:round}
+.a2ui-sankey [aria-pressed=true] .a2ui-sankey-node,.a2ui-sankey [data-sankey-mark]:focus-visible .a2ui-sankey-node,
+.a2ui-sankey [data-sankey-mark]:focus-visible .a2ui-sankey-band{stroke:var(--dsw-alias-label-primary,Highlight);stroke-opacity:1;stroke-width:1.5}
 .a2ui-distribution [data-distribution-outlier]{cursor:crosshair}
 .a2ui-distribution [data-distribution-outlier]:hover{stroke:var(--dsw-alias-label-primary,currentColor);stroke-width:1.5}
 .a2ui-bar-plot{position:relative;min-width:0}
@@ -516,7 +617,8 @@ const CSS = `
 .a2ui-legend-off{opacity:.45;text-decoration:line-through}
 .a2ui-legend-swatch{width:8px;height:8px;border-radius:2px;flex:none}
 .a2ui-stat{display:flex;flex-direction:column;gap:3px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:var(--a2ui-radius);padding:11px 13px;min-width:0}
-.a2ui-stat-label{font-size:11.5px;color:var(--dsw-alias-label-secondary);font-weight:500}
+.a2ui-stat-plain{gap:2px;padding:0;border:0;background:transparent;border-radius:0}
+.a2ui-stat-label{font-size:var(--a2ui-caption-size);color:var(--a2ui-muted);font-weight:500}
 .a2ui-stat-value{font-size:22px;font-weight:600;line-height:1.2;letter-spacing:-.01em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .a2ui-stat-unit{font-size:12.5px;font-weight:500;color:var(--dsw-alias-label-secondary);margin-left:3px}
 .a2ui-stat-delta{font-size:11.5px;font-weight:600}
@@ -883,6 +985,7 @@ __registry["./shared/limits.js"] = function(module, exports, require) {
  * again by the browser renderer (which must stay responsive even when it reads
  * a payload written by an older or a newer plugin version).
  */
+const MAX_RESOLVE_DEPTH = 16;
 const LIMITS = {
     /** Maximum number of A2UI messages in one tool call. */
     maxMessages: 32,
@@ -932,6 +1035,8 @@ const LIMITS = {
     maxDiagramEdges: 100,
     /** Parallel edges share ports and label space. */
     maxDiagramParallelEdges: 4,
+    maxSankeyNodes: 32,
+    maxSankeyEdges: 64,
     /** Maximum number of histogram intervals. */
     maxHistogramBins: 40,
     /** Maximum number of events on one timeline. */
@@ -954,6 +1059,7 @@ function limitMessage(what, limit, actual) {
     return `${what} exceeds the A2UI limit of ${limit} (got ${actual})`;
 }
 
+exports["MAX_RESOLVE_DEPTH"] = MAX_RESOLVE_DEPTH;
 exports["LIMITS"] = LIMITS;
 exports["limitMessage"] = limitMessage;
 };
@@ -1533,6 +1639,433 @@ exports["regexInputUnsafeReason"] = regexInputUnsafeReason;
 exports["RegexSyntaxError"] = RegexSyntaxError;
 exports["matchRegex"] = matchRegex;
 };
+__registry["./shared/expression.js"] = function(module, exports, require) {
+/**
+ * A deliberately small arithmetic expression language for the `Plot`
+ * extension component.
+ *
+ * Why not use `eval`/`new Function`: a model-authored string must never become
+ * executable code. This parser accepts only numbers, a fixed identifier set
+ * (the plot's `x` plus caller-supplied variables and named constants), the
+ * operators `+ - * / ^ %`, parentheses, and calls to a closed list of math
+ * functions. Everything else is a compile error, so a payload can never reach
+ * `window`, `fetch`, constructors, or property access.
+ */
+const CONSTANTS = {
+    pi: Math.PI,
+    PI: Math.PI,
+    e: Math.E,
+    E: Math.E,
+    tau: Math.PI * 2,
+    phi: (1 + Math.sqrt(5)) / 2,
+};
+const UNARY_FUNCTIONS = {
+    sin: Math.sin,
+    cos: Math.cos,
+    tan: Math.tan,
+    asin: Math.asin,
+    acos: Math.acos,
+    atan: Math.atan,
+    sinh: Math.sinh,
+    cosh: Math.cosh,
+    tanh: Math.tanh,
+    sqrt: Math.sqrt,
+    cbrt: Math.cbrt,
+    abs: Math.abs,
+    exp: Math.exp,
+    ln: Math.log,
+    log: Math.log,
+    log10: Math.log10,
+    log2: Math.log2,
+    floor: Math.floor,
+    ceil: Math.ceil,
+    round: Math.round,
+    trunc: Math.trunc,
+    sign: Math.sign,
+    radians: (value) => (value * Math.PI) / 180,
+    degrees: (value) => (value * 180) / Math.PI,
+};
+const BINARY_FUNCTIONS = {
+    pow: (left, right) => left ** right,
+    min: Math.min,
+    max: Math.max,
+    atan2: Math.atan2,
+    mod: (left, right) => left % right,
+};
+/** Names that must never be read as plot variables (they exist in the browser). */
+const RESERVED_NAMES = new Set([
+    'this',
+    'window',
+    'globalThis',
+    'self',
+    'document',
+    'process',
+    'global',
+    'constructor',
+    'prototype',
+    '__proto__',
+    'eval',
+    'Function',
+    'require',
+    'import',
+    'await',
+    'new',
+    'typeof',
+    'void',
+]);
+const MAX_SOURCE = 240;
+const MAX_TOKENS = 512;
+const MAX_DEPTH = 32;
+const MAX_ARGUMENTS = 4;
+class ExpressionError extends Error {
+    constructor(message) {
+        super(message);
+        this.name = 'ExpressionError';
+    }
+}
+function tokenize(source) {
+    if (source.length > MAX_SOURCE)
+        throw new ExpressionError(`expression is longer than ${MAX_SOURCE} characters`);
+    const tokens = [];
+    let index = 0;
+    while (index < source.length) {
+        const character = source[index];
+        if (/\s/u.test(character)) {
+            index += 1;
+            continue;
+        }
+        if (tokens.length >= MAX_TOKENS)
+            throw new ExpressionError('expression has too many tokens');
+        if (/[0-9.]/u.test(character)) {
+            const start = index;
+            index += 1;
+            while (index < source.length && /[0-9.eE]/u.test(source[index])) {
+                // Support `1e-3`.
+                if (/[eE]/u.test(source[index]) && /[+-]/u.test(source[index + 1] ?? ''))
+                    index += 1;
+                index += 1;
+            }
+            const text = source.slice(start, index);
+            if (!Number.isFinite(Number(text)))
+                throw new ExpressionError(`"${text}" is not a number`);
+            tokens.push({ kind: 'number', text, position: start });
+            continue;
+        }
+        if (/[A-Za-z_]/u.test(character)) {
+            const start = index;
+            index += 1;
+            while (index < source.length && /[A-Za-z0-9_]/u.test(source[index]))
+                index += 1;
+            tokens.push({ kind: 'name', text: source.slice(start, index), position: start });
+            continue;
+        }
+        if ('+-*/^%'.includes(character)) {
+            tokens.push({ kind: 'operator', text: character, position: index });
+            index += 1;
+            continue;
+        }
+        if (character === '(') {
+            tokens.push({ kind: 'lparen', text: character, position: index });
+            index += 1;
+            continue;
+        }
+        if (character === ')') {
+            tokens.push({ kind: 'rparen', text: character, position: index });
+            index += 1;
+            continue;
+        }
+        if (character === ',') {
+            tokens.push({ kind: 'comma', text: character, position: index });
+            index += 1;
+            continue;
+        }
+        throw new ExpressionError(`unexpected character "${character}" at position ${index}`);
+    }
+    if (tokens.length === 0)
+        throw new ExpressionError('expression is empty');
+    return tokens;
+}
+class Parser {
+    tokens;
+    position = 0;
+    depth = 0;
+    variables = new Set();
+    constructor(tokens) {
+        this.tokens = tokens;
+    }
+    parse() {
+        const node = this.parseExpression();
+        if (this.position !== this.tokens.length) {
+            const token = this.tokens[this.position];
+            throw new ExpressionError(`unexpected "${token.text}" at position ${token.position}`);
+        }
+        return node;
+    }
+    peek() {
+        return this.tokens[this.position];
+    }
+    next() {
+        const token = this.tokens[this.position];
+        this.position += 1;
+        return token;
+    }
+    enter() {
+        this.depth += 1;
+        if (this.depth > MAX_DEPTH)
+            throw new ExpressionError('expression nests too deeply');
+    }
+    leave() {
+        this.depth -= 1;
+    }
+    parseExpression() {
+        this.enter();
+        try {
+            let left = this.parseTerm();
+            for (;;) {
+                const token = this.peek();
+                if (token?.kind !== 'operator' || (token.text !== '+' && token.text !== '-'))
+                    break;
+                this.next();
+                left = { kind: 'binary', operator: token.text, left, right: this.parseTerm() };
+            }
+            return left;
+        }
+        finally {
+            this.leave();
+        }
+    }
+    parseTerm() {
+        let left = this.parseUnary();
+        for (;;) {
+            const token = this.peek();
+            if (token?.kind !== 'operator' || !'*/%'.includes(token.text))
+                break;
+            this.next();
+            left = { kind: 'binary', operator: token.text, left, right: this.parseUnary() };
+        }
+        return left;
+    }
+    parseUnary() {
+        const token = this.peek();
+        if (token?.kind === 'operator' && (token.text === '-' || token.text === '+')) {
+            this.next();
+            this.enter();
+            try {
+                return { kind: 'unary', operator: token.text, operand: this.parseUnary() };
+            }
+            finally {
+                this.leave();
+            }
+        }
+        return this.parsePower();
+    }
+    parsePower() {
+        const base = this.parsePrimary();
+        const token = this.peek();
+        if (token?.kind === 'operator' && token.text === '^') {
+            this.next();
+            this.enter();
+            try {
+                // Right-associative: 2^3^2 is 2^(3^2).
+                return { kind: 'binary', operator: '^', left: base, right: this.parseUnary() };
+            }
+            finally {
+                this.leave();
+            }
+        }
+        return base;
+    }
+    parsePrimary() {
+        const token = this.next();
+        if (token === undefined)
+            throw new ExpressionError('expression ends unexpectedly');
+        if (token.kind === 'number')
+            return { kind: 'number', value: Number(token.text) };
+        if (token.kind === 'lparen') {
+            const inner = this.parseExpression();
+            const close = this.next();
+            if (close?.kind !== 'rparen')
+                throw new ExpressionError(`expected ")" at position ${token.position}`);
+            return inner;
+        }
+        if (token.kind === 'name') {
+            if (RESERVED_NAMES.has(token.text))
+                throw new ExpressionError(`"${token.text}" is not allowed in a plot expression`);
+            const following = this.peek();
+            if (following?.kind === 'lparen') {
+                this.next();
+                const args = [];
+                if (this.peek()?.kind !== 'rparen') {
+                    for (;;) {
+                        if (args.length >= MAX_ARGUMENTS)
+                            throw new ExpressionError(`"${token.text}" takes at most ${MAX_ARGUMENTS} arguments`);
+                        args.push(this.parseExpression());
+                        const separator = this.next();
+                        if (separator?.kind === 'rparen')
+                            break;
+                        if (separator?.kind !== 'comma')
+                            throw new ExpressionError(`expected "," or ")" in call to "${token.text}"`);
+                    }
+                }
+                else {
+                    this.next();
+                }
+                return this.makeCall(token.text, args);
+            }
+            if (Object.prototype.hasOwnProperty.call(CONSTANTS, token.text)) {
+                return { kind: 'number', value: CONSTANTS[token.text] };
+            }
+            this.variables.add(token.text);
+            return { kind: 'variable', name: token.text };
+        }
+        throw new ExpressionError(`unexpected "${token.text}" at position ${token.position}`);
+    }
+    makeCall(name, args) {
+        if (Object.prototype.hasOwnProperty.call(UNARY_FUNCTIONS, name)) {
+            if (args.length !== 1)
+                throw new ExpressionError(`"${name}" takes exactly 1 argument`);
+            return { kind: 'call', name, args };
+        }
+        if (Object.prototype.hasOwnProperty.call(BINARY_FUNCTIONS, name)) {
+            if (args.length !== 2)
+                throw new ExpressionError(`"${name}" takes exactly 2 arguments`);
+            return { kind: 'call', name, args };
+        }
+        throw new ExpressionError(`unknown function "${name}"`);
+    }
+}
+function evaluateNode(node, scope, finite) {
+    switch (node.kind) {
+        case 'number':
+            return node.value;
+        case 'variable': {
+            const value = node.name === 'x' ? scope.x : scope[node.name];
+            return typeof value === 'number' ? value : Number.NaN;
+        }
+        case 'unary': {
+            const operand = evaluateNode(node.operand, scope, finite);
+            return node.operator === '-' ? -operand : operand;
+        }
+        case 'binary': {
+            const left = evaluateNode(node.left, scope, finite);
+            const right = evaluateNode(node.right, scope, finite);
+            if (finite && (!Number.isFinite(left) || !Number.isFinite(right)))
+                return Number.NaN;
+            switch (node.operator) {
+                case '+':
+                    return left + right;
+                case '-':
+                    return left - right;
+                case '*':
+                    return left * right;
+                case '/':
+                    return right === 0 ? Number.NaN : left / right;
+                case '%':
+                    return right === 0 ? Number.NaN : left % right;
+                case '^':
+                    return left ** right;
+                default:
+                    return Number.NaN;
+            }
+        }
+        case 'call': {
+            const values = node.args.map((argument) => evaluateNode(argument, scope, finite));
+            if (finite && !values.every(Number.isFinite))
+                return Number.NaN;
+            const unary = UNARY_FUNCTIONS[node.name];
+            if (unary !== undefined)
+                return unary(values[0]);
+            const binary = BINARY_FUNCTIONS[node.name];
+            if (binary !== undefined)
+                return binary(values[0], values[1]);
+            return Number.NaN;
+        }
+        default:
+            return Number.NaN;
+    }
+}
+/**
+ * Compile an expression.
+ * @throws {ExpressionError} when the source uses anything outside the grammar.
+ */
+function compileExpression(source, options = {}) {
+    const parser = new Parser(tokenize(source));
+    const ast = parser.parse();
+    const variables = [...parser.variables].filter((name) => options.includeX || name !== 'x');
+    return {
+        evaluate: (scope) => evaluateNode(ast, scope, options.finite === true),
+        variables,
+    };
+}
+/** Non-throwing compile used by the renderer. */
+function tryCompileExpression(source) {
+    try {
+        return compileExpression(source);
+    }
+    catch {
+        return undefined;
+    }
+}
+/** Names a plot may bind besides `x`. */
+const EXPRESSION_FUNCTIONS = [...Object.keys(UNARY_FUNCTIONS), ...Object.keys(BINARY_FUNCTIONS)];
+const EXPRESSION_CONSTANTS = Object.keys(CONSTANTS);
+
+exports["ExpressionError"] = ExpressionError;
+exports["compileExpression"] = compileExpression;
+exports["tryCompileExpression"] = tryCompileExpression;
+exports["EXPRESSION_FUNCTIONS"] = EXPRESSION_FUNCTIONS;
+exports["EXPRESSION_CONSTANTS"] = EXPRESSION_CONSTANTS;
+};
+__registry["./shared/compute.js"] = function(module, exports, require) {
+const { compileExpression } = require("./shared/expression.js");
+const COMPUTE_FUNCTION = 'compute';
+const MAX_COMPUTE_VARIABLES = 16;
+const COMPUTE_VARIABLE = /^[a-zA-Z_][a-zA-Z0-9_]*$/u;
+const MAX_COMPILED = 128;
+const compiled = new Map();
+/** Cache only parsed formulas. Values are always resolved from the current surface. */
+function compileCompute(expression) {
+    const cached = compiled.get(expression);
+    if (cached !== undefined)
+        return cached;
+    const result = compileExpression(expression, { includeX: true, finite: true });
+    compiled.set(expression, result);
+    if (compiled.size > MAX_COMPILED) {
+        const oldest = compiled.keys().next();
+        if (!oldest.done)
+            compiled.delete(oldest.value);
+    }
+    return result;
+}
+function computeValue(args, evaluate) {
+    if (args === null || typeof args !== 'object' || Array.isArray(args))
+        return undefined;
+    const { expression, variables } = args;
+    if (typeof expression !== 'string')
+        return undefined;
+    const formula = compileCompute(expression);
+    if (formula.variables.length > MAX_COMPUTE_VARIABLES)
+        return undefined;
+    const values = Object.create(null);
+    for (const name of formula.variables) {
+        if (variables === null || typeof variables !== 'object' || Array.isArray(variables) || !Object.hasOwn(variables, name))
+            return undefined;
+        const input = evaluate(variables[name]);
+        const value = typeof input === 'string' && input.trim() !== '' ? Number(input) : input;
+        if (typeof value !== 'number' || !Number.isFinite(value))
+            return undefined;
+        values[name] = value;
+    }
+    const result = formula.evaluate(values);
+    return Number.isFinite(result) ? (result === 0 ? 0 : result) : undefined;
+}
+
+exports["COMPUTE_FUNCTION"] = COMPUTE_FUNCTION;
+exports["MAX_COMPUTE_VARIABLES"] = MAX_COMPUTE_VARIABLES;
+exports["COMPUTE_VARIABLE"] = COMPUTE_VARIABLE;
+exports["compileCompute"] = compileCompute;
+exports["computeValue"] = computeValue;
+};
 __registry["./shared/schema.js"] = function(module, exports, require) {
 /**
  * A tiny, side-effect-free validation DSL.
@@ -1543,8 +2076,9 @@ __registry["./shared/schema.js"] = function(module, exports, require) {
  * model that authored the payload.
  */
 const { isJsonValue, isPlainObject } = require("./shared/json.js");
-const { LIMITS, limitMessage } = require("./shared/limits.js");
+const { LIMITS, MAX_RESOLVE_DEPTH, limitMessage } = require("./shared/limits.js");
 const { MAX_REGEX_INPUT, regexUnsafeReason } = require("./shared/regex.js");
+const { compileCompute, COMPUTE_FUNCTION, COMPUTE_VARIABLE, MAX_COMPUTE_VARIABLES } = require("./shared/compute.js");
 function fail(out, path, message) {
     out.push({ path, message });
 }
@@ -1629,7 +2163,7 @@ function checkBinding(value, path, out) {
     if (extra.length > 0)
         fail(out, path, `data binding has unexpected properties: ${extra.join(', ')}`);
 }
-function checkCall(value, path, out) {
+function checkCall(value, path, out, context) {
     const name = value['@call'] ?? value.call;
     if (typeof name !== 'string' || name === '') {
         fail(out, path, 'function call needs a non-empty string "@call"');
@@ -1642,14 +2176,99 @@ function checkCall(value, path, out) {
     if (!name.startsWith('@') && knownFunctions.size > 0 && !knownFunctions.has(name)) {
         fail(out, path, `unknown function "${name}" (known: ${[...knownFunctions].sort().join(', ')})`);
     }
-    if (Object.prototype.hasOwnProperty.call(value, 'args')) {
+    if (name === COMPUTE_FUNCTION) {
+        if (context?.extensions === false || (value.catalogId !== undefined && value.catalogId !== 'dsh-a2ui/catalog/v1')) {
+            fail(out, path, 'compute belongs to the dsh-a2ui extension catalog');
+            return;
+        }
+        checkCompute(value.args, `${path}/args`, out, context);
+    }
+    else if (Object.hasOwn(value, 'args')) {
         if (!isPlainObject(value.args))
             fail(out, `${path}/args`, 'must be an object');
         else if (!isJsonValue(value.args))
             fail(out, `${path}/args`, 'must be a lossless JSON value');
-        else if (name === 'regex')
-            checkRegexArguments(value.args, `${path}/args`, out);
+        else {
+            if (name === 'regex')
+                checkRegexArguments(value.args, `${path}/args`, out);
+            checkNestedComputeArgs(value.args, `${path}/args`, out, context);
+        }
     }
+}
+function checkCompute(args, path, out, context) {
+    // Leave a level for the innermost variable to resolve.
+    if ((context?.callDepth ?? 0) >= MAX_RESOLVE_DEPTH) {
+        fail(out, path, 'compute calls are nested too deeply');
+        return;
+    }
+    if (!isPlainObject(args)) {
+        fail(out, path, 'must provide compute arguments');
+        return;
+    }
+    for (const key of Object.keys(args)) {
+        if (key !== 'expression' && key !== 'variables')
+            fail(out, `${path}/${key}`, 'is not a compute argument');
+    }
+    if (typeof args.expression !== 'string') {
+        fail(out, `${path}/expression`, 'must be a literal math expression');
+        return;
+    }
+    let names;
+    try {
+        names = compileCompute(args.expression).variables;
+    }
+    catch (error) {
+        fail(out, `${path}/expression`, error instanceof Error ? error.message : 'invalid math expression');
+        return;
+    }
+    const variables = args.variables === undefined ? {} : args.variables;
+    if (!isPlainObject(variables)) {
+        fail(out, `${path}/variables`, 'must map variable names to numeric values or bindings');
+        return;
+    }
+    if (Object.keys(variables).length > MAX_COMPUTE_VARIABLES || names.length > MAX_COMPUTE_VARIABLES) {
+        fail(out, `${path}/variables`, `compute supports up to ${MAX_COMPUTE_VARIABLES} variables`);
+        return;
+    }
+    for (const name of names) {
+        if (!Object.hasOwn(variables, name))
+            fail(out, `${path}/variables/${name}`, 'is used by the expression and must be declared');
+    }
+    for (const [name, value] of Object.entries(variables)) {
+        const variablePath = `${path}/variables/${name}`;
+        if (!COMPUTE_VARIABLE.test(name))
+            fail(out, variablePath, 'must be a math identifier');
+        else
+            dynNum(value, variablePath, out, { ...context, callDepth: (context?.callDepth ?? 0) + 1 });
+    }
+}
+function checkNestedComputeArgs(args, path, out, context) {
+    for (const [key, value] of Object.entries(args)) {
+        checkNestedCompute(value, `${path}/${key}`, out, { ...context, callDepth: (context?.callDepth ?? 0) + 1 });
+    }
+}
+/** Follow values the binding resolver evaluates, leaving plain JSON records as data. */
+const checkNestedCompute = (value, path, out, context) => {
+    const depth = context?.callDepth ?? 0;
+    if (depth > MAX_RESOLVE_DEPTH + 1)
+        return;
+    if (isCallValue(value)) {
+        if ((value['@call'] ?? value.call) === COMPUTE_FUNCTION)
+            checkCall(value, path, out, context);
+        else if (isPlainObject(value.args))
+            checkNestedComputeArgs(value.args, `${path}/args`, out, context);
+    }
+    else if (Array.isArray(value)) {
+        value.forEach((entry, index) => checkNestedCompute(entry, `${path}/${index}`, out, { ...context, callDepth: depth + 1 }));
+    }
+};
+function hasCompute(value, depth = 0) {
+    if (depth > MAX_RESOLVE_DEPTH)
+        return false;
+    if (isCallValue(value))
+        return (value['@call'] ?? value.call) === COMPUTE_FUNCTION
+            || (isPlainObject(value.args) && Object.values(value.args).some((entry) => hasCompute(entry, depth + 1)));
+    return Array.isArray(value) && value.some((entry) => hasCompute(entry, depth + 1));
 }
 /**
  * A literal `regex` pattern is admitted here so the model gets a path-qualified
@@ -1672,7 +2291,7 @@ function checkRegexArguments(args, path, out) {
     }
 }
 /** A string, a data binding, or a function call. */
-const dynStr = (value, path, out) => {
+const dynStr = (value, path, out, context) => {
     if (typeof value === 'string') {
         if (value.length > LIMITS.maxStringLength)
             fail(out, path, limitMessage('string length', LIMITS.maxStringLength, value.length));
@@ -1681,40 +2300,42 @@ const dynStr = (value, path, out) => {
     if (isBindingValue(value))
         return checkBinding(value, path, out);
     if (isCallValue(value))
-        return checkCall(value, path, out);
+        return checkCall(value, path, out, context);
     fail(out, path, `must be a string, a data binding ({"@path": "/..."}), or a function call (got ${typeName(value)})`);
 };
 /** A number, a data binding, or a function call. */
-const dynNum = (value, path, out) => {
+const dynNum = (value, path, out, context) => {
     if (typeof value === 'number' && Number.isFinite(value))
         return;
     if (isBindingValue(value))
         return checkBinding(value, path, out);
     if (isCallValue(value))
-        return checkCall(value, path, out);
+        return checkCall(value, path, out, context);
     fail(out, path, `must be a finite number, a data binding, or a function call (got ${typeName(value)})`);
 };
 /** A boolean, a data binding, or a function call. */
-const dynBool = (value, path, out) => {
+const dynBool = (value, path, out, context) => {
     if (typeof value === 'boolean')
         return;
     if (isBindingValue(value))
         return checkBinding(value, path, out);
     if (isCallValue(value))
-        return checkCall(value, path, out);
+        return checkCall(value, path, out, context);
     fail(out, path, `must be a boolean, a data binding, or a function call (got ${typeName(value)})`);
 };
 /** A value: literal, data binding, or function call. */
-const dynValue = (value, path, out) => {
+const dynValue = (value, path, out, context) => {
     if (isBindingValue(value))
         return checkBinding(value, path, out);
     if (isCallValue(value))
-        return checkCall(value, path, out);
+        return checkCall(value, path, out, context);
     if (!isJsonValue(value))
         fail(out, path, 'must be a lossless JSON value');
+    else if (Array.isArray(value))
+        checkNestedCompute(value, path, out, context);
 };
 /** A string list, a data binding, or a function call. */
-const dynStrList = (value, path, out) => {
+const dynStrList = (value, path, out, context) => {
     if (Array.isArray(value)) {
         for (let index = 0; index < value.length; index += 1)
             str()(value[index], `${path}/${index}`, out);
@@ -1723,11 +2344,11 @@ const dynStrList = (value, path, out) => {
     if (isBindingValue(value))
         return checkBinding(value, path, out);
     if (isCallValue(value))
-        return checkCall(value, path, out);
+        return checkCall(value, path, out, context);
     fail(out, path, 'must be an array of strings, a data binding, or a function call');
 };
 /** Numeric series with null gaps, a data binding, or a function call. */
-const dynNumList = (value, path, out) => {
+const dynNumList = (value, path, out, context) => {
     if (Array.isArray(value)) {
         for (let index = 0; index < value.length; index += 1) {
             if (value[index] !== null)
@@ -1742,15 +2363,15 @@ const dynNumList = (value, path, out) => {
     if (isBindingValue(value))
         return checkBinding(value, path, out);
     if (isCallValue(value))
-        return checkCall(value, path, out);
+        return checkCall(value, path, out, context);
     fail(out, path, 'must be an array of numbers or nulls, a data binding, or a function call');
 };
 /** A data binding or a function call (no literal allowed). */
-const bindingOrCall = (value, path, out) => {
+const bindingOrCall = (value, path, out, context) => {
     if (isBindingValue(value))
         return checkBinding(value, path, out);
     if (isCallValue(value))
-        return checkCall(value, path, out);
+        return checkCall(value, path, out, context);
     fail(out, path, 'must be a data binding ({"@path": "/..."}) or a function call ({"@call": "..."})');
 };
 /** A component id reference. */
@@ -1777,7 +2398,7 @@ const childList = (value, path, out) => {
     fail(out, path, 'must be an array of component ids or a {componentId, path} template');
 };
 /** `Action`: an agent event or a local renderer function call. */
-const action = (value, path, out) => {
+const action = (value, path, out, context) => {
     if (!isPlainObject(value)) {
         fail(out, path, 'must be an object with "event" or "functionCall"');
         return;
@@ -1800,14 +2421,14 @@ const action = (value, path, out) => {
         }
         str({ minLength: 1 })(event.name, `${path}/event/name`, out);
         if (Object.prototype.hasOwnProperty.call(event, 'userMessage'))
-            dynStr(event.userMessage, `${path}/event/userMessage`, out);
+            dynStr(event.userMessage, `${path}/event/userMessage`, out, context);
         if (Object.prototype.hasOwnProperty.call(event, 'context')) {
-            const context = event.context;
-            if (!isPlainObject(context))
+            const actionContext = event.context;
+            if (!isPlainObject(actionContext))
                 fail(out, `${path}/event/context`, 'must be an object');
             else {
-                for (const [key, entry] of Object.entries(context))
-                    dynValue(entry, `${path}/event/context/${key}`, out);
+                for (const [key, entry] of Object.entries(actionContext))
+                    dynValue(entry, `${path}/event/context/${key}`, out, context);
             }
         }
         return;
@@ -1816,14 +2437,14 @@ const action = (value, path, out) => {
         if (!isPlainObject(value.functionCall))
             fail(out, `${path}/functionCall`, 'must be a function call object');
         else
-            checkCall(value.functionCall, `${path}/functionCall`, out);
+            checkCall(value.functionCall, `${path}/functionCall`, out, context);
         return;
     }
     fail(out, path, 'must have exactly one of "event" or "functionCall"');
 };
 /** An array of a validated item type. */
 function arr(item, options = {}) {
-    return (value, path, out) => {
+    return (value, path, out, context) => {
         if (!Array.isArray(value)) {
             fail(out, path, `must be an array (got ${typeName(value)})`);
             return;
@@ -1835,14 +2456,14 @@ function arr(item, options = {}) {
             return;
         }
         for (let index = 0; index < value.length; index += 1)
-            item(value[index], `${path}/${index}`, out);
+            item(value[index], `${path}/${index}`, out, context);
     };
 }
 /** A closed object with a fixed property set. */
 function obj(properties, options = {}) {
     const required = new Set(options.required ?? []);
     const strict = options.strict !== false;
-    return (value, path, out) => {
+    return (value, path, out, context) => {
         if (!isPlainObject(value)) {
             fail(out, path, `must be an object (got ${typeName(value)})`);
             return;
@@ -1862,17 +2483,17 @@ function obj(properties, options = {}) {
         for (const [key, check] of Object.entries(properties)) {
             if (!Object.prototype.hasOwnProperty.call(value, key) || value[key] === undefined)
                 continue;
-            check(value[key], `${path}/${key}`, out);
+            check(value[key], `${path}/${key}`, out, context);
         }
     };
 }
 /** Accepts the first branch that produces no violations. */
 function oneOf(branches) {
-    return (value, path, out) => {
+    return (value, path, out, context) => {
         let best;
         for (const branch of branches) {
             const attempt = [];
-            branch(value, path, attempt);
+            branch(value, path, attempt, context);
             if (attempt.length === 0)
                 return;
             if (best === undefined || attempt.length < best.length)
@@ -1883,10 +2504,10 @@ function oneOf(branches) {
 }
 /** Rejects a value that is present but `undefined`-like; used for optional fields. */
 function optional(check) {
-    return (value, path, out) => {
+    return (value, path, out, context) => {
         if (value === undefined)
             return;
-        check(value, path, out);
+        check(value, path, out, context);
     };
 }
 function isDataBinding(value) {
@@ -1902,6 +2523,8 @@ exports["num"] = num;
 exports["bool"] = bool;
 exports["jsonValue"] = jsonValue;
 exports["knownFunctions"] = knownFunctions;
+exports["checkNestedCompute"] = checkNestedCompute;
+exports["hasCompute"] = hasCompute;
 exports["dynStr"] = dynStr;
 exports["dynNum"] = dynNum;
 exports["dynBool"] = dynBool;
@@ -2392,9 +3015,11 @@ __registry["./shared/binding.js"] = function(module, exports, require) {
  * `FUNCTIONS` table.
  */
 const { isFunctionCall, isDataBinding } = require("./shared/schema.js");
+const { computeValue, COMPUTE_FUNCTION } = require("./shared/compute.js");
 const { pointerGet } = require("./shared/json.js");
+const { MAX_RESOLVE_DEPTH } = require("./shared/limits.js");
 const { FUNCTIONS, truthyValidation } = require("./shared/functions.js");
-const MAX_RESOLVE_DEPTH = 16;
+const MAX_COMPUTE_CALLS = 64;
 function bindingPath(value) {
     const pointer = value['@path'] ?? value.path;
     return typeof pointer === 'string' ? pointer : undefined;
@@ -2417,31 +3042,31 @@ function resolveBinding(pointer, context) {
     const absolute = pointerGet(context.dataModel, `/${pointer}`);
     return absolute.found ? absolute.value : undefined;
 }
-function resolveArgs(args, context, depth) {
+function resolveArgs(args, context, depth, evaluation) {
     if (args === null || typeof args !== 'object' || Array.isArray(args))
         return {};
     const out = {};
     for (const [key, value] of Object.entries(args)) {
-        out[key] = resolveValue(value, context, depth + 1);
+        out[key] = resolveValue(value, context, depth + 1, evaluation);
     }
     return out;
 }
-function makeEnvironment(context, depth) {
+function makeEnvironment(context, depth, evaluation) {
     return {
         locale: context.locale,
         index: context.index,
         now: context.now,
-        evaluate: (value) => resolveValue(value, context, depth + 1),
+        evaluate: (value) => resolveValue(value, context, depth + 1, evaluation),
     };
 }
 /** Resolve any dynamic value: literal, data binding, or function call. */
-function resolveValue(value, context, depth = 0) {
+function resolveValue(value, context, depth = 0, evaluation = { computeCalls: 0 }) {
     if (depth > MAX_RESOLVE_DEPTH)
         return undefined;
     if (value === null || value === undefined)
         return value;
     if (Array.isArray(value))
-        return value.map((entry) => resolveValue(entry, context, depth + 1));
+        return value.map((entry) => resolveValue(entry, context, depth + 1, evaluation));
     if (typeof value !== 'object')
         return value;
     if (isDataBinding(value)) {
@@ -2452,12 +3077,22 @@ function resolveValue(value, context, depth = 0) {
         const name = callName(value);
         if (name === undefined)
             return undefined;
+        if (name === COMPUTE_FUNCTION) {
+            if (++evaluation.computeCalls > MAX_COMPUTE_CALLS)
+                return undefined;
+            try {
+                return computeValue(value.args, (entry) => resolveValue(entry, context, depth + 1, evaluation));
+            }
+            catch {
+                return undefined;
+            }
+        }
         const implementation = FUNCTIONS[name];
         if (implementation === undefined)
             return undefined;
-        const args = resolveArgs(value.args, context, depth);
+        const args = resolveArgs(value.args, context, depth, evaluation);
         try {
-            return implementation(args, makeEnvironment(context, depth));
+            return implementation(args, makeEnvironment(context, depth, evaluation));
         }
         catch {
             return undefined;
@@ -3077,6 +3712,80 @@ exports["diagramEdgeInput"] = diagramEdgeInput;
 exports["resolveDiagram"] = resolveDiagram;
 exports["diagramPair"] = diagramPair;
 };
+__registry["./shared/sankey.js"] = function(module, exports, require) {
+const { arrayOrBinding, resolveArray } = require("./shared/display-data.js");
+const { LIMITS } = require("./shared/limits.js");
+const { arr, num, obj, str } = require("./shared/schema.js");
+const id = str({ minLength: 1, maxLength: 64, pattern: /^[a-zA-Z0-9_-]+$/u });
+const nodes = arr(obj({
+    id,
+    label: str({ minLength: 1, maxLength: 180, pattern: /\S/u }),
+    color: str({ pattern: /^#(?:[\da-f]{3}|[\da-f]{6})$/iu }),
+}, {
+    required: ['id', 'label'],
+}), { max: LIMITS.maxSankeyNodes });
+const edges = arr(obj({ from: id, to: id, value: num({ min: 0 }) }, {
+    required: ['from', 'to', 'value'],
+}), { max: LIMITS.maxSankeyEdges });
+const sankeyNodeInput = arrayOrBinding(nodes);
+const sankeyEdgeInput = arrayOrBinding(edges);
+function resolveSankey(component, context, path) {
+    const vertices = resolveArray(component.nodes, context, nodes, `${path}/nodes`);
+    const links = resolveArray(component.edges, context, edges, `${path}/edges`);
+    if (vertices.kind === 'invalid')
+        return vertices;
+    if (links.kind === 'invalid')
+        return links;
+    const units = vertices.units + links.units;
+    const invalid = (at, message) => ({
+        kind: 'invalid', units, issue: { path: at, message },
+    });
+    const ids = new Map();
+    if (vertices.kind === 'ready') {
+        for (const [index, node] of vertices.value.entries()) {
+            if (ids.has(node.id))
+                return invalid(`${path}/nodes/${index}/id`, 'duplicate Sankey node id');
+            ids.set(node.id, index);
+        }
+    }
+    if (vertices.kind !== 'ready')
+        return { ...vertices, units };
+    if (links.kind !== 'ready')
+        return { ...links, units };
+    const outgoing = vertices.value.map(() => []);
+    const inDegree = vertices.value.map(() => 0);
+    for (const [index, edge] of links.value.entries()) {
+        const from = ids.get(edge.from);
+        const to = ids.get(edge.to);
+        if (from === undefined)
+            return invalid(`${path}/edges/${index}/from`, 'references an unknown Sankey node');
+        if (to === undefined)
+            return invalid(`${path}/edges/${index}/to`, 'references an unknown Sankey node');
+        if (from === to)
+            return invalid(`${path}/edges/${index}/to`, 'Sankey flows cannot loop back to the same node');
+        outgoing[from].push({ to, value: edge.value });
+        inDegree[to] += 1;
+    }
+    const ready = inDegree.flatMap((degree, index) => degree === 0 ? [index] : []);
+    const ranks = vertices.value.map(() => 0);
+    for (const from of ready) {
+        for (const { to, value } of outgoing[from]) {
+            if (value > 0)
+                ranks[to] = Math.max(ranks[to], ranks[from] + 1);
+            inDegree[to] -= 1;
+            if (inDegree[to] === 0)
+                ready.push(to);
+        }
+    }
+    if (ready.length !== ids.size)
+        return invalid(`${path}/edges`, 'Sankey flows must not contain a directed cycle');
+    return { kind: 'ready', units, value: { nodes: vertices.value, edges: links.value, ranks } };
+}
+
+exports["sankeyNodeInput"] = sankeyNodeInput;
+exports["sankeyEdgeInput"] = sankeyEdgeInput;
+exports["resolveSankey"] = resolveSankey;
+};
 __registry["./shared/budget.js"] = function(module, exports, require) {
 /**
  * Render-budget estimation.
@@ -3096,6 +3805,7 @@ const { plotPointList } = require("./shared/plot-data.js");
 const { resolveErrorRanges, resolveHeatmapData, resolveParetoItems, resolveRadarData, resolveTimelineEvents } = require("./shared/display-data.js");
 const { automaticBinCount, resolveBoxSamples, resolveHistogramSamples } = require("./shared/distribution.js");
 const { resolveDiagram } = require("./shared/diagram.js");
+const { resolveSankey } = require("./shared/sankey.js");
 function contextFor(state, item) {
     return { dataModel: state.dataModel, item, locale: 'en', now: 0 };
 }
@@ -3118,8 +3828,9 @@ function dataUnitsOf(component, state, item, streaming) {
         const data = resolveRadarData(component, context, `/components/${component.id}`);
         return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue;
     }
-    if (name === 'Diagram') {
-        const data = resolveDiagram(component, context, `/components/${component.id}`);
+    if (name === 'Diagram' || name === 'SankeyChart') {
+        const path = `/components/${component.id}`;
+        const data = name === 'Diagram' ? resolveDiagram(component, context, path) : resolveSankey(component, context, path);
         return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue;
     }
     if (name === 'BoxPlot' || name === 'Histogram') {
@@ -3262,6 +3973,144 @@ function estimateExpansion(state, maxNodes = LIMITS.maxExpandedNodes, maxDataUni
 
 exports["estimateExpansion"] = estimateExpansion;
 };
+__registry["./shared/conditional.js"] = function(module, exports, require) {
+const { resolveValue } = require("./shared/binding.js");
+const { isPlainObject } = require("./shared/json.js");
+const { dynValue, fail, isDataBinding, isFunctionCall, bindingOrCall } = require("./shared/schema.js");
+const MAX_DEPTH = 8;
+const MAX_TERMS = 8;
+const MAX_NODES = 64;
+const MAX_VALUES = 200;
+const COMPARISONS = new Set(['eq', 'ne', 'lt', 'lte', 'gt', 'gte', 'includes']);
+function scalar(value) {
+    return value === null || typeof value === 'string' || typeof value === 'boolean'
+        || (typeof value === 'number' && Number.isFinite(value));
+}
+function fields(input, allowed, path, out) {
+    for (const key of Object.keys(input))
+        if (!allowed.includes(key))
+            fail(out, `${path}/${key}`, 'is not a condition property');
+}
+const checkCondition = (input, path, out, context) => {
+    const budget = { remaining: MAX_NODES };
+    checkTerm(input, path, out, context, 0, budget);
+};
+function checkTerm(input, path, out, context, depth, budget) {
+    if (budget.remaining-- <= 0 || depth > MAX_DEPTH) {
+        fail(out, path, 'condition exceeds its depth or term limit');
+        return;
+    }
+    if (typeof input === 'boolean')
+        return;
+    if (isDataBinding(input)) {
+        bindingOrCall(input, path, out, context);
+        return;
+    }
+    if (!isPlainObject(input)) {
+        fail(out, path, 'must be a boolean, binding, or condition');
+        return;
+    }
+    const { op } = input;
+    if (op === 'not') {
+        fields(input, ['op', 'value'], path, out);
+        checkTerm(input.value, `${path}/value`, out, context, depth + 1, budget);
+        return;
+    }
+    if (op === 'and' || op === 'or') {
+        fields(input, ['op', 'values'], path, out);
+        if (!Array.isArray(input.values) || input.values.length < 1 || input.values.length > MAX_TERMS) {
+            fail(out, `${path}/values`, `must contain 1 to ${MAX_TERMS} conditions`);
+        }
+        else
+            for (const [i, value] of input.values.entries()) {
+                if (budget.remaining < 0)
+                    break;
+                checkTerm(value, `${path}/values/${i}`, out, context, depth + 1, budget);
+            }
+        return;
+    }
+    if (typeof op !== 'string' || !COMPARISONS.has(op)) {
+        fail(out, `${path}/op`, 'unknown condition operator');
+        return;
+    }
+    fields(input, ['op', 'left', 'right'], path, out);
+    for (const key of ['left', 'right']) {
+        const value = input[key];
+        if (op === 'includes' && key === 'left' && Array.isArray(value)) {
+            if (value.length > MAX_VALUES || !value.every(scalar))
+                fail(out, `${path}/left`, 'must be a short array of scalar values');
+        }
+        else if (scalar(value) || isDataBinding(value) || isFunctionCall(value)) {
+            dynValue(value, `${path}/${key}`, out, context);
+        }
+        else {
+            fail(out, `${path}/${key}`, 'must be a scalar, binding, or function call');
+        }
+    }
+}
+/** Undefined is indeterminate. Negating it still leaves the condition unknown. */
+function evaluateCondition(input, context) {
+    const budget = { remaining: MAX_NODES };
+    const read = (term, depth) => {
+        if (budget.remaining-- <= 0 || depth > MAX_DEPTH)
+            return undefined;
+        if (typeof term === 'boolean')
+            return term;
+        if (isDataBinding(term)) {
+            const value = resolveValue(term, context);
+            return typeof value === 'boolean' ? value : undefined;
+        }
+        if (!isPlainObject(term))
+            return undefined;
+        const { op } = term;
+        if (op === 'not') {
+            const value = read(term.value, depth + 1);
+            return value === undefined ? undefined : !value;
+        }
+        if (op === 'and' || op === 'or') {
+            if (!Array.isArray(term.values) || term.values.length === 0 || term.values.length > MAX_TERMS)
+                return undefined;
+            const decisive = op === 'or';
+            let pending = false;
+            for (const item of term.values) {
+                const value = read(item, depth + 1);
+                if (value === decisive)
+                    return decisive;
+                pending ||= value === undefined;
+            }
+            return pending ? undefined : !decisive;
+        }
+        if (typeof op !== 'string' || !COMPARISONS.has(op))
+            return undefined;
+        const right = resolveValue(term.right, context);
+        const left = resolveValue(term.left, context);
+        if (op === 'includes') {
+            if (!Array.isArray(left) || left.length > MAX_VALUES || !left.every(scalar) || !scalar(right))
+                return undefined;
+            return left.includes(right);
+        }
+        if (!scalar(left) || !scalar(right))
+            return undefined;
+        if (op === 'eq')
+            return left === right;
+        if (op === 'ne')
+            return left !== right;
+        if (typeof left !== 'number' || typeof right !== 'number')
+            return undefined;
+        if (op === 'lt')
+            return left < right;
+        if (op === 'lte')
+            return left <= right;
+        if (op === 'gt')
+            return left > right;
+        return left >= right;
+    };
+    return read(input, 0);
+}
+
+exports["checkCondition"] = checkCondition;
+exports["evaluateCondition"] = evaluateCondition;
+};
 __registry["./shared/catalog.js"] = function(module, exports, require) {
 /**
  * The A2UI catalogs this plugin understands.
@@ -3277,13 +4126,16 @@ __registry["./shared/catalog.js"] = function(module, exports, require) {
  * `@a2ui/web_core@0.15.0` (`src/catalogs/basic/v1/components/basic_components.js`
  * and `src/v1_0/schema/common-types.js`), not from prose.
  */
-const { action, arr, bindingOrCall, bool, childList, childRef, dynBool, dynNum, dynNumList, dynStr, dynStrList, dynValue, fail, knownFunctions, num, obj, oneOf, str } = require("./shared/schema.js");
+const { action, arr, bindingOrCall, bool, childList, childRef, checkNestedCompute, isDataBinding, isFunctionCall, dynBool, dynNum, dynNumList, dynStr, dynStrList, dynValue, fail, knownFunctions, num, obj, oneOf, str } = require("./shared/schema.js");
 const { LIMITS } = require("./shared/limits.js");
 const { isPlainObject } = require("./shared/json.js");
 const { plotPoints } = require("./shared/plot-data.js");
 const { checkHeatmapScale, HEATMAP_SCALES, heatmapLabelInput, heatmapValueInput, timelineEventInput, errorRangeInput, paretoItemInput, checkRadarScale, radarAxisInput, radarScoreInput } = require("./shared/display-data.js");
 const { distributionSampleInput } = require("./shared/distribution.js");
 const { DIAGRAM_DIRECTIONS, DIAGRAM_MODES, diagramNodeInput, diagramEdgeInput } = require("./shared/diagram.js");
+const { sankeyNodeInput, sankeyEdgeInput } = require("./shared/sankey.js");
+const { COMPUTE_FUNCTION } = require("./shared/compute.js");
+const { checkCondition } = require("./shared/conditional.js");
 /** The official v1.0 basic catalog id. */
 const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json';
 /** This plugin's extension catalog id (basic components plus data display). */
@@ -3302,6 +4154,7 @@ const metadataValidator = obj({ extensions: obj({}, { strict: false }) });
 const checks = arr(obj({ condition: bindingOrCall, message: str() }, { required: ['condition'] }), { max: LIMITS.maxChecks });
 const justifyEnum = ['start', 'center', 'end', 'stretch', 'spaceAround', 'spaceBetween', 'spaceEvenly'];
 const alignEnum = ['start', 'center', 'end', 'stretch'];
+const layoutSpaces = ['none', 'sm', 'md', 'lg'];
 /* ------------------------------------------------------------------ */
 /* Official basic catalog                                              */
 /* ------------------------------------------------------------------ */
@@ -3588,6 +4441,40 @@ const EXTENSION_COMPONENTS = [
         childStyle: 'list',
     },
     {
+        name: 'Box',
+        origin: 'extension',
+        summary: 'A plain container with optional theme treatments and controlled spacing.',
+        properties: {
+            children: childList, direction: str({ enum: ['row', 'column'] }), align: str({ enum: alignEnum }),
+            justify: str({ enum: ['start', 'center', 'end', 'spaceBetween'] }),
+            padding: str({ enum: layoutSpaces }), gap: str({ enum: layoutSpaces }),
+            border: bool, radius: str({ enum: ['none', 'sm', 'md'] }),
+            background: str({ enum: ['transparent', 'subtle', 'accent', 'success', 'warning', 'danger'] }),
+            weight,
+        },
+        required: ['children'],
+        childStyle: 'list',
+    },
+    {
+        name: 'Grid',
+        origin: 'extension',
+        summary: 'A responsive 1–4 column layout that reduces columns in narrower containers.',
+        properties: {
+            children: childList, columns: num({ min: 1, max: 4, integer: true }),
+            gap: str({ enum: layoutSpaces }), align: str({ enum: alignEnum }), weight,
+        },
+        required: ['children'],
+        childStyle: 'list',
+    },
+    {
+        name: 'Conditional',
+        origin: 'extension',
+        summary: 'Shows children when a bound boolean or a strict condition is true.',
+        properties: { when: checkCondition, children: childList, weight },
+        required: ['when', 'children'],
+        childStyle: 'list',
+    },
+    {
         name: 'Table',
         origin: 'extension',
         summary: `A data table with rows keyed by column key. Up to the first ${LIMITS.maxTableRows} rows can be viewed.`,
@@ -3602,6 +4489,8 @@ const EXTENSION_COMPONENTS = [
                 currency: str(),
             }, { required: ['key', 'label'] }), { min: 1, max: 24 }),
             rows: dynValue,
+            search: bool,
+            filters: arr(obj({ column: str({ minLength: 1 }), kind: str({ enum: ['category', 'range'] }) }, { required: ['column', 'kind'] }), { max: 6 }),
             caption: dynStr,
             striped: bool,
             emptyText: dynStr,
@@ -3610,6 +4499,22 @@ const EXTENSION_COMPONENTS = [
         },
         required: ['columns', 'rows'],
         childStyle: 'none',
+        check: (component, path, out) => {
+            if (!Array.isArray(component.filters) || !Array.isArray(component.columns))
+                return;
+            const keys = new Set(component.columns.filter(isPlainObject).map(({ key }) => key));
+            const seen = new Set();
+            for (const [index, filter] of component.filters.entries()) {
+                if (!isPlainObject(filter) || typeof filter.column !== 'string')
+                    continue;
+                const at = `${path}/filters/${index}/column`;
+                if (!keys.has(filter.column))
+                    fail(out, at, 'must name a declared column key');
+                else if (seen.has(filter.column))
+                    fail(out, at, 'each column can have only one filter');
+                seen.add(filter.column);
+            }
+        },
     },
     {
         name: 'BarChart',
@@ -3675,6 +4580,14 @@ const EXTENSION_COMPONENTS = [
         childStyle: 'none',
     },
     {
+        name: 'SankeyChart',
+        origin: 'extension',
+        summary: 'A left-to-right weighted flow chart. Each edge uses from, to and a nonnegative value.',
+        properties: { nodes: sankeyNodeInput, edges: sankeyEdgeInput, unit: dynStr, caption: dynStr, weight },
+        required: ['nodes', 'edges'],
+        childStyle: 'none',
+    },
+    {
         name: 'BoxPlot',
         origin: 'extension',
         summary: 'Compare distributions from raw numeric samples. Each series has values and an optional label. Nulls mark missing observations.',
@@ -3735,11 +4648,12 @@ const EXTENSION_COMPONENTS = [
     {
         name: 'Stat',
         origin: 'extension',
-        summary: 'A KPI tile: label, value, optional unit, delta and trend.',
+        summary: 'A KPI with optional unit and trend; appearance:"plain" fits into an existing group.',
         properties: {
             label: dynStr,
             value: dynValue,
             unit: dynStr,
+            appearance: str({ enum: ['tile', 'plain'] }),
             delta: dynStr,
             trend: str({ enum: ['up', 'down', 'flat'] }),
             hint: dynStr,
@@ -3776,7 +4690,13 @@ const EXTENSION_COMPONENTS = [
                 regression: str({ enum: ['linear'] }),
                 color: colorString,
             }, {}), { min: 1, max: LIMITS.maxSeries }),
-            variables: dynValue,
+            variables: (value, path, out, context) => {
+                dynValue(value, path, out, context);
+                if (isPlainObject(value) && !isDataBinding(value) && !isFunctionCall(value)) {
+                    for (const [key, entry] of Object.entries(value))
+                        checkNestedCompute(entry, `${path}/${key}`, out, context);
+                }
+            },
             xMin: num(),
             xMax: num(),
             yMin: num(),
@@ -3881,7 +4801,7 @@ const BASIC_FUNCTION_NAMES = [
     'not',
     '@index',
 ];
-for (const name of BASIC_FUNCTION_NAMES)
+for (const name of [...BASIC_FUNCTION_NAMES, COMPUTE_FUNCTION])
     knownFunctions.add(name);
 /* ------------------------------------------------------------------ */
 /* Model-facing documentation                                          */
@@ -3915,18 +4835,21 @@ function describeCatalog(detail = 'full') {
     }
     if (detail === 'full') {
         lines.push('');
-        lines.push('Values: a property that takes DynamicString/DynamicNumber/DynamicBoolean may be a literal, a data binding {"@path":"/json/pointer"}, or a function call {"@call":"name","args":{...}}.');
-        lines.push(`Functions: ${BASIC_FUNCTION_NAMES.join(', ')}.`);
-        lines.push('Child references: Card/Button take "child"; Row/Column/List/Section take "children" (array of ids, or {"componentId","path"} for a data-model list); Tabs take "tabs":[{"title","child"}]; Modal takes "trigger" and "content".');
+        lines.push('Dynamic values can be literals, {"@path":"/json/pointer"}, or {"@call":"name","args":{...}}.');
+        lines.push(`Functions: ${BASIC_FUNCTION_NAMES.join(', ')}. Extension function: ${COMPUTE_FUNCTION}.`);
+        lines.push('compute: {"@call":"compute","args":{"expression":"n * price","variables":{"n":{"@path":"/quantity"},"price":0.03}}}. Use the scalar in Plot variables, numeric properties, formatNumber or formatCurrency.');
+        lines.push('Conditional uses children with when: boolean, @path, {op:"eq|ne|lt|lte|gt|gte|includes",left,right}, {op:"not",value}, or {op:"and|or",values:[...]}. Operands may use compute. Unknown stays hidden.');
+        lines.push('Child references: Card/Button take "child"; Row/Column/List/Section/Conditional/Box/Grid take "children" (array of ids, or {"componentId","path"} for a data-model list); Tabs take "tabs":[{"title","child"}]; Modal takes "trigger" and "content".');
         lines.push('Actions: {"event":{"name":"submit","userMessage":"...","context":{"field":{"@path":"/field"}}}} sends an action to you; {"functionCall":{...}} runs locally.');
-        lines.push('Layout: positive "weight" lets siblings share available space along their parent flex layout. Use it for widths in Row or horizontal List, and for heights in Column or vertical List.');
+        lines.push('Layout: positive "weight" lets siblings share available space in Row, Column or List. Grid columns:1–4 shrink with container width. Box defaults to transparent; padding and gap take none/sm/md/lg. Use Stat appearance:"plain" inside a group.');
         lines.push(`Row/Column "justify" values: ${justifyEnum.join(', ')}. The CSS spellings space-around, space-between and space-evenly are accepted as aliases.`);
-        lines.push(`Table rows are objects keyed by column key. The table makes only the first ${LIMITS.maxTableRows} rows available when there are more.`);
+        lines.push(`Table rows are objects keyed by column key. The first ${LIMITS.maxTableRows} rows can be searched, filtered and sorted. Opt in with search:true and filters:[{column:"key",kind:"category"|"range"}]. Use the built-in Search button to apply filters. Filtered export includes all matches; complete export keeps source order.`);
         lines.push('BarChart/LineChart: categories and series values may bind to data. Supply one value per category in the same order, use null for gaps, and keep real zeros.');
         lines.push('BarChart error bars: vertical ordinary and grouped series accept errorBars:[{lower,upper},null,...] or a bound array, one slot per category. Bounds are absolute and must contain the bar value. Set errorLabel to the known meaning, e.g. "95% CI".');
         lines.push('ParetoChart: items:[{label,value}] or a bound array, with nonnegative values and a common unit in valueSuffix. The chart sorts items and calculates cumulative share.');
         lines.push('RadarChart: axes:["Speed","Quality","Cost"] and series:[{label,values:[72,90,null]}]. Each axis uses one shared scale (min 0, max 100 by default). Score arrays and axes may bind with @path. Use null for missing scores; they leave a gap.');
         lines.push(`Diagram: use mode:"flow" for steps or "relationship" for connected entities. nodes:[{id:"start",label:"Start",kind:"start"},{id:"next",label:"Next"}], edges:[{from:"start",to:"next",label:"Continue"}]; define both endpoints in nodes. Node kinds: start, end, step, decision. Direction TB (default) or LR. Edges may set directed:true/false (default true in flow, false in relationship). Arrays may bind with @path. Limits: ${LIMITS.maxDiagramNodes} nodes, ${LIMITS.maxDiagramEdges} edges, ${LIMITS.maxDiagramParallelEdges} per pair.`);
+        lines.push(`SankeyChart: nodes:[{id,label,color?}] and edges:[{from,to,value}] accept @path. Use unique node IDs, existing endpoints, no cycles and nonnegative amounts. color is #RGB or #RRGGBB. Optional unit; share is relative to source outflow. Limits: ${LIMITS.maxSankeyNodes} nodes, ${LIMITS.maxSankeyEdges} edges.`);
         lines.push(`BoxPlot: series:[{label:"Group A",values:[3,4,4,5,20]}] or use {"@path":"/samples"} for each values array. Quartiles and 1.5×IQR whiskers are computed locally. Use null for missing samples; keep real zeros.`);
         lines.push(`Histogram: values:[0,1,1,2] or bind a raw sample array. An optional integer bins (1–${LIMITS.maxHistogramBins}) sets the requested number of equal-width intervals. Omit bins for an automatic count. Both distribution components accept at most ${LIMITS.maxDistributionSamples} samples per array and may set valueSuffix for units.`);
         lines.push('Plot: scatter points are exact numeric coordinates. Only scatter-only plots can omit both xMin and xMax. xLabel and yLabel can include units.');
@@ -4144,8 +5067,9 @@ function checkComponentProperties(component, catalogId, path, out, isExtensionCa
             fail(out, `${path}/${key}`, message);
         }
     }
+    const context = { extensions: isExtensionCatalog };
     if (component.accessibility !== undefined)
-        accessibilityValidator(component.accessibility, `${path}/accessibility`, out);
+        accessibilityValidator(component.accessibility, `${path}/accessibility`, out, context);
     if (component.metadata !== undefined)
         metadataValidator(component.metadata, `${path}/metadata`, out);
     for (const key of spec.required) {
@@ -4161,11 +5085,9 @@ function checkComponentProperties(component, catalogId, path, out, isExtensionCa
         const value = component[key];
         if (value === undefined)
             continue;
-        validator(value, `${path}/${key}`, out);
+        validator(value, `${path}/${key}`, out, context);
     }
     spec.check?.(component, path, out);
-    if (isExtensionCatalog && spec.origin === 'basic')
-        return;
 }
 /**
  * Child references are collected by `graph.ts`, which the render budget also
@@ -4671,6 +5593,7 @@ __registry["./client/model-store.js"] = function(module, exports, require) {
 const { pointerWrite } = require("./shared/json.js");
 /** Entries kept before the oldest is dropped. */
 const MAX_ENTRIES = 200;
+const MAX_TABLES_PER_SURFACE = 32;
 const entries = new Map();
 let version = 0;
 const listeners = new Set();
@@ -4719,6 +5642,23 @@ function modelFor(key, seed) {
     entries.set(key, { model: seed, interaction: { state: 'idle' } });
     evict();
     return seed;
+}
+/** Table controls are transient view state shared across the two copies of a surface. */
+function readTableState(key, instance) {
+    return entries.get(key)?.tables?.get(instance);
+}
+function writeTableState(key, instance, value) {
+    const entry = entries.get(key);
+    if (entry === undefined)
+        return;
+    const tables = entry.tables ??= new Map();
+    tables.delete(instance);
+    tables.set(instance, value);
+    if (tables.size > MAX_TABLES_PER_SURFACE) {
+        const oldest = tables.keys().next();
+        if (!oldest.done)
+            tables.delete(oldest.value);
+    }
 }
 /** The current action state for a card. */
 function interactionFor(key) {
@@ -4778,6 +5718,8 @@ exports["stateKey"] = stateKey;
 exports["subscribeStore"] = subscribeStore;
 exports["storeVersion"] = storeVersion;
 exports["modelFor"] = modelFor;
+exports["readTableState"] = readTableState;
+exports["writeTableState"] = writeTableState;
 exports["interactionFor"] = interactionFor;
 exports["writeModel"] = writeModel;
 exports["setInteractionState"] = setInteractionState;
@@ -6109,384 +7051,11 @@ exports["ChoicePickerView"] = ChoicePickerView;
 exports["SliderView"] = SliderView;
 exports["DateTimeInputView"] = DateTimeInputView;
 };
-__registry["./shared/expression.js"] = function(module, exports, require) {
-/**
- * A deliberately small arithmetic expression language for the `Plot`
- * extension component.
- *
- * Why not use `eval`/`new Function`: a model-authored string must never become
- * executable code. This parser accepts only numbers, a fixed identifier set
- * (the plot's `x` plus caller-supplied variables and named constants), the
- * operators `+ - * / ^ %`, parentheses, and calls to a closed list of math
- * functions. Everything else is a compile error, so a payload can never reach
- * `window`, `fetch`, constructors, or property access.
- */
-const CONSTANTS = {
-    pi: Math.PI,
-    PI: Math.PI,
-    e: Math.E,
-    E: Math.E,
-    tau: Math.PI * 2,
-    phi: (1 + Math.sqrt(5)) / 2,
-};
-const UNARY_FUNCTIONS = {
-    sin: Math.sin,
-    cos: Math.cos,
-    tan: Math.tan,
-    asin: Math.asin,
-    acos: Math.acos,
-    atan: Math.atan,
-    sinh: Math.sinh,
-    cosh: Math.cosh,
-    tanh: Math.tanh,
-    sqrt: Math.sqrt,
-    cbrt: Math.cbrt,
-    abs: Math.abs,
-    exp: Math.exp,
-    ln: Math.log,
-    log: Math.log,
-    log10: Math.log10,
-    log2: Math.log2,
-    floor: Math.floor,
-    ceil: Math.ceil,
-    round: Math.round,
-    trunc: Math.trunc,
-    sign: Math.sign,
-    radians: (value) => (value * Math.PI) / 180,
-    degrees: (value) => (value * 180) / Math.PI,
-};
-const BINARY_FUNCTIONS = {
-    pow: (left, right) => left ** right,
-    min: Math.min,
-    max: Math.max,
-    atan2: Math.atan2,
-    mod: (left, right) => left % right,
-};
-/** Names that must never be read as plot variables (they exist in the browser). */
-const RESERVED_NAMES = new Set([
-    'this',
-    'window',
-    'globalThis',
-    'self',
-    'document',
-    'process',
-    'global',
-    'constructor',
-    'prototype',
-    '__proto__',
-    'eval',
-    'Function',
-    'require',
-    'import',
-    'await',
-    'new',
-    'typeof',
-    'void',
-]);
-const MAX_SOURCE = 240;
-const MAX_TOKENS = 512;
-const MAX_DEPTH = 32;
-const MAX_ARGUMENTS = 4;
-class ExpressionError extends Error {
-    constructor(message) {
-        super(message);
-        this.name = 'ExpressionError';
-    }
-}
-function tokenize(source) {
-    if (source.length > MAX_SOURCE)
-        throw new ExpressionError(`expression is longer than ${MAX_SOURCE} characters`);
-    const tokens = [];
-    let index = 0;
-    while (index < source.length) {
-        const character = source[index];
-        if (/\s/u.test(character)) {
-            index += 1;
-            continue;
-        }
-        if (tokens.length >= MAX_TOKENS)
-            throw new ExpressionError('expression has too many tokens');
-        if (/[0-9.]/u.test(character)) {
-            const start = index;
-            index += 1;
-            while (index < source.length && /[0-9.eE]/u.test(source[index])) {
-                // Support `1e-3`.
-                if (/[eE]/u.test(source[index]) && /[+-]/u.test(source[index + 1] ?? ''))
-                    index += 1;
-                index += 1;
-            }
-            const text = source.slice(start, index);
-            if (!Number.isFinite(Number(text)))
-                throw new ExpressionError(`"${text}" is not a number`);
-            tokens.push({ kind: 'number', text, position: start });
-            continue;
-        }
-        if (/[A-Za-z_]/u.test(character)) {
-            const start = index;
-            index += 1;
-            while (index < source.length && /[A-Za-z0-9_]/u.test(source[index]))
-                index += 1;
-            tokens.push({ kind: 'name', text: source.slice(start, index), position: start });
-            continue;
-        }
-        if ('+-*/^%'.includes(character)) {
-            tokens.push({ kind: 'operator', text: character, position: index });
-            index += 1;
-            continue;
-        }
-        if (character === '(') {
-            tokens.push({ kind: 'lparen', text: character, position: index });
-            index += 1;
-            continue;
-        }
-        if (character === ')') {
-            tokens.push({ kind: 'rparen', text: character, position: index });
-            index += 1;
-            continue;
-        }
-        if (character === ',') {
-            tokens.push({ kind: 'comma', text: character, position: index });
-            index += 1;
-            continue;
-        }
-        throw new ExpressionError(`unexpected character "${character}" at position ${index}`);
-    }
-    if (tokens.length === 0)
-        throw new ExpressionError('expression is empty');
-    return tokens;
-}
-class Parser {
-    tokens;
-    position = 0;
-    depth = 0;
-    variables = new Set();
-    constructor(tokens) {
-        this.tokens = tokens;
-    }
-    parse() {
-        const node = this.parseExpression();
-        if (this.position !== this.tokens.length) {
-            const token = this.tokens[this.position];
-            throw new ExpressionError(`unexpected "${token.text}" at position ${token.position}`);
-        }
-        return node;
-    }
-    peek() {
-        return this.tokens[this.position];
-    }
-    next() {
-        const token = this.tokens[this.position];
-        this.position += 1;
-        return token;
-    }
-    enter() {
-        this.depth += 1;
-        if (this.depth > MAX_DEPTH)
-            throw new ExpressionError('expression nests too deeply');
-    }
-    leave() {
-        this.depth -= 1;
-    }
-    parseExpression() {
-        this.enter();
-        try {
-            let left = this.parseTerm();
-            for (;;) {
-                const token = this.peek();
-                if (token?.kind !== 'operator' || (token.text !== '+' && token.text !== '-'))
-                    break;
-                this.next();
-                left = { kind: 'binary', operator: token.text, left, right: this.parseTerm() };
-            }
-            return left;
-        }
-        finally {
-            this.leave();
-        }
-    }
-    parseTerm() {
-        let left = this.parseUnary();
-        for (;;) {
-            const token = this.peek();
-            if (token?.kind !== 'operator' || !'*/%'.includes(token.text))
-                break;
-            this.next();
-            left = { kind: 'binary', operator: token.text, left, right: this.parseUnary() };
-        }
-        return left;
-    }
-    parseUnary() {
-        const token = this.peek();
-        if (token?.kind === 'operator' && (token.text === '-' || token.text === '+')) {
-            this.next();
-            this.enter();
-            try {
-                return { kind: 'unary', operator: token.text, operand: this.parseUnary() };
-            }
-            finally {
-                this.leave();
-            }
-        }
-        return this.parsePower();
-    }
-    parsePower() {
-        const base = this.parsePrimary();
-        const token = this.peek();
-        if (token?.kind === 'operator' && token.text === '^') {
-            this.next();
-            this.enter();
-            try {
-                // Right-associative: 2^3^2 is 2^(3^2).
-                return { kind: 'binary', operator: '^', left: base, right: this.parseUnary() };
-            }
-            finally {
-                this.leave();
-            }
-        }
-        return base;
-    }
-    parsePrimary() {
-        const token = this.next();
-        if (token === undefined)
-            throw new ExpressionError('expression ends unexpectedly');
-        if (token.kind === 'number')
-            return { kind: 'number', value: Number(token.text) };
-        if (token.kind === 'lparen') {
-            const inner = this.parseExpression();
-            const close = this.next();
-            if (close?.kind !== 'rparen')
-                throw new ExpressionError(`expected ")" at position ${token.position}`);
-            return inner;
-        }
-        if (token.kind === 'name') {
-            if (RESERVED_NAMES.has(token.text))
-                throw new ExpressionError(`"${token.text}" is not allowed in a plot expression`);
-            const following = this.peek();
-            if (following?.kind === 'lparen') {
-                this.next();
-                const args = [];
-                if (this.peek()?.kind !== 'rparen') {
-                    for (;;) {
-                        if (args.length >= MAX_ARGUMENTS)
-                            throw new ExpressionError(`"${token.text}" takes at most ${MAX_ARGUMENTS} arguments`);
-                        args.push(this.parseExpression());
-                        const separator = this.next();
-                        if (separator?.kind === 'rparen')
-                            break;
-                        if (separator?.kind !== 'comma')
-                            throw new ExpressionError(`expected "," or ")" in call to "${token.text}"`);
-                    }
-                }
-                else {
-                    this.next();
-                }
-                return this.makeCall(token.text, args);
-            }
-            if (Object.prototype.hasOwnProperty.call(CONSTANTS, token.text)) {
-                return { kind: 'number', value: CONSTANTS[token.text] };
-            }
-            this.variables.add(token.text);
-            return { kind: 'variable', name: token.text };
-        }
-        throw new ExpressionError(`unexpected "${token.text}" at position ${token.position}`);
-    }
-    makeCall(name, args) {
-        if (Object.prototype.hasOwnProperty.call(UNARY_FUNCTIONS, name)) {
-            if (args.length !== 1)
-                throw new ExpressionError(`"${name}" takes exactly 1 argument`);
-            return { kind: 'call', name, args };
-        }
-        if (Object.prototype.hasOwnProperty.call(BINARY_FUNCTIONS, name)) {
-            if (args.length !== 2)
-                throw new ExpressionError(`"${name}" takes exactly 2 arguments`);
-            return { kind: 'call', name, args };
-        }
-        throw new ExpressionError(`unknown function "${name}"`);
-    }
-}
-function evaluateNode(node, scope) {
-    switch (node.kind) {
-        case 'number':
-            return node.value;
-        case 'variable': {
-            const value = node.name === 'x' ? scope.x : scope[node.name];
-            return typeof value === 'number' ? value : Number.NaN;
-        }
-        case 'unary': {
-            const operand = evaluateNode(node.operand, scope);
-            return node.operator === '-' ? -operand : operand;
-        }
-        case 'binary': {
-            const left = evaluateNode(node.left, scope);
-            const right = evaluateNode(node.right, scope);
-            switch (node.operator) {
-                case '+':
-                    return left + right;
-                case '-':
-                    return left - right;
-                case '*':
-                    return left * right;
-                case '/':
-                    return right === 0 ? Number.NaN : left / right;
-                case '%':
-                    return right === 0 ? Number.NaN : left % right;
-                case '^':
-                    return left ** right;
-                default:
-                    return Number.NaN;
-            }
-        }
-        case 'call': {
-            const values = node.args.map((argument) => evaluateNode(argument, scope));
-            const unary = UNARY_FUNCTIONS[node.name];
-            if (unary !== undefined)
-                return unary(values[0]);
-            const binary = BINARY_FUNCTIONS[node.name];
-            if (binary !== undefined)
-                return binary(values[0], values[1]);
-            return Number.NaN;
-        }
-        default:
-            return Number.NaN;
-    }
-}
-/**
- * Compile an expression.
- * @throws {ExpressionError} when the source uses anything outside the grammar.
- */
-function compileExpression(source) {
-    const parser = new Parser(tokenize(source));
-    const ast = parser.parse();
-    const variables = [...parser.variables].filter((name) => name !== 'x');
-    return {
-        evaluate: (scope) => evaluateNode(ast, scope),
-        variables,
-    };
-}
-/** Non-throwing compile used by the renderer. */
-function tryCompileExpression(source) {
-    try {
-        return compileExpression(source);
-    }
-    catch {
-        return undefined;
-    }
-}
-/** Names a plot may bind besides `x`. */
-const EXPRESSION_FUNCTIONS = [...Object.keys(UNARY_FUNCTIONS), ...Object.keys(BINARY_FUNCTIONS)];
-const EXPRESSION_CONSTANTS = Object.keys(CONSTANTS);
-
-exports["ExpressionError"] = ExpressionError;
-exports["compileExpression"] = compileExpression;
-exports["tryCompileExpression"] = tryCompileExpression;
-exports["EXPRESSION_FUNCTIONS"] = EXPRESSION_FUNCTIONS;
-exports["EXPRESSION_CONSTANTS"] = EXPRESSION_CONSTANTS;
-};
 __registry["./client/chart-tooltip.js"] = function(module, exports, require) {
 const React = require("react");
 const { h } = require("./client/h.js");
 /** Measure the data mark and tooltip in CSS pixels, including SVG scaling. */
-function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }) {
+function ChartTooltip({ anchor, lines, viewport, viewportStartCorner, placement }) {
     const ref = React.useRef(null);
     React.useLayoutEffect(() => {
         const tip = ref.current;
@@ -6497,6 +7066,7 @@ function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }) {
         const update = () => {
             const frame = layer.getBoundingClientRect();
             const mark = element.getBoundingClientRect();
+            const label = placement?.avoid.getBoundingClientRect();
             if (viewport !== undefined) {
                 const clip = viewport.getBoundingClientRect();
                 const x = (mark.left + mark.right) / 2;
@@ -6506,27 +7076,46 @@ function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }) {
                 const start = boundary !== undefined && !rtl ? Math.max(clip.left, boundary.right) : clip.left;
                 const end = boundary !== undefined && rtl ? Math.min(clip.right, boundary.left) : clip.right;
                 const top = Math.max(clip.top, boundary?.bottom ?? clip.top);
-                if (x < start || x > end || y < top || y > clip.bottom) {
+                const outside = (box) => box.right < start || box.left > end || box.bottom < top || box.top > clip.bottom;
+                if (label ? outside(mark) && outside(label) : x < start || x > end || y < top || y > clip.bottom) {
                     tip.style.visibility = 'hidden';
                     return;
                 }
             }
             const scaleX = frame.width > 0 && layer.clientWidth > 0 ? frame.width / layer.clientWidth : 1;
             const scaleY = frame.height > 0 && layer.clientHeight > 0 ? frame.height / layer.clientHeight : 1;
-            const box = tip.getBoundingClientRect();
-            const width = box.width / scaleX;
-            const height = box.height / scaleY;
             const left = (mark.left - frame.left) / scaleX;
             const right = (mark.right - frame.left) / scaleX;
             const top = (mark.top - frame.top) / scaleY;
             const bottom = (mark.bottom - frame.top) / scaleY;
             const gap = 8;
             const inset = 4;
+            const room = placement?.side === 'left' ? left - gap - inset : layer.clientWidth - right - gap - inset;
+            const placeOnSide = placement !== undefined && room >= 96;
+            const labelTop = label ? (label.top - frame.top) / scaleY : top;
+            const labelBottom = label ? (label.bottom - frame.top) / scaleY : bottom;
+            const above = Math.max(0, labelTop - gap - inset);
+            const below = Math.max(0, layer.clientHeight - labelBottom - gap - inset);
+            tip.style.maxWidth = placeOnSide ? `${Math.min(280, room)}px` : '';
+            // When horizontal scrolling hides the preferred side, leave the label
+            // unobstructed by using the space vertically beside the label.
+            tip.style.maxHeight = label && !placeOnSide
+                ? `${Math.min(layer.clientHeight - 2 * inset, Math.max(above, below))}px` : '';
+            const box = tip.getBoundingClientRect();
+            const width = box.width / scaleX;
+            const height = box.height / scaleY;
             const maxX = Math.max(inset, layer.clientWidth - width - inset);
             const maxY = Math.max(inset, layer.clientHeight - height - inset);
             let x;
             let y = (top + bottom - height) / 2;
-            if (right + gap <= maxX)
+            if (placeOnSide) {
+                x = placement.side === 'left' ? left - gap - width : right + gap;
+            }
+            else if (label) {
+                x = (left + right - width) / 2;
+                y = above >= height || above >= below ? labelTop - gap - height : labelBottom + gap;
+            }
+            else if (right + gap <= maxX)
                 x = right + gap;
             else if (left - gap - width >= inset)
                 x = left - gap - width;
@@ -6551,7 +7140,7 @@ function ChartTooltip({ anchor, lines, viewport, viewportStartCorner }) {
             observer?.disconnect();
             viewport?.removeEventListener('scroll', update);
         };
-    }, [anchor, lines, viewport, viewportStartCorner]);
+    }, [anchor, lines, viewport, viewportStartCorner, placement]);
     return h('div', { ref, className: 'a2ui-bar-tip', role: 'tooltip' }, ...lines.map((line, index) => h('div', { key: index }, line)));
 }
 
@@ -6592,7 +7181,7 @@ function csvCell(value) {
     return '"' + (spreadsheetPrefix.test(cell) ? '\t' : '') + escaped + '"';
 }
 function serialize(props, format, caption) {
-    if ('document' in props) {
+    if (format === 'json' && props.document !== undefined) {
         const contents = JSON.stringify({
             component: props.component.component, caption: caption || undefined, ...props.document(),
         }, null, 2);
@@ -6600,6 +7189,8 @@ function serialize(props, format, caption) {
             throw new RangeError('exportTooLarge');
         return contents + '\n';
     }
+    if (!('columns' in props))
+        throw new Error('Missing tabular export');
     const { component, columns, rows, metadata } = props;
     const header = { component: component.component, caption: caption || undefined, dataset: props.dataset, columns, ...metadata };
     const start = format === 'csv'
@@ -6647,10 +7238,11 @@ function download(document, contents, filename, format) {
 }
 function DataExport(props) {
     const { scope, component } = props;
-    const formats = 'document' in props ? ['json'] : ['csv', 'json'];
-    const dataset = 'document' in props ? undefined : props.dataset;
+    const formats = 'columns' in props ? ['csv', 'json'] : ['json'];
+    const dataset = 'columns' in props ? props.dataset : undefined;
     const { t, surfaceId } = scope.view;
-    const label = t(dataset === 'samples' ? 'exportSamples' : dataset === 'summary' ? 'exportSummary' : 'exportData');
+    const label = props.label ?? t(dataset === 'samples' ? 'exportSamples' : dataset === 'summary' ? 'exportSummary'
+        : dataset === 'filtered' ? 'exportTableFiltered' : 'exportData');
     const [error, setError] = React.useState();
     const caption = component.caption === undefined ? '' : text(scope, component.caption);
     const start = (event, format) => {
@@ -6668,15 +7260,19 @@ function DataExport(props) {
     };
     return h('div', { className: 'a2ui-export', role: 'group', 'aria-label': label, 'data-dataset': dataset }, h('span', { className: 'a2ui-caption' }, label), ...formats.map((format) => h('button', {
         key: format, type: 'button', className: 'a2ui-export-button',
-        'aria-label': dataset === undefined
+        'aria-label': dataset === undefined && props.label === undefined
             ? t('exportFormat').replace('{format}', format.toUpperCase())
             : `${label} (${format.toUpperCase()})`,
         'data-format': format,
         onClick: (event) => start(event, format),
     }, format.toUpperCase())), error === undefined ? null : h('span', { className: 'a2ui-caption a2ui-export-error', role: 'status' }, t(error)));
 }
-function dataExport(scope, component, columns, rows, metadata, dataset) {
-    return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset });
+function dataExport(scope, component, columns, rows, metadata, dataset, label) {
+    return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset, label });
+}
+/** Export a graph as structural JSON or tabular edge rows through the same control. */
+function graphExport(scope, component, columns, rows, document) {
+    return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, document });
 }
 function jsonExport(scope, component, document) {
     return scope.view.streaming ? null : h(DataExport, { scope, component, document });
@@ -6684,6 +7280,7 @@ function jsonExport(scope, component, document) {
 
 exports["categoricalExport"] = categoricalExport;
 exports["dataExport"] = dataExport;
+exports["graphExport"] = graphExport;
 exports["jsonExport"] = jsonExport;
 };
 __registry["./client/charts.js"] = function(module, exports, require) {
@@ -9391,6 +9988,1033 @@ function DiagramView({ component, scope }) {
 
 exports["DiagramView"] = DiagramView;
 };
+__registry["./client/sankey-layout.js"] = function(module, exports, require) {
+const NODE_WIDTH = 14;
+const LABEL_GUTTER = 124;
+const LABEL_WIDTH = LABEL_GUTTER - 14;
+const SANKEY_LABEL_FONT = '600 12px sans-serif';
+const SANKEY_LABEL_LINE_HEIGHT = 16;
+const COLUMN_GAP = 156;
+const PADDING = 18;
+const SANKEY_LABEL_GAP = 7;
+function nodeCorner(height) {
+    return Math.min(5, NODE_WIDTH / 2, height / 2);
+}
+function slot(column, weight = 0) {
+    return { column, weight, minHeight: 0, order: 0, x: 0, y: 0, before: [], after: [] };
+}
+const words = new Intl.Segmenter(undefined, { granularity: 'word' });
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+function estimateTextWidth(text) {
+    return [...graphemes.segment(text)].reduce((width, { segment }) => width
+        + (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Extended_Pictographic}MWmw@%]/u.test(segment) ? 12 : 8), 0);
+}
+function wrapLabel(label, measure) {
+    const lines = [];
+    for (const paragraph of label.trim().split(/\r\n?|\n/u)) {
+        let line = '';
+        let separator = '';
+        for (const { segment } of words.segment(paragraph)) {
+            if (/^\s+$/u.test(segment)) {
+                separator = line ? ' ' : '';
+                continue;
+            }
+            const candidate = line + separator + segment;
+            if (measure(candidate) <= LABEL_WIDTH) {
+                line = candidate;
+            }
+            else {
+                if (line)
+                    lines.push(line);
+                line = '';
+                // Fall back to grapheme boundaries for a word wider than the whole gutter.
+                if (measure(segment) <= LABEL_WIDTH)
+                    line = segment;
+                else
+                    for (const { segment: grapheme } of graphemes.segment(segment)) {
+                        if (line && measure(line + grapheme) > LABEL_WIDTH) {
+                            lines.push(line);
+                            line = '';
+                        }
+                        line += grapheme;
+                    }
+            }
+            separator = '';
+        }
+        lines.push(line);
+    }
+    return lines;
+}
+function amount(value, scaled, largest) {
+    if (Number.isFinite(value))
+        return String(Number(value.toPrecision(15)));
+    const [mantissa, exponent] = largest.toExponential().split('e');
+    const [digits, shift] = (Number(mantissa) * scaled).toExponential(4).split('e');
+    return `${digits}e+${Number(exponent) + Number(shift)}`;
+}
+/** Reorder each layer from its neighbours, preserving source order on ties. */
+function orderColumns(columns) {
+    const setOrder = (column) => {
+        for (const [index, entry] of column.entries())
+            entry.order = (index + 0.5) / column.length;
+    };
+    columns.forEach(setOrder);
+    for (const side of ['before', 'after', 'before', 'after']) {
+        const sweep = side === 'before' ? columns.slice(1) : columns.slice(0, -1).reverse();
+        for (const column of sweep) {
+            const scores = new Map(column.map((entry) => {
+                const neighbours = entry[side];
+                const center = neighbours.length === 0 ? entry.order
+                    : neighbours.reduce((sum, other) => sum + other.order, 0) / neighbours.length;
+                return [entry, center];
+            }));
+            column.sort((a, b) => scores.get(a) - scores.get(b) || a.order - b.order);
+            setOrder(column);
+        }
+    }
+}
+function curve(points, offset, reverse = false) {
+    const steps = reverse ? [...points].reverse() : points;
+    return steps.slice(1).map((point, index) => {
+        const start = steps[index];
+        if (start.y === point.y)
+            return `L${point.x},${point.y + offset}`;
+        const x = (start.x + point.x) / 2;
+        return `C${x},${start.y + offset} ${x},${point.y + offset} ${point.x},${point.y + offset}`;
+    }).join('');
+}
+/** Find the same centerline used to paint the SVG band, at a horizontal coordinate. */
+function bandCenterAt(points, x) {
+    const endIndex = points.findIndex((point, i) => i > 0 && point.x >= x);
+    if (endIndex < 0)
+        return points[points.length - 1].y;
+    const start = points[endIndex - 1], end = points[endIndex];
+    if (start.y === end.y)
+        return start.y;
+    const target = (x - start.x) / (end.x - start.x);
+    let low = 0, high = 1;
+    // Both cubic controls are at the midpoint X, so horizontal progress is monotonic.
+    for (let i = 0; i < 16; i += 1) {
+        const t = (low + high) / 2;
+        if (1.5 * t * (1 - t) + t ** 3 < target)
+            low = t;
+        else
+            high = t;
+    }
+    const t = (low + high) / 2;
+    return Math.min(start.y, end.y) === Math.max(start.y, end.y)
+        ? start.y : start.y + (end.y - start.y) * t * t * (3 - 2 * t);
+}
+function bandRange(points, left, right) {
+    const start = Math.max(left, points[0].x);
+    const end = Math.min(right, points[points.length - 1].x);
+    if (start >= end)
+        return undefined;
+    const values = [bandCenterAt(points, start), bandCenterAt(points, end)];
+    for (const point of points)
+        if (point.x > start && point.x < end)
+            values.push(point.y);
+    return [Math.min(...values), Math.max(...values)];
+}
+function placeBandLabels(layout, measure) {
+    const obstacles = layout.nodes.map(({ labelLines, x, y, width, height, column }) => {
+        const textWidth = Math.max(...labelLines.map(measure));
+        const left = column === 0 ? x - SANKEY_LABEL_GAP - textWidth : x + width + SANKEY_LABEL_GAP;
+        const center = y + height / 2;
+        const halfHeight = labelLines.length * SANKEY_LABEL_LINE_HEIGHT / 2;
+        return { left: left - 2, right: left + textWidth + 2, top: center - halfHeight, bottom: center + halfHeight };
+    });
+    for (const band of [...layout.flows].sort((a, b) => b.width - a.width || a.index - b.index)) {
+        if (band.width < 24)
+            continue;
+        const [start, end] = band.points;
+        const halfWidth = measure(band.percentage) / 2 + 5;
+        for (const fraction of [0.5, 0.7, 0.3]) {
+            const x = start.x + (end.x - start.x) * fraction;
+            const y = bandCenterAt(band.points, x);
+            const box = { left: x - halfWidth, right: x + halfWidth, top: y - 8, bottom: y + 8 };
+            if (box.left <= start.x + 5 || box.right >= end.x - 5)
+                continue;
+            const [low, high] = bandRange(band.points, box.left, box.right);
+            if (box.top <= high - band.width / 2 || box.bottom >= low + band.width / 2)
+                continue;
+            if (obstacles.some((other) => other.left < box.right && box.left < other.right
+                && other.top < box.bottom && box.top < other.bottom))
+                continue;
+            if (layout.flows.some((other) => {
+                if (other === band || other.width === 0)
+                    return false;
+                const limit = bandRange(other.points, box.left, box.right);
+                return limit !== undefined && limit[0] - other.width / 2 < box.bottom && limit[1] + other.width / 2 > box.top;
+            }))
+                continue;
+            band.label = { x, y };
+            obstacles.push(box);
+            break;
+        }
+    }
+}
+function layoutSankey(data, available, measure = estimateTextWidth) {
+    const byId = new Map(data.nodes.map((node, index) => [node.id, {
+            node, index, incoming: 0, outgoing: 0, carriedIn: 0, carriedOut: 0, labelLines: [], slot: slot(data.ranks[index]),
+        }]));
+    const largest = Math.max(0, ...data.edges.map((edge) => edge.value));
+    const positive = data.edges.flatMap((edge, index) => edge.value > 0 ? [{ edge, index }] : []);
+    if (positive.length === 0)
+        return { width: available, height: 0, nodes: [], flows: [] };
+    for (const { edge } of positive) {
+        const from = byId.get(edge.from);
+        const to = byId.get(edge.to);
+        const weight = edge.value / largest;
+        from.outgoing += edge.value;
+        to.incoming += edge.value;
+        from.carriedOut += weight;
+        to.carriedIn += weight;
+    }
+    const nodes = [...byId.values()].filter(({ incoming, outgoing }) => incoming > 0 || outgoing > 0);
+    const last = Math.max(...nodes.map((entry) => entry.slot.column));
+    const columns = Array.from({ length: last + 1 }, () => []);
+    for (const entry of nodes) {
+        if (entry.outgoing === 0)
+            entry.slot.column = last;
+        entry.slot.weight = Math.max(entry.carriedIn, entry.carriedOut);
+        entry.labelLines = wrapLabel(entry.node.label, measure);
+        entry.slot.minHeight = entry.labelLines.length * SANKEY_LABEL_LINE_HEIGHT;
+        columns[entry.slot.column].push(entry.slot);
+    }
+    const routes = positive.map(({ edge, index }) => {
+        const from = byId.get(edge.from).slot;
+        const to = byId.get(edge.to).slot;
+        const weight = edge.value / largest;
+        const slots = [from];
+        // Reserve a passage in every skipped column so a direct flow cannot run through another node.
+        for (let layer = from.column + 1; layer < to.column; layer += 1) {
+            const relay = slot(layer, weight);
+            columns[layer].push(relay);
+            slots.push(relay);
+        }
+        slots.push(to);
+        for (let i = 1; i < slots.length; i += 1) {
+            slots[i - 1].after.push(slots[i]);
+            slots[i].before.push(slots[i - 1]);
+        }
+        return { edge, index, weight, slots };
+    });
+    orderColumns(columns);
+    const width = Math.max(available, 2 * LABEL_GUTTER + NODE_WIDTH + last * COLUMN_GAP);
+    const mostSlots = Math.max(...columns.map((column) => column.length));
+    const gap = mostSlots > 16 ? 4 : 12;
+    const spans = columns.map((column) => column.reduce((sum, entry) => sum + entry.weight, 0));
+    const gapSpace = columns.map((column) => Math.max(0, column.length - 1) * gap);
+    const slotHeight = (entry, scale) => Math.max(entry.minHeight, entry.weight * scale);
+    const columnHeight = (index, scale) => columns[index].reduce((sum, entry) => sum + slotHeight(entry, scale), gapSpace[index]);
+    const height = 2 * PADDING + Math.max(272, mostSlots * (gap + 6), ...columns.map((_, index) => columnHeight(index, 0) + 80));
+    const fits = (scale) => columns.every((_, index) => columnHeight(index, scale) <= height - 2 * PADDING + 1e-9);
+    let scale = Math.min(...spans.flatMap((sum, index) => sum > 0 ? [(height - 2 * PADDING - gapSpace[index]) / sum] : []));
+    if (!fits(scale)) {
+        // Reserve label space around small nodes, then fit all bands using one common scale.
+        let low = 0;
+        let high = scale;
+        for (let i = 0; i < 24; i += 1) {
+            const trial = (low + high) / 2;
+            if (fits(trial))
+                low = trial;
+            else
+                high = trial;
+        }
+        scale = low;
+    }
+    for (const [index, column] of columns.entries()) {
+        const x = LABEL_GUTTER + index * (width - 2 * LABEL_GUTTER - NODE_WIDTH) / last;
+        let y = (height - columnHeight(index, scale)) / 2;
+        for (const entry of column) {
+            const reserved = slotHeight(entry, scale);
+            entry.x = x;
+            entry.y = y + (reserved - entry.weight * scale) / 2;
+            y += reserved + gap;
+        }
+    }
+    const sourceOffsets = new Map();
+    const targetOffsets = new Map();
+    for (const entry of nodes) {
+        // Keep the incoming and outgoing ends independently stacked. An unbalanced
+        // node can have unused space, while every band retains its true thickness.
+        const placeEnds = (side, offsets, total) => {
+            const neighbour = (route) => side === 'from' ? route.slots[1] : route.slots[route.slots.length - 2];
+            const ordered = routes.filter(({ edge }) => edge[side] === entry.node.id)
+                .sort((a, b) => neighbour(a).order - neighbour(b).order || a.index - b.index);
+            let top = entry.slot.y + (entry.slot.weight - total) * scale / 2;
+            for (const route of ordered) {
+                const thickness = route.weight * scale;
+                offsets.set(route, top + thickness / 2);
+                top += thickness;
+            }
+        };
+        placeEnds('from', sourceOffsets, entry.carriedOut);
+        placeEnds('to', targetOffsets, entry.carriedIn);
+    }
+    const layout = {
+        width, height,
+        nodes: nodes.map((entry) => ({
+            node: entry.node, index: entry.index, column: entry.slot.column, x: entry.slot.x, y: entry.slot.y,
+            width: NODE_WIDTH, height: entry.slot.weight * scale, radius: nodeCorner(entry.slot.weight * scale), labelLines: entry.labelLines,
+            incoming: amount(entry.incoming, entry.carriedIn, largest),
+            outgoing: amount(entry.outgoing, entry.carriedOut, largest),
+        })),
+        flows: routes.map((route) => {
+            const { slots, edge, index } = route;
+            const width = route.weight * scale;
+            const points = [{ x: slots[0].x + NODE_WIDTH, y: sourceOffsets.get(route) }];
+            for (const relay of slots.slice(1, -1)) {
+                const y = relay.y + width / 2;
+                points.push({ x: relay.x, y }, { x: relay.x + NODE_WIDTH, y });
+            }
+            points.push({ x: slots[slots.length - 1].x, y: targetOffsets.get(route) });
+            const first = points[0];
+            const lastPoint = points[points.length - 1];
+            const anchor = { x: (first.x + points[1].x) / 2, y: (first.y + points[1].y) / 2 };
+            // Continue each flat end under its node to the rounded corner's tangent.
+            // Keep the original points for the gradient and percentage positions.
+            const fromOverlap = Math.max(1, nodeCorner(slots[0].weight * scale));
+            const toOverlap = Math.max(1, nodeCorner(slots[slots.length - 1].weight * scale));
+            const from = { x: first.x - fromOverlap, y: first.y };
+            const to = { x: lastPoint.x + toOverlap, y: lastPoint.y };
+            const painted = [from, ...points, to];
+            const source = byId.get(edge.from);
+            const share = Number.isFinite(source.outgoing) ? edge.value / source.outgoing : route.weight / source.carriedOut;
+            const percentage = share < 0.001 ? '<0.1%' : `${Math.round(share * 1000) / 10}%`;
+            return {
+                edge, index, width, anchor, points, percentage,
+                centerline: `M${from.x},${from.y}${curve(painted, 0)}`,
+                path: `M${from.x},${from.y - width / 2}${curve(painted, -width / 2)}`
+                    + `L${to.x},${to.y + width / 2}${curve(painted, width / 2, true)}Z`,
+            };
+        }),
+    };
+    placeBandLabels(layout, measure);
+    return layout;
+}
+
+exports["SANKEY_LABEL_FONT"] = SANKEY_LABEL_FONT;
+exports["SANKEY_LABEL_LINE_HEIGHT"] = SANKEY_LABEL_LINE_HEIGHT;
+exports["SANKEY_LABEL_GAP"] = SANKEY_LABEL_GAP;
+exports["layoutSankey"] = layoutSankey;
+};
+__registry["./client/sankey.js"] = function(module, exports, require) {
+const React = require("react");
+const { h } = require("./client/h.js");
+const { resolveSankey } = require("./shared/sankey.js");
+const { accessibilityAttributes, resolveContext, text } = require("./client/context.js");
+const { caption, emptyChart, seriesColor } = require("./client/charts.js");
+const { ChartTooltip } = require("./client/chart-tooltip.js");
+const { graphExport } = require("./client/data-export.js");
+const { layoutSankey, SANKEY_LABEL_FONT, SANKEY_LABEL_GAP, SANKEY_LABEL_LINE_HEIGHT } = require("./client/sankey-layout.js");
+const NODE_COLORS = [
+    ...Array.from({ length: 8 }, (_, index) => seriesColor(index, undefined)),
+    '#9f60d5', '#0b9f8d', '#cc7b32', '#db527c', '#5674e2', '#71a341', '#bd9254', '#8998b3',
+    '#6d9fec', '#178346', '#cb9050', '#a64a8d', '#8051bf', '#1f88af', '#c65b48', '#637488',
+    '#3879b9', '#4ab38e', '#da9d25', '#c4669f', '#a28ada', '#437b7b', '#e38c78', '#a39c62',
+];
+function sankeyFooter(scope, component, data, unit) {
+    const { nodes, edges } = data;
+    if (nodes.length === 0 && edges.length === 0)
+        return null;
+    const labels = new Map(nodes.map(({ id, label }) => [id, label]));
+    const columns = ['from_id', 'from', 'to_id', 'to', 'value'];
+    if (unit !== '')
+        columns.push('unit');
+    return graphExport(scope, component, columns, function* () {
+        for (const { from, to, value } of edges)
+            yield [from, labels.get(from), to, labels.get(to), value, ...(unit ? [unit] : [])];
+    }, () => ({
+        ...(unit ? { unit } : {}),
+        nodes: nodes.map(({ id, label, color }) => ({ id, label, ...(color === undefined ? {} : { color }) })),
+        edges: edges.map(({ from, to, value }) => ({ from, to, value })),
+    }));
+}
+function SankeyCanvas({ scope, component, data, unit }) {
+    const { t, streaming } = scope.view;
+    const viewport = React.useRef(null);
+    const svg = React.useRef(null);
+    const anchor = React.useRef(null);
+    const hintId = React.useId();
+    const gradientId = (index) => `a2ui-sankey-${hintId.replace(/[^a-zA-Z0-9_-]/gu, '')}-${index}`;
+    const [width, setWidth] = React.useState(640);
+    const [measureLabel, setMeasureLabel] = React.useState();
+    const [selected, setSelected] = React.useState();
+    const [focused, setFocused] = React.useState();
+    const [readout, setReadout] = React.useState();
+    React.useEffect(() => {
+        const element = viewport.current;
+        if (!element)
+            return undefined;
+        const measure = () => {
+            if (element.clientWidth > 0)
+                setWidth(element.clientWidth);
+        };
+        measure();
+        const browser = element.ownerDocument.defaultView;
+        const context = browser?.CanvasRenderingContext2D
+            ? element.ownerDocument.createElement('canvas').getContext('2d') : null;
+        if (context) {
+            context.font = SANKEY_LABEL_FONT;
+            setMeasureLabel(() => (text) => context.measureText(text).width);
+        }
+        browser?.addEventListener('resize', measure);
+        const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
+        observer?.observe(element);
+        return () => {
+            observer?.disconnect();
+            browser?.removeEventListener('resize', measure);
+        };
+    }, []);
+    const layout = React.useMemo(() => layoutSankey(data, width, measureLabel), [data, width, measureLabel]);
+    const orderedNodes = [...layout.nodes].sort((a, b) => a.column - b.column || a.y - b.y || a.index - b.index);
+    const labelById = new Map(data.nodes.map(({ id, label }) => [id, label]));
+    const colorById = new Map(data.nodes.map(({ id, color }, index) => [id, color ?? NODE_COLORS[index]]));
+    const withUnit = (value) => unit ? `${value} ${unit}` : String(value);
+    const nodeMarks = orderedNodes.map(({ node, column, x, y, width, height, incoming, outgoing }) => ({
+        key: 'node-' + node.id, nodeId: node.id, anchor: { x: x + width / 2, y: y + height / 2 },
+        tooltipSide: column === 0 ? 'right' : 'left',
+        lines: [node.label, `${t('sankeyIn')} ${withUnit(incoming)}`, `${t('sankeyOut')} ${withUnit(outgoing)}`],
+    }));
+    const flowMark = (flow) => ({
+        key: 'flow-' + flow.index, anchor: flow.anchor,
+        lines: [
+            `${labelById.get(flow.edge.from)} → ${labelById.get(flow.edge.to)}`,
+            withUnit(flow.edge.value), `${t('sankeyOutflowShare')} ${flow.percentage}`,
+        ],
+    });
+    const flowMarks = layout.flows.map(flowMark);
+    const marks = [...nodeMarks, ...flowMarks];
+    const active = nodeMarks.find((mark) => mark.nodeId === selected)?.nodeId;
+    const cursor = marks.find((mark) => mark.key === focused)?.key ?? marks[0]?.key;
+    const tip = readout ? marks.find((mark) => mark.key === readout.key) : undefined;
+    const point = readout?.node ? undefined : readout?.point ?? tip?.anchor;
+    const clear = () => {
+        setSelected(undefined);
+        setReadout(undefined);
+    };
+    const hasOutsideDismissal = active !== undefined || readout?.input === 'touch';
+    React.useEffect(() => {
+        const element = viewport.current;
+        if (streaming || !hasOutsideDismissal || !element)
+            return undefined;
+        const doc = element.ownerDocument;
+        const check = (event) => {
+            if (!element.contains(event.target))
+                clear();
+        };
+        doc.addEventListener('click', check, true);
+        return () => doc.removeEventListener('click', check, true);
+    }, [streaming, hasOutsideDismissal]);
+    React.useEffect(() => {
+        if (readout?.input === 'keyboard')
+            (readout.node?.avoid ?? anchor.current)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }, [readout]);
+    const select = (id) => setSelected((last) => last === id ? undefined : id);
+    const showReadout = (mark, element, input, point) => {
+        const side = mark.tooltipSide;
+        const rect = side && element.querySelector('.a2ui-sankey-node');
+        const label = side && element.querySelector('.a2ui-sankey-label');
+        const node = side && rect && label ? { anchor: rect, avoid: label, side } : undefined;
+        setReadout({ key: mark.key, point, input, node });
+    };
+    const showPointer = (mark, event, input) => {
+        const bounds = svg.current?.getBoundingClientRect();
+        const point = bounds && bounds.width > 0 && bounds.height > 0 ? {
+            x: (event.clientX - bounds.left) * layout.width / bounds.width,
+            y: (event.clientY - bounds.top) * layout.height / bounds.height,
+        } : undefined;
+        showReadout(mark, event.currentTarget, input, point);
+    };
+    const onKeyDown = (event, mark) => {
+        const index = marks.indexOf(mark);
+        let next;
+        switch (event.key) {
+            case 'ArrowLeft':
+            case 'ArrowUp':
+                next = (index - 1 + marks.length) % marks.length;
+                break;
+            case 'ArrowRight':
+            case 'ArrowDown':
+                next = (index + 1) % marks.length;
+                break;
+            case 'Home':
+                next = 0;
+                break;
+            case 'End':
+                next = marks.length - 1;
+                break;
+            case 'Enter':
+            case ' ':
+                event.preventDefault();
+                if (mark.nodeId !== undefined)
+                    select(mark.nodeId);
+                showReadout(mark, event.currentTarget, 'keyboard');
+                return;
+            case 'Escape':
+                if (active === undefined && !tip)
+                    return;
+                event.stopPropagation();
+                clear();
+                return;
+            default: return;
+        }
+        event.preventDefault();
+        const target = marks[next];
+        const element = svg.current?.querySelector(`[data-sankey-mark="${target.key}"]`);
+        if (element) {
+            element.focus({ preventScroll: true });
+            showReadout(target, element, 'keyboard');
+        }
+    };
+    const interaction = (mark) => {
+        if (streaming)
+            return {};
+        return {
+            role: mark.nodeId === undefined ? 'img' : 'button',
+            tabIndex: cursor === mark.key ? 0 : -1,
+            'aria-label': mark.lines.join(' · '),
+            'aria-pressed': mark.nodeId === undefined ? undefined : active === mark.nodeId,
+            onPointerEnter: (event) => { if (event.pointerType !== 'touch')
+                showPointer(mark, event, 'pointer'); },
+            onPointerLeave: () => setReadout((current) => current?.key === mark.key && current.input === 'pointer' ? undefined : current),
+            onPointerUp: (event) => { if (event.pointerType === 'touch')
+                showPointer(mark, event, 'touch'); },
+            onFocus: (event) => {
+                setFocused(mark.key);
+                if (event.currentTarget.matches(':focus-visible'))
+                    showReadout(mark, event.currentTarget, 'keyboard');
+            },
+            onBlur: () => setReadout((current) => current?.key === mark.key && current.input === 'keyboard' ? undefined : current),
+            onClick: mark.nodeId === undefined ? undefined : () => select(mark.nodeId),
+            onKeyDown: (event) => onKeyDown(event, mark),
+        };
+    };
+    const highlighted = new Set();
+    if (active !== undefined) {
+        for (const { edge } of layout.flows) {
+            if (edge.from === active)
+                highlighted.add(edge.to);
+            if (edge.to === active)
+                highlighted.add(edge.from);
+        }
+    }
+    const drawFlows = layout.flows.map((flow, index) => ({ flow, mark: flowMarks[index] }))
+        .sort((a, b) => b.flow.width - a.flow.width || a.flow.index - b.flow.index);
+    const label = accessibilityAttributes(scope, component)['aria-label'] ?? (text(scope, component.caption) || t('sankey'));
+    const lastColumn = Math.max(...orderedNodes.map((item) => item.column));
+    const showsShares = layout.flows.some((flow) => flow.label !== undefined);
+    return h('div', { className: 'a2ui-chart-wrap a2ui-sankey' }, caption(scope, component), streaming ? null : h('span', { className: 'a2ui-visually-hidden', id: hintId }, t('sankeyKeyboard')), h('div', { className: 'a2ui-sankey-plot' }, h('div', { className: 'a2ui-sankey-viewport', ref: viewport,
+        onScroll: () => setReadout((current) => current?.input === 'pointer' ? undefined : current),
+        onClick: (event) => {
+            if (!event.target.closest?.('[data-sankey-mark]'))
+                clear();
+        },
+    }, h('svg', { ref: svg, width: layout.width, height: layout.height, viewBox: `0 0 ${layout.width} ${layout.height}`,
+        role: streaming ? 'img' : 'group', 'aria-label': label, 'aria-describedby': streaming ? undefined : hintId,
+    }, h('defs', null, ...layout.flows.map((flow) => h('linearGradient', {
+        key: flow.index, id: gradientId(flow.index), gradientUnits: 'userSpaceOnUse',
+        x1: flow.points[0].x, x2: flow.points[flow.points.length - 1].x, y1: 0, y2: 0,
+    }, h('stop', { offset: '0%', stopColor: colorById.get(flow.edge.from) }), h('stop', { offset: '100%', stopColor: colorById.get(flow.edge.to) })))), ...drawFlows.map(({ flow, mark }) => {
+        const { edge } = flow;
+        const related = active === edge.from || active === edge.to;
+        return h('g', { key: mark.key, 'data-sankey-mark': mark.key, 'data-highlight': tip?.key === mark.key || related ? 'active' : active ? 'dim' : undefined,
+            ...interaction(mark),
+        }, h('path', {
+            className: 'a2ui-sankey-band', d: flow.path, fill: `url(#${gradientId(flow.index)})`,
+            stroke: flow.width >= 3 ? `url(#${gradientId(flow.index)})` : undefined,
+            'data-separator': flow.width >= 3 ? '' : undefined,
+        }), !streaming && flow.width < 8 ? h('path', { d: flow.centerline, fill: 'none', stroke: 'transparent', strokeWidth: 8,
+            'aria-hidden': true }) : null);
+    }), ...drawFlows.flatMap(({ flow, mark }) => flow.label ? [h('text', {
+            key: `share-${flow.index}`, className: 'a2ui-sankey-share',
+            x: flow.label.x, y: flow.label.y, textAnchor: 'middle', dominantBaseline: 'central',
+            'data-highlight': active && active !== flow.edge.from && active !== flow.edge.to && tip?.key !== mark.key ? 'dim' : undefined,
+            'aria-hidden': true, pointerEvents: 'none',
+        }, flow.percentage)] : []), ...orderedNodes.map(({ node, column, x, y, width, height, radius, labelLines }, i) => {
+        const mark = nodeMarks[i];
+        const labelX = column === 0 ? x - SANKEY_LABEL_GAP : x + width + SANKEY_LABEL_GAP;
+        const firstLineY = y + height / 2 - (labelLines.length - 1) * SANKEY_LABEL_LINE_HEIGHT / 2;
+        return h('g', { key: mark.key, 'data-sankey-mark': mark.key, 'data-sankey-node': node.id,
+            'data-highlight': active ? (active === node.id ? 'active' : highlighted.has(node.id) ? 'related' : 'dim') : undefined,
+            ...interaction(mark),
+        }, h('rect', {
+            className: 'a2ui-sankey-node', x, y, width, height,
+            rx: radius, fill: colorById.get(node.id),
+        }), h('text', {
+            className: column === lastColumn || column === 0 ? 'a2ui-sankey-label' : 'a2ui-sankey-label a2ui-sankey-label-interior',
+            textAnchor: column === 0 ? 'end' : 'start', dominantBaseline: 'central',
+        }, ...labelLines.map((line, index) => h('tspan', {
+            key: index, x: labelX, y: firstLineY + index * SANKEY_LABEL_LINE_HEIGHT,
+        }, line))));
+    }), point ? h('circle', { ref: anchor, cx: point.x, cy: point.y, r: 1, opacity: 0, pointerEvents: 'none', 'aria-hidden': true }) : null)), tip && !streaming ? h(ChartTooltip, {
+        anchor: readout?.node?.anchor ?? anchor, lines: tip.lines,
+        viewport: viewport.current ?? undefined, placement: readout?.node,
+    }) : null), streaming ? null : h('div', { className: 'a2ui-sankey-footer' }, sankeyFooter(scope, component, data, unit), showsShares ? h('span', { className: 'a2ui-caption' }, t('sankeyShareNote')) : null));
+}
+function SankeyView({ scope, component }) {
+    const { streaming, t } = scope.view;
+    const graph = resolveSankey(component, resolveContext(scope), '');
+    if (graph.kind !== 'ready') {
+        return emptyChart(scope, component, t(graph.kind === 'pending' && streaming ? 'displayWaiting' : 'displayInvalid'));
+    }
+    const unit = text(scope, component.unit);
+    if (!graph.value.edges.some((edge) => edge.value > 0)) {
+        return emptyChart(scope, component, t('sankeyEmpty'), sankeyFooter(scope, component, graph.value, unit));
+    }
+    return h(SankeyCanvas, { scope, component, data: graph.value, unit });
+}
+
+exports["SankeyView"] = SankeyView;
+};
+__registry["./client/table-category.js"] = function(module, exports, require) {
+const React = require("react");
+const { h } = require("./client/h.js");
+function TableCategory({ label, options, value, onChange }) {
+    const id = React.useId();
+    const trigger = React.useRef(null);
+    const menu = React.useRef(null);
+    const typed = React.useRef({ text: '', time: 0 });
+    const [active, setActive] = React.useState(null);
+    const open = active !== null;
+    const selected = Math.max(0, options.findIndex(([key]) => key === value));
+    const activeIndex = Math.min(active ?? selected, options.length - 1);
+    const optionId = (index) => id + '-option-' + index;
+    React.useEffect(() => {
+        if (!open || !trigger.current || !menu.current)
+            return;
+        const button = trigger.current;
+        const list = menu.current;
+        const doc = button.ownerDocument;
+        const window = doc.defaultView;
+        if (!window)
+            return;
+        if (typeof list.showPopover === 'function') {
+            // The top layer keeps the menu clear of cards and other clipped containers.
+            list.setAttribute('popover', 'manual');
+            list.showPopover();
+            const rect = button.getBoundingClientRect();
+            const gap = 4;
+            const below = window.innerHeight - rect.bottom - gap * 2;
+            const above = rect.top - gap * 2;
+            const flip = below < Math.min(list.scrollHeight, 256) && above > below;
+            Object.assign(list.style, {
+                left: Math.max(gap, rect.left) + 'px',
+                width: Math.min(rect.width, window.innerWidth - Math.max(gap, rect.left) - gap) + 'px',
+                maxHeight: Math.max(0, Math.min(256, flip ? above : below)) + 'px',
+                top: flip ? 'auto' : rect.bottom + gap + 'px',
+                bottom: flip ? window.innerHeight - rect.top + gap + 'px' : 'auto',
+            });
+        }
+        const close = () => setActive(null);
+        const outside = (event) => {
+            const path = event.composedPath();
+            if (!path.includes(button) && !path.includes(list))
+                close();
+        };
+        const onScroll = (event) => {
+            const target = event.target;
+            if (target === doc || (target instanceof window.Element && target.contains(button)))
+                close();
+        };
+        doc.addEventListener('pointerdown', outside, true);
+        doc.addEventListener('focusin', outside, true);
+        window.addEventListener('scroll', onScroll, true);
+        window.addEventListener('resize', close);
+        return () => {
+            doc.removeEventListener('pointerdown', outside, true);
+            doc.removeEventListener('focusin', outside, true);
+            window.removeEventListener('scroll', onScroll, true);
+            window.removeEventListener('resize', close);
+            if (list.isConnected && list.hasAttribute('popover') && list.matches(':popover-open'))
+                list.hidePopover();
+        };
+    }, [open]);
+    React.useEffect(() => {
+        if (!open || !menu.current)
+            return;
+        const list = menu.current;
+        const item = list.children[activeIndex];
+        if (!item)
+            return;
+        const box = list.getBoundingClientRect();
+        const row = item.getBoundingClientRect();
+        if (row.top < box.top)
+            list.scrollTop += row.top - box.top - list.clientTop;
+        else if (row.bottom > box.top + list.clientTop + list.clientHeight) {
+            list.scrollTop += row.bottom - (box.top + list.clientTop + list.clientHeight);
+        }
+    }, [open, activeIndex]);
+    function choose(index) {
+        setActive(null);
+        typed.current.text = '';
+        onChange(options[index][0]);
+    }
+    function onKeyDown(event) {
+        const { key } = event;
+        if (event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey)
+            return;
+        if (key === 'ArrowDown' || key === 'ArrowUp') {
+            setActive(open ? Math.max(0, Math.min(options.length - 1, activeIndex + (key === 'ArrowDown' ? 1 : -1))) : selected);
+        }
+        else if (key === 'Home' || key === 'End') {
+            setActive(key === 'Home' ? 0 : options.length - 1);
+        }
+        else if (open && (key === 'Enter' || key === ' ')) {
+            choose(activeIndex);
+        }
+        else if (open && key === 'Escape') {
+            setActive(null);
+            event.stopPropagation();
+        }
+        else if (key === 'Tab') {
+            setActive(null);
+            return;
+        }
+        else if (key.length === 1 && key !== ' ') {
+            const time = Date.now();
+            const char = key.toLowerCase();
+            const previous = time - typed.current.time <= 600 ? typed.current.text : '';
+            const prefix = previous === char ? char : previous + char;
+            typed.current = { text: prefix, time };
+            const start = prefix.length === 1 ? activeIndex + 1 : activeIndex;
+            for (let offset = 0; offset < options.length; offset++) {
+                const index = (start + offset) % options.length;
+                if (options[index][1].toLowerCase().startsWith(prefix)) {
+                    setActive(index);
+                    break;
+                }
+            }
+        }
+        else {
+            return;
+        }
+        event.preventDefault();
+    }
+    return h('div', { className: 'a2ui-table-control a2ui-table-category' }, h('span', { id: id + '-label' }, label), h('button', {
+        ref: trigger, type: 'button', className: 'a2ui-input a2ui-table-category-trigger', role: 'combobox',
+        'aria-labelledby': id + '-label', 'aria-expanded': open, 'aria-controls': open ? id : undefined,
+        'aria-activedescendant': open ? optionId(activeIndex) : undefined,
+        onClick: () => {
+            typed.current.text = '';
+            setActive(open ? null : selected);
+        },
+        onKeyDown,
+    }, h('span', { title: options[selected][1] }, options[selected][1])), open ? h('div', { ref: menu, id, role: 'listbox', className: 'a2ui-table-category-menu', 'aria-labelledby': id + '-label' }, ...options.map(([key, name], index) => h('div', {
+        key, id: optionId(index), role: 'option', className: 'a2ui-table-category-option',
+        'aria-selected': key === value, 'data-active': index === activeIndex ? '' : undefined,
+        onMouseDown: (event) => event.preventDefault(),
+        onClick: () => {
+            trigger.current?.focus({ preventScroll: true });
+            choose(index);
+        },
+    }, h('span', null, name)))) : null);
+}
+
+exports["TableCategory"] = TableCategory;
+};
+__registry["./client/table.js"] = function(module, exports, require) {
+const React = require("react");
+const { h } = require("./client/h.js");
+const { LIMITS } = require("./shared/limits.js");
+const { isJsonValue, isPlainObject } = require("./shared/json.js");
+const { anyValue, text } = require("./client/context.js");
+const { dataExport } = require("./client/data-export.js");
+const { TableCategory } = require("./client/table-category.js");
+const EMPTY_FILTER = { choice: '', min: '', max: '' };
+const EMPTY_CRITERIA = { query: '', filters: new Map() };
+const EMPTY_STATE = { draft: EMPTY_CRITERIA, applied: EMPTY_CRITERIA, sort: null, expanded: false };
+const EMPTY_FILTERS = [];
+const EMPTY_ROWS = [];
+function cellAt(row, key) {
+    return isPlainObject(row) && Object.hasOwn(row, key) ? row[key] : undefined;
+}
+function numericCell(value) {
+    if (typeof value === 'string' && value.trim() !== '')
+        value = Number(value);
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
+}
+function categoryKey(value) {
+    if (typeof value === 'string')
+        return value.trim() === '' ? '' : 's:' + value;
+    if (typeof value === 'number' || typeof value === 'boolean')
+        return typeof value === 'number' ? 'n:' + value : 'b:' + value;
+    return '';
+}
+function searchText(value) {
+    return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean'
+        ? String(value).normalize('NFKC').toLowerCase() : '';
+}
+function rangeBounds(filters, criteria) {
+    return filters.flatMap((spec) => {
+        const value = criteria.filters.get(spec.column) ?? EMPTY_FILTER;
+        if (spec.kind !== 'range' || (value.min === '' && value.max === ''))
+            return [];
+        return [{ column: spec.column, min: numericCell(value.min), max: numericCell(value.max), value }];
+    });
+}
+function cellText(value) {
+    if (value === undefined || value === null)
+        return '';
+    if (typeof value === 'object') {
+        try {
+            return JSON.stringify(value) ?? '';
+        }
+        catch {
+            return '';
+        }
+    }
+    return String(value);
+}
+function sortValue(value) {
+    const numeric = numericCell(value);
+    if (numeric !== undefined)
+        return numeric;
+    const label = cellText(value);
+    return label.trim() === '' ? null : label;
+}
+function sortRows(rows, sort, locale) {
+    if (sort === null)
+        return rows;
+    const collator = new Intl.Collator(locale);
+    return rows.map((row) => ({ row, value: sortValue(cellAt(row, sort.key)) }))
+        .sort(({ value: a }, { value: b }) => {
+        if (a === b)
+            return 0;
+        // Keep numeric values together and missing cells last in both directions.
+        if (a === null || b === null)
+            return a === null ? 1 : -1;
+        if (typeof a === 'number')
+            return typeof b === 'number' ? (a - b) * sort.dir : -1;
+        if (typeof b === 'number')
+            return 1;
+        return collator.compare(a, b) * sort.dir;
+    })
+        .map(({ row }) => row);
+}
+function exportTable(scope, component, columns, rows, label, dataset) {
+    return dataExport(scope, component, columns.map((column) => column.label === undefined ? String(column.key ?? '') : text(scope, column.label)), function* () {
+        for (const row of rows) {
+            yield columns.map(({ key }) => {
+                const cell = cellAt(row, String(key ?? ''));
+                return isJsonValue(cell) ? cell : null;
+            });
+        }
+    }, { columnKeys: columns.map((column) => String(column.key ?? '')) }, dataset, label);
+}
+function formatCell(value, column, locale) {
+    if (value === undefined || value === null)
+        return '';
+    const format = typeof column.format === 'string' ? column.format : 'text';
+    const numeric = numericCell(value);
+    const decimals = typeof column.decimals === 'number' ? Math.max(0, Math.min(6, Math.trunc(column.decimals))) : undefined;
+    if (format === 'number' && numeric !== undefined) {
+        try {
+            return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? 2 }).format(numeric);
+        }
+        catch {
+            return String(numeric);
+        }
+    }
+    if (format === 'percent' && numeric !== undefined) {
+        try {
+            return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: decimals ?? 1, maximumFractionDigits: decimals ?? 1 }).format(numeric);
+        }
+        catch {
+            return `${String(numeric)}%`;
+        }
+    }
+    if (format === 'currency' && numeric !== undefined) {
+        const currency = typeof column.currency === 'string' ? column.currency.toUpperCase() : '';
+        if (/^[A-Z]{3}$/u.test(currency)) {
+            try {
+                return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(numeric);
+            }
+            catch {
+                return String(numeric);
+            }
+        }
+    }
+    if (format === 'date') {
+        const date = new Date(typeof value === 'number' ? value : String(value));
+        if (!Number.isNaN(date.getTime())) {
+            try {
+                return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
+            }
+            catch {
+                return String(value);
+            }
+        }
+    }
+    return cellText(value);
+}
+function TableControls({ scope, component, columns, rows, filters, state, update }) {
+    const { t } = scope.view;
+    const { draft, applied } = state;
+    const controls = React.useRef(null);
+    const [invalidRange, setInvalidRange] = React.useState(false);
+    const edit = (next) => {
+        setInvalidRange(false);
+        update({ ...state, draft: next });
+    };
+    const setFilter = (column, patch) => {
+        const next = new Map(draft.filters);
+        const value = { ...(next.get(column) ?? EMPTY_FILTER), ...patch };
+        if (value.choice === '' && value.min === '' && value.max === '')
+            next.delete(column);
+        else
+            next.set(column, value);
+        edit({ ...draft, filters: next });
+    };
+    const apply = () => {
+        const invalid = Boolean(controls.current?.querySelector('input[type=number]:invalid'))
+            || rangeBounds(filters, draft).some(({ min, max, value }) => ((value.min !== '' && min === undefined) || (value.max !== '' && max === undefined)
+                || (min !== undefined && max !== undefined && min > max)));
+        setInvalidRange(invalid);
+        if (!invalid)
+            update({ ...state, applied: draft });
+    };
+    const applyOnEnter = (event) => {
+        if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229)
+            return;
+        event.preventDefault();
+        apply();
+    };
+    return h('div', { ref: controls, className: 'a2ui-table-controls', role: 'group', 'aria-label': t('tableFilterControls') }, component.search === true ? h('label', { className: 'a2ui-table-control' }, h('span', null, t('tableSearch')), h('input', {
+        type: 'search', value: draft.query, maxLength: 160, className: 'a2ui-input',
+        onChange: (event) => edit({ ...draft, query: event.currentTarget.value }),
+        onKeyDown: applyOnEnter,
+    })) : null, ...filters.map(({ column, kind }) => {
+        const spec = columns.find(({ key }) => key === column);
+        const label = spec?.label === undefined ? column : text(scope, spec.label);
+        const value = draft.filters.get(column) ?? EMPTY_FILTER;
+        if (kind === 'category') {
+            const choices = new Map();
+            for (const row of rows) {
+                const cell = cellAt(row, column);
+                const key = categoryKey(cell);
+                if (key)
+                    choices.set(key, String(cell));
+            }
+            if (value.choice && !choices.has(value.choice))
+                choices.set(value.choice, value.choice.slice(2));
+            const options = [['', t('tableAnyValue')],
+                ...[...choices].sort((a, b) => a[1].localeCompare(b[1], scope.view.locale))];
+            return h(TableCategory, {
+                key: column, label, options, value: value.choice,
+                onChange: (choice) => setFilter(column, { choice }),
+            });
+        }
+        return h('fieldset', { key: column, className: 'a2ui-table-range' }, h('legend', null, label), ...['min', 'max'].map((bound) => h('label', { key: bound, className: 'a2ui-table-control' }, h('span', null, t(bound === 'min' ? 'tableRangeMin' : 'tableRangeMax')), h('input', {
+            className: 'a2ui-input', type: 'number', step: 'any', value: value[bound],
+            'aria-label': `${label} — ${t(bound === 'min' ? 'tableRangeMin' : 'tableRangeMax')}`,
+            onChange: (event) => setFilter(column, { [bound]: event.currentTarget.value }),
+            onKeyDown: applyOnEnter,
+        }))));
+    }), h('button', { type: 'button', className: 'a2ui-btn a2ui-btn-primary a2ui-table-search', onClick: apply }, t('tableApplyFilters')), draft.query || applied.query || draft.filters.size > 0 || applied.filters.size > 0 || invalidRange ? h('button', {
+        type: 'button', className: 'a2ui-btn a2ui-btn-borderless',
+        onClick: () => {
+            controls.current?.querySelector('.a2ui-table-search')?.focus();
+            // A partially typed number can have a visible edit even when its DOM value is empty.
+            controls.current?.querySelectorAll('input[type=number]:invalid').forEach((input) => {
+                input.value = '';
+            });
+            setInvalidRange(false);
+            update({ ...state, draft: EMPTY_CRITERIA, applied: EMPTY_CRITERIA });
+        },
+    }, t('tableResetFilters')) : null, invalidRange ? h('p', { className: 'a2ui-caption a2ui-error a2ui-table-filter-error', role: 'alert' }, t('tableInvalidRange')) : null);
+}
+function TableView({ scope, component }) {
+    const view = scope.view;
+    const columns = React.useMemo(() => (Array.isArray(component.columns) ? component.columns : []).slice(0, 24), [component.columns]);
+    const rowsValue = anyValue(scope, component.rows);
+    const sourceRows = Array.isArray(rowsValue) ? rowsValue : EMPTY_ROWS;
+    const totalRows = sourceRows.length;
+    const rows = React.useMemo(() => sourceRows.slice(0, LIMITS.maxTableRows), [sourceRows]);
+    const truncated = totalRows > rows.length;
+    const filters = Array.isArray(component.filters) ? component.filters : EMPTY_FILTERS;
+    const canFilter = !view.streaming && (component.search === true || filters.length > 0);
+    const instance = scope.instanceKey ?? component.id;
+    const [stored, setStored] = React.useState(() => view.readTableState?.(instance) ?? EMPTY_STATE);
+    const state = view.streaming ? EMPTY_STATE : stored;
+    const update = (next) => {
+        if (view.streaming)
+            return;
+        view.writeTableState?.(instance, next);
+        setStored(next);
+    };
+    const sort = columns.some((column) => column.key === state.sort?.key) ? state.sort : null;
+    const toggleSort = (key) => {
+        const next = sort?.key !== key ? { key, dir: 1 } : sort.dir === 1 ? { key, dir: -1 } : null;
+        update({ ...state, sort: next });
+    };
+    const { applied, expanded } = state;
+    const filteredRows = React.useMemo(() => {
+        if (!canFilter)
+            return rows;
+        const terms = component.search === true ? searchText(applied.query).trim().split(/\s+/u).filter(Boolean) : [];
+        const bounds = rangeBounds(filters, applied);
+        const categories = filters.flatMap(({ column, kind }) => {
+            const choice = applied.filters.get(column)?.choice;
+            return kind === 'category' && choice ? [{ column, choice }] : [];
+        });
+        if (terms.length === 0 && categories.length === 0 && bounds.length === 0)
+            return rows;
+        return rows.filter((row) => {
+            if (!categories.every(({ column, choice }) => categoryKey(cellAt(row, column)) === choice))
+                return false;
+            if (!bounds.every(({ column, min, max }) => {
+                const number = numericCell(cellAt(row, column));
+                return number !== undefined && (min === undefined || number >= min) && (max === undefined || number <= max);
+            }))
+                return false;
+            if (terms.length === 0)
+                return true;
+            const searchable = columns.map(({ key }) => searchText(cellAt(row, String(key ?? ''))));
+            return terms.every((term) => searchable.some((cell) => cell.includes(term)));
+        });
+    }, [canFilter, rows, filters, columns, applied, component.search]);
+    const sortedRows = React.useMemo(() => sortRows(filteredRows, sort, view.locale), [filteredRows, sort, view.locale]);
+    const visible = expanded ? sortedRows : sortedRows.slice(0, 40);
+    const showRows = view.t(truncated ? 'tableShowAvailable' : 'showAll');
+    const caption = component.caption === undefined ? null : h('p', { className: 'a2ui-caption' }, text(scope, component.caption));
+    if (rows.length === 0) {
+        return h('div', { className: 'a2ui-stack' }, caption, h('p', { className: 'a2ui-caption' }, view.t('tableEmpty')));
+    }
+    return h('div', { className: 'a2ui-stack' }, caption, canFilter ? h(TableControls, { scope, component, columns, rows, filters, state, update }) : null, canFilter ? h('p', { className: 'a2ui-caption', role: 'status' }, view.t('tableMatching').replace('{matches}', String(filteredRows.length))
+        .replace('{limit}', String(rows.length)).replace('{total}', String(totalRows))) : truncated ? h('p', { className: 'a2ui-caption' }, view.t('tableRowLimit').replace('{limit}', String(rows.length)).replace('{total}', String(totalRows))) : null, sortedRows.length === 0 ? h('p', { className: 'a2ui-caption' }, view.t('tableNoMatches')) : null, h('div', { className: 'a2ui-table-wrap', style: typeof component.height === 'number' ? { maxHeight: `${component.height}px` } : undefined }, h('table', { className: 'a2ui-table' }, h('thead', null, h('tr', null, ...columns.map((column, index) => {
+        const key = typeof column.key === 'string' ? column.key : '';
+        const active = sort?.key === key ? sort.dir : undefined;
+        return h('th', {
+            key: `h${index}`,
+            scope: 'col',
+            'aria-sort': active === undefined ? 'none' : active === 1 ? 'ascending' : 'descending',
+            style: {
+                textAlign: column.align === 'end' ? 'right' : column.align === 'center' ? 'center' : 'left',
+                ...(typeof column.width === 'number' ? { minWidth: `${Math.max(24, Math.min(800, column.width))}px` } : {}),
+            },
+        }, h('button', {
+            type: 'button',
+            className: 'a2ui-th-sort',
+            onClick: key === '' ? undefined : () => toggleSort(key),
+            title: view.t('sortHint'),
+        }, column.label === undefined ? String(column.key ?? '') : text(scope, column.label), active === undefined ? null : h('span', { className: 'a2ui-th-arrow', 'aria-hidden': true }, active === 1 ? '▲' : '▼')));
+    }))), h('tbody', null, ...visible.map((row, rowIndex) => {
+        return h('tr', { key: `r${rowIndex}` }, ...columns.map((column, columnIndex) => {
+            const key = typeof column.key === 'string' ? column.key : '';
+            const value = cellAt(row, key);
+            const isNumeric = typeof value === 'number' || column.format === 'number' || column.format === 'currency' || column.format === 'percent';
+            return h('td', { key: `c${columnIndex}`, className: isNumeric ? 'a2ui-num' : undefined, style: { textAlign: column.align === 'end' ? 'right' : column.align === 'center' ? 'center' : 'left' } }, formatCell(value, column, view.locale));
+        }));
+    })))), sortedRows.length > 40
+        ? h('button', { type: 'button', className: 'a2ui-btn a2ui-btn-borderless', onClick: () => update({ ...state, expanded: !expanded }) }, expanded ? view.t('showLess') : `${showRows} (${sortedRows.length})`)
+        : null, canFilter ? h('div', { className: 'a2ui-table-exports' }, exportTable(scope, component, columns, sourceRows, view.t('exportTableAll')), exportTable(scope, component, columns, sortedRows, undefined, 'filtered')) : exportTable(scope, component, columns, sourceRows));
+}
+
+exports["TableView"] = TableView;
+};
 __registry["./client/surface.js"] = function(module, exports, require) {
 /**
  * The A2UI surface renderer: walks the validated component graph and renders it
@@ -9408,10 +11032,11 @@ __registry["./client/surface.js"] = function(module, exports, require) {
 const React = require("react");
 const { h } = require("./client/h.js");
 const { COMPONENT_BY_NAME, resolveCatalogId } = require("./shared/catalog.js");
+const { evaluateCondition } = require("./shared/conditional.js");
+const { hasCompute } = require("./shared/schema.js");
 const { LIMITS } = require("./shared/limits.js");
-const { isJsonValue, isPlainObject } = require("./shared/json.js");
 const { safeMediaUrl, safeSvgPath } = require("./shared/url.js");
-const { accessibilityAttributes, anyValue, fallback, numberValue, templateItems, text, weightStyle } = require("./client/context.js");
+const { accessibilityAttributes, anyValue, fallback, numberValue, templateItems, text, weightStyle, resolveContext } = require("./client/context.js");
 const { renderText } = require("./client/markdown.js");
 const { renderButton, CheckBoxView, ChoicePickerView, DateTimeInputView, SliderView, TextFieldView } = require("./client/fields.js");
 const { BarChartView, LineChartView, ParetoChartView, PieChartView, PlotView } = require("./client/charts.js");
@@ -9420,7 +11045,14 @@ const { HeatmapView, TimelineView } = require("./client/display.js");
 const { FramePlayerView } = require("./client/player.js");
 const { BoxPlotView, HistogramView } = require("./client/distribution.js");
 const { DiagramView } = require("./client/diagram.js");
-const { dataExport } = require("./client/data-export.js");
+const { SankeyView } = require("./client/sankey.js");
+const { TableView } = require("./client/table.js");
+const LAYOUT_SPACING = {
+    none: '0px', sm: 'var(--a2ui-space-xs)', md: 'var(--a2ui-gap)', lg: 'var(--a2ui-panel-padding)',
+};
+function layoutSpacing(value, fallback) {
+    return typeof value === 'string' && Object.hasOwn(LAYOUT_SPACING, value) ? LAYOUT_SPACING[value] : fallback;
+}
 const JUSTIFY = {
     start: 'flex-start',
     center: 'center',
@@ -9533,9 +11165,11 @@ function renderById(scope, id, depth, key, itemScope) {
     // A nested child inside a template row inherits the row's item, so a `Text`
     // three levels below the template still resolves `{"@path": "title"}` against
     // that row. Only the component that *renders the template* gets a new scope.
-    const nextScope = itemScope === undefined
-        ? { view: scope.view, item: scope.item, index: scope.index }
-        : { view: scope.view, item: itemScope.item, index: itemScope.index };
+    const nextScope = {
+        view: scope.view, item: itemScope === undefined ? scope.item : itemScope.item,
+        index: itemScope === undefined ? scope.index : itemScope.index,
+        instanceKey: `${scope.instanceKey ?? ''}/${key}:${id.length}:${id}`,
+    };
     return h(ComponentNode, { key, component, scope: nextScope, depth });
 }
 function ComponentNode(props) {
@@ -9555,8 +11189,10 @@ function ComponentNode(props) {
             ? element
             : h('div', { className: 'a2ui-stack', style: { flexGrow: style.flexGrow, flexBasis: 0, minWidth: 0 } }, element);
     switch (component.component) {
-        case 'Text':
-            return wrap(renderText(text(scope, component.text), component.variant === 'caption' ? 'caption' : 'body', component.id, typeof a11y['aria-label'] === 'string' ? a11y['aria-label'] : undefined));
+        case 'Text': {
+            const value = text(scope, component.text);
+            return wrap(renderText(value === '' && hasCompute(component.text) ? '–' : value, component.variant === 'caption' ? 'caption' : 'body', component.id, typeof a11y['aria-label'] === 'string' ? a11y['aria-label'] : undefined));
+        }
         case 'Image': {
             const url = safeMediaUrl(text(scope, component.url), true);
             if (url === undefined)
@@ -9592,6 +11228,34 @@ function ComponentNode(props) {
             return wrap(h('div', { className: 'a2ui-row', style: layoutStyle(component, 'row'), ...a11y }, ...renderChildren(scope, component, depth)));
         case 'Column':
             return wrap(h('div', { className: 'a2ui-stack', style: layoutStyle(component, 'column'), ...a11y }, ...renderChildren(scope, component, depth)));
+        case 'Box': {
+            const row = component.direction === 'row';
+            return wrap(h('div', {
+                className: 'a2ui-box',
+                'data-background': component.background,
+                'data-border': component.border === true ? '' : undefined,
+                'data-radius': component.radius,
+                style: {
+                    flexDirection: row ? 'row' : 'column', flexWrap: row ? 'wrap' : 'nowrap',
+                    alignItems: typeof component.align === 'string' ? ALIGN[component.align] : 'stretch',
+                    justifyContent: typeof component.justify === 'string' ? JUSTIFY[component.justify] : 'flex-start',
+                    gap: layoutSpacing(component.gap, 'var(--a2ui-gap)'),
+                    padding: layoutSpacing(component.padding, '0px'),
+                },
+                ...a11y,
+            }, ...renderChildren(scope, component, depth)));
+        }
+        case 'Grid': {
+            const columns = typeof component.columns === 'number' ? component.columns : 2;
+            const style = {
+                '--a2ui-grid-medium': Math.min(columns, 2),
+                '--a2ui-grid-wide': Math.min(columns, 3),
+                '--a2ui-grid-full': columns,
+                gap: layoutSpacing(component.gap, 'var(--a2ui-gap)'),
+                alignItems: typeof component.align === 'string' ? component.align : 'stretch',
+            };
+            return wrap(h('div', { className: 'a2ui-grid-host' }, h('div', { className: 'a2ui-grid-layout', style, ...a11y }, ...renderChildren(scope, component, depth))));
+        }
         case 'Section': {
             const title = text(scope, component.title);
             const description = component.description === undefined ? '' : text(scope, component.description);
@@ -9631,8 +11295,12 @@ function ComponentNode(props) {
             return wrap(h(SliderView, { component, scope }));
         case 'DateTimeInput':
             return wrap(h(DateTimeInputView, { component, scope }));
+        case 'Conditional':
+            return evaluateCondition(component.when, resolveContext(scope)) === true
+                ? h('div', { className: 'a2ui-stack a2ui-conditional', style, ...a11y }, ...renderChildren(scope, component, depth))
+                : null;
         case 'Table':
-            return wrap(h(TableView, { component, scope }));
+            return wrap(h(TableView, { key: view.tableStateScope, component, scope }));
         case 'Stat':
             return wrap(renderStat(scope, component));
         case 'Progress':
@@ -9645,6 +11313,8 @@ function ComponentNode(props) {
             return wrap(h(RadarChartView, { component, scope }));
         case 'Diagram':
             return wrap(h(DiagramView, { component, scope }));
+        case 'SankeyChart':
+            return wrap(h(SankeyView, { component, scope }));
         case 'BoxPlot':
             return wrap(h(BoxPlotView, { component, scope }));
         case 'Histogram':
@@ -9671,9 +11341,6 @@ function TabsView(props) {
 }
 function ModalView(props) {
     return renderModal(props.scope, props.component, props.depth);
-}
-function TableView(props) {
-    return renderTable(props.scope, props.component);
 }
 function renderTabs(scope, component, depth) {
     const view = scope.view;
@@ -9822,163 +11489,34 @@ function renderModal(scope, component, depth) {
         },
     }, h('div', { className: 'a2ui-modal-close' }, h('button', { type: 'button', className: 'a2ui-btn', onClick: close }, view.t('close'))), renderById(scope, contentId, depth + 1, 'content'))));
 }
-function formatCell(value, column, locale) {
-    if (value === undefined || value === null)
-        return '';
-    const format = typeof column.format === 'string' ? column.format : 'text';
-    const numeric = typeof value === 'number'
-        ? value
-        : typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))
-            ? Number(value)
-            : undefined;
-    const decimals = typeof column.decimals === 'number' ? Math.max(0, Math.min(6, Math.trunc(column.decimals))) : undefined;
-    if (format === 'number' && numeric !== undefined) {
-        try {
-            return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? 2 }).format(numeric);
-        }
-        catch {
-            return String(numeric);
-        }
-    }
-    if (format === 'percent' && numeric !== undefined) {
-        try {
-            return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: decimals ?? 1, maximumFractionDigits: decimals ?? 1 }).format(numeric);
-        }
-        catch {
-            return `${String(numeric)}%`;
-        }
-    }
-    if (format === 'currency' && numeric !== undefined) {
-        const currency = typeof column.currency === 'string' ? column.currency.toUpperCase() : '';
-        if (/^[A-Z]{3}$/u.test(currency)) {
-            try {
-                return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(numeric);
-            }
-            catch {
-                return String(numeric);
-            }
-        }
-    }
-    if (format === 'date') {
-        const date = new Date(typeof value === 'number' ? value : String(value));
-        if (!Number.isNaN(date.getTime())) {
-            try {
-                return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
-            }
-            catch {
-                return String(value);
-            }
-        }
-    }
-    if (typeof value === 'object') {
-        try {
-            return JSON.stringify(value);
-        }
-        catch {
-            return '';
-        }
-    }
-    return String(value);
-}
-function renderTable(scope, component) {
-    const view = scope.view;
-    const columns = (Array.isArray(component.columns) ? component.columns : []).slice(0, 24);
-    const rowsValue = anyValue(scope, component.rows);
-    const totalRows = Array.isArray(rowsValue) ? rowsValue.length : 0;
-    const rows = Array.isArray(rowsValue) ? rowsValue.slice(0, LIMITS.maxTableRows) : [];
-    const truncated = totalRows > rows.length;
-    const [expanded, setExpanded] = React.useState(false);
-    const [sort, setSort] = React.useState(null);
-    // Sorting is local: it reorders the rows already in the data model and never
-    // asks the agent for anything.
-    const sortedRows = React.useMemo(() => {
-        if (sort === null)
-            return rows;
-        const key = sort.key;
-        const value = (row) => (row !== null && typeof row === 'object' ? row[key] : undefined);
-        return rows.slice().sort((left, right) => {
-            const a = value(left);
-            const b = value(right);
-            const an = typeof a === 'number' ? a : Number(a);
-            const bn = typeof b === 'number' ? b : Number(b);
-            if (Number.isFinite(an) && Number.isFinite(bn))
-                return (an - bn) * sort.dir;
-            return String(a ?? '').localeCompare(String(b ?? ''), view.locale) * sort.dir;
-        });
-    }, [rows, sort, view.locale]);
-    const toggleSort = (key) => {
-        setSort((previous) => {
-            if (previous === null || previous.key !== key)
-                return { key, dir: 1 };
-            return previous.dir === 1 ? { key, dir: -1 } : null;
-        });
-    };
-    const visible = expanded ? sortedRows : sortedRows.slice(0, 40);
-    const showRows = view.t(truncated ? 'tableShowAvailable' : 'showAll');
-    const caption = component.caption === undefined ? null : h('p', { className: 'a2ui-caption' }, text(scope, component.caption));
-    if (rows.length === 0) {
-        return h('div', { className: 'a2ui-stack' }, caption, h('p', { className: 'a2ui-caption' }, view.t('tableEmpty')));
-    }
-    return h('div', { className: 'a2ui-stack' }, caption, truncated
-        ? h('p', { className: 'a2ui-caption' }, view.t('tableRowLimit').replace('{limit}', String(rows.length)).replace('{total}', String(totalRows)))
-        : null, h('div', { className: 'a2ui-table-wrap', style: typeof component.height === 'number' ? { maxHeight: `${component.height}px` } : undefined }, h('table', { className: 'a2ui-table' }, h('thead', null, h('tr', null, ...columns.map((column, index) => {
-        const key = typeof column.key === 'string' ? column.key : '';
-        const active = sort?.key === key ? sort.dir : undefined;
-        return h('th', {
-            key: `h${index}`,
-            scope: 'col',
-            'aria-sort': active === undefined ? 'none' : active === 1 ? 'ascending' : 'descending',
-            style: {
-                textAlign: column.align === 'end' ? 'right' : column.align === 'center' ? 'center' : 'left',
-                ...(typeof column.width === 'number' ? { minWidth: `${Math.max(24, Math.min(800, column.width))}px` } : {}),
-            },
-        }, h('button', {
-            type: 'button',
-            className: 'a2ui-th-sort',
-            onClick: key === '' ? undefined : () => toggleSort(key),
-            title: view.t('sortHint'),
-        }, column.label === undefined ? String(column.key ?? '') : text(scope, column.label), active === undefined ? null : h('span', { className: 'a2ui-th-arrow', 'aria-hidden': true }, active === 1 ? '▲' : '▼')));
-    }))), h('tbody', null, ...visible.map((row, rowIndex) => {
-        const record = row !== null && typeof row === 'object' ? row : {};
-        return h('tr', { key: `r${rowIndex}` }, ...columns.map((column, columnIndex) => {
-            const key = typeof column.key === 'string' ? column.key : '';
-            const value = record[key];
-            const isNumeric = typeof value === 'number' || column.format === 'number' || column.format === 'currency' || column.format === 'percent';
-            return h('td', { key: `c${columnIndex}`, className: isNumeric ? 'a2ui-num' : undefined, style: { textAlign: column.align === 'end' ? 'right' : column.align === 'center' ? 'center' : 'left' } }, formatCell(value, column, view.locale));
-        }));
-    })))), rows.length > 40
-        ? h('button', { type: 'button', className: 'a2ui-btn a2ui-btn-borderless', onClick: () => setExpanded(!expanded) }, expanded ? view.t('showLess') : `${showRows} (${rows.length})`)
-        : null, Array.isArray(rowsValue) ? dataExport(scope, component, columns.map((column) => column.label === undefined ? String(column.key ?? '') : text(scope, column.label)), function* () {
-        for (const row of rowsValue) {
-            const record = isPlainObject(row) ? row : {};
-            yield columns.map(({ key }) => {
-                const cell = typeof key === 'string' && Object.hasOwn(record, key) ? record[key] : null;
-                return isJsonValue(cell) ? cell : null;
-            });
-        }
-    }, { columnKeys: columns.map((column) => String(column.key ?? '')) }) : null);
-}
 function renderStat(scope, component) {
     const view = scope.view;
     const raw = anyValue(scope, component.value);
     const value = typeof raw === 'number'
         ? new Intl.NumberFormat(view.locale, { maximumFractionDigits: 4 }).format(raw)
         : raw === undefined || raw === null
-            ? ''
+            ? hasCompute(component.value) ? '–' : ''
             : typeof raw === 'object'
                 ? JSON.stringify(raw)
                 : String(raw);
     const trend = typeof component.trend === 'string' ? component.trend : undefined;
     const deltaClass = trend === 'up' ? 'a2ui-delta-up' : trend === 'down' ? 'a2ui-delta-down' : 'a2ui-delta-flat';
-    return h('div', { className: 'a2ui-stat' }, h('span', { className: 'a2ui-stat-label' }, text(scope, component.label)), h('span', { className: 'a2ui-stat-value' }, value, component.unit === undefined ? null : h('span', { className: 'a2ui-stat-unit' }, text(scope, component.unit))), component.delta === undefined ? null : h('span', { className: `a2ui-stat-delta ${deltaClass}` }, text(scope, component.delta)), component.hint === undefined ? null : h('span', { className: 'a2ui-caption' }, text(scope, component.hint)));
+    return h('div', { className: component.appearance === 'plain' ? 'a2ui-stat a2ui-stat-plain' : 'a2ui-stat' }, h('span', { className: 'a2ui-stat-label' }, text(scope, component.label)), h('span', { className: 'a2ui-stat-value' }, value, component.unit === undefined ? null : h('span', { className: 'a2ui-stat-unit' }, text(scope, component.unit))), component.delta === undefined ? null : h('span', { className: `a2ui-stat-delta ${deltaClass}` }, text(scope, component.delta)), component.hint === undefined ? null : h('span', { className: 'a2ui-caption' }, text(scope, component.hint)));
 }
 function renderProgress(scope, component) {
-    const value = numberValue(scope, component.value) ?? 0;
-    const max = numberValue(scope, component.max) ?? 100;
-    const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0;
+    const resolvedValue = numberValue(scope, component.value);
+    const resolvedMax = numberValue(scope, component.max);
+    if ((resolvedValue === undefined && hasCompute(component.value)) || (resolvedMax === undefined && hasCompute(component.max))) {
+        const label = text(scope, component.label);
+        return h('div', { className: 'a2ui-progress' }, label ? h('span', null, label) : null, h('span', { className: 'a2ui-caption' }, scope.view.t('computeUnavailable')));
+    }
+    const value = resolvedValue ?? 0;
+    const max = resolvedMax ?? 100;
+    const current = max > 0 ? Math.min(max, Math.max(0, value)) : 0;
+    const ratio = max > 0 ? current / max : 0;
     const tone = typeof component.tone === 'string' ? component.tone : 'neutral';
     const percent = `${Math.round(ratio * 100)}%`;
-    return h('div', { className: 'a2ui-progress', role: 'progressbar', 'aria-valuenow': value, 'aria-valuemin': 0, 'aria-valuemax': max }, component.label === undefined && component.showValue === false
+    return h('div', { className: 'a2ui-progress', role: 'progressbar', 'aria-valuenow': current, 'aria-valuemin': 0, 'aria-valuemax': max > 0 ? max : 1 }, component.label === undefined && component.showValue === false
         ? null
         : h('div', { className: 'a2ui-progress-head' }, h('span', null, component.label === undefined ? '' : text(scope, component.label)), component.showValue === false ? null : h('span', null, percent)), h('div', { className: 'a2ui-progress-track' }, h('div', { className: `a2ui-progress-fill a2ui-tone-${tone}`, style: { width: percent } })));
 }
@@ -10193,7 +11731,7 @@ const React = require("react");
 const { h } = require("./client/h.js");
 const { validateToolArguments, applyMessageBatch } = require("./shared/validate.js");
 const { COMPONENT_BY_NAME } = require("./shared/catalog.js");
-const { interactionFor, modelFor, setInteractionState, stateKey, storeVersion, subscribeStore, writeModel } = require("./client/model-store.js");
+const { interactionFor, modelFor, readTableState, setInteractionState, stateKey, storeVersion, subscribeStore, writeModel, writeTableState } = require("./client/model-store.js");
 const { FUNCTIONS } = require("./shared/functions.js");
 const { estimateExpansion } = require("./shared/budget.js");
 const { foldStreaming } = require("./shared/stream.js");
@@ -10502,6 +12040,9 @@ function A2UIToolView(props) {
         interaction: interactionFor(keyFor(surface.surfaceId)),
         t,
         setValue: (pointer, value) => setValue(surface.surfaceId, pointer, value),
+        tableStateScope: keyFor(surface.surfaceId),
+        readTableState: (instance) => readTableState(keyFor(surface.surfaceId), instance),
+        writeTableState: (instance, state) => writeTableState(keyFor(surface.surfaceId), instance, state),
         submit: (scope, component, name, context, userMessage) => submit(surface.surfaceId, scope, component, name, context, userMessage),
         runLocal: (scope, component, call) => runLocal(surface.surfaceId, scope, component, call),
     });

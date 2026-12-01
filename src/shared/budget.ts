@@ -16,6 +16,7 @@ import { plotPointList } from './plot-data.js'
 import { resolveErrorRanges, resolveHeatmapData, resolveParetoItems, resolveRadarData, resolveTimelineEvents } from './display-data.js'
 import { automaticBinCount, resolveBoxSamples, resolveHistogramSamples } from './distribution.js'
 import { resolveDiagram } from './diagram.js'
+import { resolveSankey } from './sankey.js'
 import type { Violation } from './schema.js'
 import type { SurfaceState } from './validate.js'
 
@@ -62,8 +63,9 @@ function dataUnitsOf(
     const data = resolveRadarData(component, context, `/components/${component.id}`)
     return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue
   }
-  if (name === 'Diagram') {
-    const data = resolveDiagram(component, context, `/components/${component.id}`)
+  if (name === 'Diagram' || name === 'SankeyChart') {
+    const path = `/components/${component.id}`
+    const data = name === 'Diagram' ? resolveDiagram(component, context, path) : resolveSankey(component, context, path)
     return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue
   }
   if (name === 'BoxPlot' || name === 'Histogram') {

@@ -10,6 +10,7 @@ import type { A2UIComponent, SurfaceState } from '../shared/validate.js'
 import { expandTemplate, resolveBoolean, resolveNumber, resolveString, resolveStringList, resolveValue, type ResolveContext, type TemplateItem } from '../shared/binding.js'
 import { LIMITS } from '../shared/limits.js'
 import type { JsonValue } from '../shared/json.js'
+import type { TableViewState } from './table.js'
 
 /** Interaction state of one surface card. */
 export interface InteractionState {
@@ -29,6 +30,9 @@ export interface SurfaceView {
   readonly interaction: InteractionState
   readonly t: (key: string) => string
   readonly setValue: (pointer: string, value: JsonValue) => void
+  readonly tableStateScope?: string
+  readonly readTableState?: (instance: string) => TableViewState | undefined
+  readonly writeTableState?: (instance: string, state: TableViewState) => void
   /**
    * Send an `action.event` to the agent. The scope matters: a template row's
    * action context resolves relative paths against that row's item.
@@ -47,6 +51,7 @@ export interface SurfaceView {
 /** A render scope: the surface plus an optional template item. */
 export interface Scope {
   readonly view: SurfaceView
+  readonly instanceKey?: string
   readonly item?: JsonValue
   readonly index?: number
 }

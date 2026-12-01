@@ -26,7 +26,7 @@ conversation.send("[A2UI action] …")  →  current session → agent
 ```
 
 - **Host** — registers `a2ui` and `a2ui_catalog`, injects the guidance section, validates the payload with the shared validator, and stores a replay copy in the tool result meta.
-- **Session log** — the only source of truth. A card is derived from its own tool call; there is no plugin-private store.
+- **Session log** — source of truth for the authored snapshot. A bounded in-memory surface cache preserves local form edits, action status and table controls across the process-row and turn-tail views.
 - **Client** — registers a `tool.call.toolview` view and a turn-tail view, folds the call's messages with `applyMessageBatch`, and renders the component tree against a local (copy-on-write) data model.
 
 ## Validation pipeline
@@ -41,6 +41,14 @@ conversation.send("[A2UI action] …")  →  current session → agent
 6. Safety: no HTML, no `eval`, URL admission, regex static safety check, iterative deep-JSON check.
 
 A validation failure is reported with a JSON path. The renderer additionally degrades unknown or invalid content to a readable placeholder rather than throwing.
+
+## Composition and reactivity
+
+`compute` enters through the shared binding resolver. It parses only a literal arithmetic expression, resolves declared variables in the current model and template scope, and returns a finite scalar. The bounded cache stores compiled formulas; no derived results are written to the Data Model. Extension calls are validated in both the settled path and the streaming component checks.
+
+`Conditional` distinguishes true, false and indeterminate values. The renderer mounts children only for true; shared graph validation and resource estimation traverse the referenced children for every condition. Individual bound edits remain in the surface model, while table filters and sorting remain in the bounded view-state cache.
+
+The table pipeline applies the 500-row display limit, submitted search and filters, sorting, then display folding. The view-state cache keeps draft filters, applied filters, sorting and expansion through the process-row to turn-tail handover. Filtered export uses the sorted matches before folding. Complete export reads the source rows directly.
 
 ## Surface folding
 

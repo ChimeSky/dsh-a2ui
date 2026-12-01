@@ -19,6 +19,9 @@ import {
   bool,
   childList,
   childRef,
+  checkNestedCompute,
+  isDataBinding,
+  isFunctionCall,
   dynBool,
   dynNum,
   dynNumList,
@@ -42,6 +45,9 @@ import { checkHeatmapScale, HEATMAP_SCALES, heatmapLabelInput, heatmapValueInput
 
 import { distributionSampleInput } from './distribution.js'
 import { DIAGRAM_DIRECTIONS, DIAGRAM_MODES, diagramNodeInput, diagramEdgeInput } from './diagram.js'
+import { sankeyNodeInput, sankeyEdgeInput } from './sankey.js'
+import { COMPUTE_FUNCTION } from './compute.js'
+import { checkCondition } from './conditional.js'
 
 /** The official v1.0 basic catalog id. */
 export const BASIC_CATALOG_ID = 'https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json'
@@ -90,6 +96,7 @@ const checks = arr(
 
 const justifyEnum = ['start', 'center', 'end', 'stretch', 'spaceAround', 'spaceBetween', 'spaceEvenly'] as const
 const alignEnum = ['start', 'center', 'end', 'stretch'] as const
+const layoutSpaces = ['none', 'sm', 'md', 'lg'] as const
 
 /* ------------------------------------------------------------------ */
 /* Official basic catalog                                              */
@@ -384,6 +391,40 @@ const EXTENSION_COMPONENTS: readonly ComponentSpec[] = [
     childStyle: 'list',
   },
   {
+    name: 'Box',
+    origin: 'extension',
+    summary: 'A plain container with optional theme treatments and controlled spacing.',
+    properties: {
+      children: childList, direction: str({ enum: ['row', 'column'] }), align: str({ enum: alignEnum }),
+      justify: str({ enum: ['start', 'center', 'end', 'spaceBetween'] }),
+      padding: str({ enum: layoutSpaces }), gap: str({ enum: layoutSpaces }),
+      border: bool, radius: str({ enum: ['none', 'sm', 'md'] }),
+      background: str({ enum: ['transparent', 'subtle', 'accent', 'success', 'warning', 'danger'] }),
+      weight,
+    },
+    required: ['children'],
+    childStyle: 'list',
+  },
+  {
+    name: 'Grid',
+    origin: 'extension',
+    summary: 'A responsive 1–4 column layout that reduces columns in narrower containers.',
+    properties: {
+      children: childList, columns: num({ min: 1, max: 4, integer: true }),
+      gap: str({ enum: layoutSpaces }), align: str({ enum: alignEnum }), weight,
+    },
+    required: ['children'],
+    childStyle: 'list',
+  },
+  {
+    name: 'Conditional',
+    origin: 'extension',
+    summary: 'Shows children when a bound boolean or a strict condition is true.',
+    properties: { when: checkCondition, children: childList, weight },
+    required: ['when', 'children'],
+    childStyle: 'list',
+  },
+  {
     name: 'Table',
     origin: 'extension',
     summary: `A data table with rows keyed by column key. Up to the first ${LIMITS.maxTableRows} rows can be viewed.`,
@@ -404,6 +445,9 @@ const EXTENSION_COMPONENTS: readonly ComponentSpec[] = [
         { min: 1, max: 24 },
       ),
       rows: dynValue,
+      search: bool,
+      filters: arr(obj({ column: str({ minLength: 1 }), kind: str({ enum: ['category', 'range'] }) },
+        { required: ['column', 'kind'] }), { max: 6 }),
       caption: dynStr,
       striped: bool,
       emptyText: dynStr,
@@ -412,6 +456,18 @@ const EXTENSION_COMPONENTS: readonly ComponentSpec[] = [
     },
     required: ['columns', 'rows'],
     childStyle: 'none',
+    check: (component, path, out) => {
+      if (!Array.isArray(component.filters) || !Array.isArray(component.columns)) return
+      const keys = new Set(component.columns.filter(isPlainObject).map(({ key }) => key))
+      const seen = new Set<string>()
+      for (const [index, filter] of component.filters.entries()) {
+        if (!isPlainObject(filter) || typeof filter.column !== 'string') continue
+        const at = `${path}/filters/${index}/column`
+        if (!keys.has(filter.column)) fail(out, at, 'must name a declared column key')
+        else if (seen.has(filter.column)) fail(out, at, 'each column can have only one filter')
+        seen.add(filter.column)
+      }
+    },
   },
   {
     name: 'BarChart',
@@ -474,6 +530,14 @@ const EXTENSION_COMPONENTS: readonly ComponentSpec[] = [
       caption: dynStr,
       weight,
     },
+    required: ['nodes', 'edges'],
+    childStyle: 'none',
+  },
+  {
+    name: 'SankeyChart',
+    origin: 'extension',
+    summary: 'A left-to-right weighted flow chart. Each edge uses from, to and a nonnegative value.',
+    properties: { nodes: sankeyNodeInput, edges: sankeyEdgeInput, unit: dynStr, caption: dynStr, weight },
     required: ['nodes', 'edges'],
     childStyle: 'none',
   },
@@ -542,11 +606,12 @@ const EXTENSION_COMPONENTS: readonly ComponentSpec[] = [
   {
     name: 'Stat',
     origin: 'extension',
-    summary: 'A KPI tile: label, value, optional unit, delta and trend.',
+    summary: 'A KPI with optional unit and trend; appearance:"plain" fits into an existing group.',
     properties: {
       label: dynStr,
       value: dynValue,
       unit: dynStr,
+      appearance: str({ enum: ['tile', 'plain'] }),
       delta: dynStr,
       trend: str({ enum: ['up', 'down', 'flat'] }),
       hint: dynStr,
@@ -590,7 +655,12 @@ const EXTENSION_COMPONENTS: readonly ComponentSpec[] = [
         ),
         { min: 1, max: LIMITS.maxSeries },
       ),
-      variables: dynValue,
+      variables: (value, path, out, context) => {
+        dynValue(value, path, out, context)
+        if (isPlainObject(value) && !isDataBinding(value) && !isFunctionCall(value)) {
+          for (const [key, entry] of Object.entries(value)) checkNestedCompute(entry, `${path}/${key}`, out, context)
+        }
+      },
       xMin: num(),
       xMax: num(),
       yMin: num(),
@@ -713,7 +783,7 @@ export const BASIC_FUNCTION_NAMES = [
   '@index',
 ] as const
 
-for (const name of BASIC_FUNCTION_NAMES) knownFunctions.add(name)
+for (const name of [...BASIC_FUNCTION_NAMES, COMPUTE_FUNCTION]) knownFunctions.add(name)
 
 /* ------------------------------------------------------------------ */
 /* Model-facing documentation                                          */
@@ -747,18 +817,21 @@ export function describeCatalog(detail: 'brief' | 'full' = 'full'): string {
   }
   if (detail === 'full') {
     lines.push('')
-    lines.push('Values: a property that takes DynamicString/DynamicNumber/DynamicBoolean may be a literal, a data binding {"@path":"/json/pointer"}, or a function call {"@call":"name","args":{...}}.')
-    lines.push(`Functions: ${BASIC_FUNCTION_NAMES.join(', ')}.`)
-    lines.push('Child references: Card/Button take "child"; Row/Column/List/Section take "children" (array of ids, or {"componentId","path"} for a data-model list); Tabs take "tabs":[{"title","child"}]; Modal takes "trigger" and "content".')
+    lines.push('Dynamic values can be literals, {"@path":"/json/pointer"}, or {"@call":"name","args":{...}}.')
+    lines.push(`Functions: ${BASIC_FUNCTION_NAMES.join(', ')}. Extension function: ${COMPUTE_FUNCTION}.`)
+    lines.push('compute: {"@call":"compute","args":{"expression":"n * price","variables":{"n":{"@path":"/quantity"},"price":0.03}}}. Use the scalar in Plot variables, numeric properties, formatNumber or formatCurrency.')
+    lines.push('Conditional uses children with when: boolean, @path, {op:"eq|ne|lt|lte|gt|gte|includes",left,right}, {op:"not",value}, or {op:"and|or",values:[...]}. Operands may use compute. Unknown stays hidden.')
+    lines.push('Child references: Card/Button take "child"; Row/Column/List/Section/Conditional/Box/Grid take "children" (array of ids, or {"componentId","path"} for a data-model list); Tabs take "tabs":[{"title","child"}]; Modal takes "trigger" and "content".')
     lines.push('Actions: {"event":{"name":"submit","userMessage":"...","context":{"field":{"@path":"/field"}}}} sends an action to you; {"functionCall":{...}} runs locally.')
-    lines.push('Layout: positive "weight" lets siblings share available space along their parent flex layout. Use it for widths in Row or horizontal List, and for heights in Column or vertical List.')
+    lines.push('Layout: positive "weight" lets siblings share available space in Row, Column or List. Grid columns:1–4 shrink with container width. Box defaults to transparent; padding and gap take none/sm/md/lg. Use Stat appearance:"plain" inside a group.')
     lines.push(`Row/Column "justify" values: ${justifyEnum.join(', ')}. The CSS spellings space-around, space-between and space-evenly are accepted as aliases.`)
-    lines.push(`Table rows are objects keyed by column key. The table makes only the first ${LIMITS.maxTableRows} rows available when there are more.`)
+    lines.push(`Table rows are objects keyed by column key. The first ${LIMITS.maxTableRows} rows can be searched, filtered and sorted. Opt in with search:true and filters:[{column:"key",kind:"category"|"range"}]. Use the built-in Search button to apply filters. Filtered export includes all matches; complete export keeps source order.`)
     lines.push('BarChart/LineChart: categories and series values may bind to data. Supply one value per category in the same order, use null for gaps, and keep real zeros.')
     lines.push('BarChart error bars: vertical ordinary and grouped series accept errorBars:[{lower,upper},null,...] or a bound array, one slot per category. Bounds are absolute and must contain the bar value. Set errorLabel to the known meaning, e.g. "95% CI".')
     lines.push('ParetoChart: items:[{label,value}] or a bound array, with nonnegative values and a common unit in valueSuffix. The chart sorts items and calculates cumulative share.')
     lines.push('RadarChart: axes:["Speed","Quality","Cost"] and series:[{label,values:[72,90,null]}]. Each axis uses one shared scale (min 0, max 100 by default). Score arrays and axes may bind with @path. Use null for missing scores; they leave a gap.')
     lines.push(`Diagram: use mode:"flow" for steps or "relationship" for connected entities. nodes:[{id:"start",label:"Start",kind:"start"},{id:"next",label:"Next"}], edges:[{from:"start",to:"next",label:"Continue"}]; define both endpoints in nodes. Node kinds: start, end, step, decision. Direction TB (default) or LR. Edges may set directed:true/false (default true in flow, false in relationship). Arrays may bind with @path. Limits: ${LIMITS.maxDiagramNodes} nodes, ${LIMITS.maxDiagramEdges} edges, ${LIMITS.maxDiagramParallelEdges} per pair.`)
+    lines.push(`SankeyChart: nodes:[{id,label,color?}] and edges:[{from,to,value}] accept @path. Use unique node IDs, existing endpoints, no cycles and nonnegative amounts. color is #RGB or #RRGGBB. Optional unit; share is relative to source outflow. Limits: ${LIMITS.maxSankeyNodes} nodes, ${LIMITS.maxSankeyEdges} edges.`)
     lines.push(`BoxPlot: series:[{label:"Group A",values:[3,4,4,5,20]}] or use {"@path":"/samples"} for each values array. Quartiles and 1.5×IQR whiskers are computed locally. Use null for missing samples; keep real zeros.`)
     lines.push(`Histogram: values:[0,1,1,2] or bind a raw sample array. An optional integer bins (1–${LIMITS.maxHistogramBins}) sets the requested number of equal-width intervals. Omit bins for an automatic count. Both distribution components accept at most ${LIMITS.maxDistributionSamples} samples per array and may set valueSuffix for units.`)
     lines.push('Plot: scatter points are exact numeric coordinates. Only scatter-only plots can omit both xMin and xMax. xLabel and yLabel can include units.')

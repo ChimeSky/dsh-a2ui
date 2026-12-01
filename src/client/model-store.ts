@@ -14,13 +14,16 @@
 import type { JsonValue } from '../shared/json.js'
 import { pointerWrite } from '../shared/json.js'
 import type { InteractionState } from './context.js'
+import type { TableViewState } from './table.js'
 
 /** Entries kept before the oldest is dropped. */
 const MAX_ENTRIES = 200
+const MAX_TABLES_PER_SURFACE = 32
 
 export interface SurfaceEntry {
   model: JsonValue
   interaction: InteractionState
+  tables?: Map<string, TableViewState>
 }
 
 const entries = new Map<string, SurfaceEntry>()
@@ -74,6 +77,23 @@ export function modelFor(key: string, seed: JsonValue): JsonValue {
   entries.set(key, { model: seed, interaction: { state: 'idle' } })
   evict()
   return seed
+}
+
+/** Table controls are transient view state shared across the two copies of a surface. */
+export function readTableState(key: string, instance: string): TableViewState | undefined {
+  return entries.get(key)?.tables?.get(instance)
+}
+
+export function writeTableState(key: string, instance: string, value: TableViewState): void {
+  const entry = entries.get(key)
+  if (entry === undefined) return
+  const tables = entry.tables ??= new Map()
+  tables.delete(instance)
+  tables.set(instance, value)
+  if (tables.size > MAX_TABLES_PER_SURFACE) {
+    const oldest = tables.keys().next()
+    if (!oldest.done) tables.delete(oldest.value)
+  }
 }
 
 /** The current action state for a card. */

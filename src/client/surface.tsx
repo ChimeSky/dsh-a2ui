@@ -15,8 +15,10 @@ import * as React from 'react'
 import { h } from './h.js'
 import type { A2UIComponent } from '../shared/validate.js'
 import { COMPONENT_BY_NAME, resolveCatalogId } from '../shared/catalog.js'
+import { evaluateCondition } from '../shared/conditional.js'
+import { hasCompute } from '../shared/schema.js'
 import { LIMITS } from '../shared/limits.js'
-import { isJsonValue, isPlainObject, type JsonValue } from '../shared/json.js'
+import type { JsonValue } from '../shared/json.js'
 import { safeMediaUrl, safeSvgPath } from '../shared/url.js'
 import {
   accessibilityAttributes,
@@ -26,6 +28,7 @@ import {
   templateItems,
   text,
   weightStyle,
+  resolveContext,
   type Scope,
   type SurfaceView,
 } from './context.js'
@@ -37,7 +40,16 @@ import { HeatmapView, TimelineView } from './display.js'
 import { FramePlayerView } from './player.js'
 import { BoxPlotView, HistogramView } from './distribution.js'
 import { DiagramView } from './diagram.js'
-import { dataExport } from './data-export.js'
+import { SankeyView } from './sankey.js'
+import { TableView } from './table.js'
+
+const LAYOUT_SPACING: Record<string, string> = {
+  none: '0px', sm: 'var(--a2ui-space-xs)', md: 'var(--a2ui-gap)', lg: 'var(--a2ui-panel-padding)',
+}
+
+function layoutSpacing(value: unknown, fallback: string): string {
+  return typeof value === 'string' && Object.hasOwn(LAYOUT_SPACING, value) ? LAYOUT_SPACING[value] : fallback
+}
 
 const JUSTIFY: Record<string, string> = {
   start: 'flex-start',
@@ -167,10 +179,11 @@ function renderById(
   // A nested child inside a template row inherits the row's item, so a `Text`
   // three levels below the template still resolves `{"@path": "title"}` against
   // that row. Only the component that *renders the template* gets a new scope.
-  const nextScope: Scope =
-    itemScope === undefined
-      ? { view: scope.view, item: scope.item, index: scope.index }
-      : { view: scope.view, item: itemScope.item, index: itemScope.index }
+  const nextScope: Scope = {
+    view: scope.view, item: itemScope === undefined ? scope.item : itemScope.item,
+    index: itemScope === undefined ? scope.index : itemScope.index,
+    instanceKey: `${scope.instanceKey ?? ''}/${key}:${id.length}:${id}`,
+  }
   return h(ComponentNode, { key, component, scope: nextScope, depth })
 }
 
@@ -191,15 +204,17 @@ function ComponentNode(props: { component: A2UIComponent; scope: Scope; depth: n
         : h('div', { className: 'a2ui-stack', style: { flexGrow: style.flexGrow as number, flexBasis: 0, minWidth: 0 } }, element)
 
   switch (component.component) {
-    case 'Text':
+    case 'Text': {
+      const value = text(scope, component.text)
       return wrap(
         renderText(
-          text(scope, component.text),
+          value === '' && hasCompute(component.text) ? '–' : value,
           component.variant === 'caption' ? 'caption' : 'body',
           component.id,
           typeof a11y['aria-label'] === 'string' ? a11y['aria-label'] : undefined,
         ),
       )
+    }
     case 'Image': {
       const url = safeMediaUrl(text(scope, component.url), true)
       if (url === undefined) return wrap(fallback(scope, view.t('imageFailed')))
@@ -234,6 +249,35 @@ function ComponentNode(props: { component: A2UIComponent; scope: Scope; depth: n
       return wrap(h('div', { className: 'a2ui-row', style: layoutStyle(component, 'row'), ...a11y }, ...renderChildren(scope, component, depth)))
     case 'Column':
       return wrap(h('div', { className: 'a2ui-stack', style: layoutStyle(component, 'column'), ...a11y }, ...renderChildren(scope, component, depth)))
+    case 'Box': {
+      const row = component.direction === 'row'
+      return wrap(h('div', {
+        className: 'a2ui-box',
+        'data-background': component.background,
+        'data-border': component.border === true ? '' : undefined,
+        'data-radius': component.radius,
+        style: {
+          flexDirection: row ? 'row' : 'column', flexWrap: row ? 'wrap' : 'nowrap',
+          alignItems: typeof component.align === 'string' ? ALIGN[component.align] : 'stretch',
+          justifyContent: typeof component.justify === 'string' ? JUSTIFY[component.justify] : 'flex-start',
+          gap: layoutSpacing(component.gap, 'var(--a2ui-gap)'),
+          padding: layoutSpacing(component.padding, '0px'),
+        },
+        ...a11y,
+      }, ...renderChildren(scope, component, depth)))
+    }
+    case 'Grid': {
+      const columns = typeof component.columns === 'number' ? component.columns : 2
+      const style = {
+        '--a2ui-grid-medium': Math.min(columns, 2),
+        '--a2ui-grid-wide': Math.min(columns, 3),
+        '--a2ui-grid-full': columns,
+        gap: layoutSpacing(component.gap, 'var(--a2ui-gap)'),
+        alignItems: typeof component.align === 'string' ? component.align : 'stretch',
+      } as React.CSSProperties
+      return wrap(h('div', { className: 'a2ui-grid-host' },
+        h('div', { className: 'a2ui-grid-layout', style, ...a11y }, ...renderChildren(scope, component, depth))))
+    }
     case 'Section': {
       const title = text(scope, component.title)
       const description = component.description === undefined ? '' : text(scope, component.description)
@@ -289,8 +333,12 @@ function ComponentNode(props: { component: A2UIComponent; scope: Scope; depth: n
       return wrap(h(SliderView, { component, scope }))
     case 'DateTimeInput':
       return wrap(h(DateTimeInputView, { component, scope }))
+    case 'Conditional':
+      return evaluateCondition(component.when, resolveContext(scope)) === true
+        ? h('div', { className: 'a2ui-stack a2ui-conditional', style, ...a11y }, ...renderChildren(scope, component, depth))
+        : null
     case 'Table':
-      return wrap(h(TableView, { component, scope }))
+      return wrap(h(TableView, { key: view.tableStateScope, component, scope }))
     case 'Stat':
       return wrap(renderStat(scope, component))
     case 'Progress':
@@ -303,6 +351,8 @@ function ComponentNode(props: { component: A2UIComponent; scope: Scope; depth: n
       return wrap(h(RadarChartView, { component, scope }))
     case 'Diagram':
       return wrap(h(DiagramView, { component, scope }))
+    case 'SankeyChart':
+      return wrap(h(SankeyView, { component, scope }))
     case 'BoxPlot':
       return wrap(h(BoxPlotView, { component, scope }))
     case 'Histogram':
@@ -331,10 +381,6 @@ function TabsView(props: { component: A2UIComponent; scope: Scope; depth: number
 
 function ModalView(props: { component: A2UIComponent; scope: Scope; depth: number }): ReturnType<typeof h> {
   return renderModal(props.scope, props.component, props.depth)
-}
-
-function TableView(props: { component: A2UIComponent; scope: Scope }): ReturnType<typeof h> {
-  return renderTable(props.scope, props.component)
 }
 
 function renderTabs(scope: Scope, component: A2UIComponent, depth: number): ReturnType<typeof h> {
@@ -513,186 +559,6 @@ function renderModal(scope: Scope, component: A2UIComponent, depth: number): Ret
   )
 }
 
-function formatCell(value: unknown, column: Record<string, unknown>, locale: string): string {
-  if (value === undefined || value === null) return ''
-  const format = typeof column.format === 'string' ? column.format : 'text'
-  const numeric =
-    typeof value === 'number'
-      ? value
-      : typeof value === 'string' && value.trim() !== '' && Number.isFinite(Number(value))
-        ? Number(value)
-        : undefined
-  const decimals = typeof column.decimals === 'number' ? Math.max(0, Math.min(6, Math.trunc(column.decimals))) : undefined
-  if (format === 'number' && numeric !== undefined) {
-    try {
-      return new Intl.NumberFormat(locale, { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? 2 }).format(numeric)
-    } catch {
-      return String(numeric)
-    }
-  }
-  if (format === 'percent' && numeric !== undefined) {
-    try {
-      return new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: decimals ?? 1, maximumFractionDigits: decimals ?? 1 }).format(numeric)
-    } catch {
-      return `${String(numeric)}%`
-    }
-  }
-  if (format === 'currency' && numeric !== undefined) {
-    const currency = typeof column.currency === 'string' ? column.currency.toUpperCase() : ''
-    if (/^[A-Z]{3}$/u.test(currency)) {
-      try {
-        return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(numeric)
-      } catch {
-        return String(numeric)
-      }
-    }
-  }
-  if (format === 'date') {
-    const date = new Date(typeof value === 'number' ? value : String(value))
-    if (!Number.isNaN(date.getTime())) {
-      try {
-        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date)
-      } catch {
-        return String(value)
-      }
-    }
-  }
-  if (typeof value === 'object') {
-    try {
-      return JSON.stringify(value)
-    } catch {
-      return ''
-    }
-  }
-  return String(value)
-}
-
-function renderTable(scope: Scope, component: A2UIComponent): ReturnType<typeof h> {
-  const view = scope.view
-  const columns = (Array.isArray(component.columns) ? component.columns : []).slice(0, 24) as Array<Record<string, unknown>>
-  const rowsValue = anyValue(scope, component.rows)
-  const totalRows = Array.isArray(rowsValue) ? rowsValue.length : 0
-  const rows = Array.isArray(rowsValue) ? rowsValue.slice(0, LIMITS.maxTableRows) : []
-  const truncated = totalRows > rows.length
-  const [expanded, setExpanded] = React.useState(false)
-  const [sort, setSort] = React.useState<{ key: string; dir: 1 | -1 } | null>(null)
-  // Sorting is local: it reorders the rows already in the data model and never
-  // asks the agent for anything.
-  const sortedRows = React.useMemo(() => {
-    if (sort === null) return rows
-    const key = sort.key
-    const value = (row: unknown): unknown => (row !== null && typeof row === 'object' ? (row as Record<string, unknown>)[key] : undefined)
-    return rows.slice().sort((left, right) => {
-      const a = value(left)
-      const b = value(right)
-      const an = typeof a === 'number' ? a : Number(a)
-      const bn = typeof b === 'number' ? b : Number(b)
-      if (Number.isFinite(an) && Number.isFinite(bn)) return (an - bn) * sort.dir
-      return String(a ?? '').localeCompare(String(b ?? ''), view.locale) * sort.dir
-    })
-  }, [rows, sort, view.locale])
-  const toggleSort = (key: string): void => {
-    setSort((previous) => {
-      if (previous === null || previous.key !== key) return { key, dir: 1 }
-      return previous.dir === 1 ? { key, dir: -1 } : null
-    })
-  }
-  const visible = expanded ? sortedRows : sortedRows.slice(0, 40)
-  const showRows = view.t(truncated ? 'tableShowAvailable' : 'showAll')
-  const caption = component.caption === undefined ? null : h('p', { className: 'a2ui-caption' }, text(scope, component.caption))
-  if (rows.length === 0) {
-    return h('div', { className: 'a2ui-stack' }, caption, h('p', { className: 'a2ui-caption' }, view.t('tableEmpty')))
-  }
-  return h(
-    'div',
-    { className: 'a2ui-stack' },
-    caption,
-    truncated
-      ? h('p', { className: 'a2ui-caption' }, view.t('tableRowLimit').replace('{limit}', String(rows.length)).replace('{total}', String(totalRows)))
-      : null,
-    h(
-      'div',
-      { className: 'a2ui-table-wrap', style: typeof component.height === 'number' ? { maxHeight: `${component.height}px` } : undefined },
-      h(
-        'table',
-        { className: 'a2ui-table' },
-        h(
-          'thead',
-          null,
-          h(
-            'tr',
-            null,
-            ...columns.map((column, index) => {
-              const key = typeof column.key === 'string' ? column.key : ''
-              const active = sort?.key === key ? sort.dir : undefined
-              return h(
-                'th',
-                {
-                  key: `h${index}`,
-                  scope: 'col',
-                  'aria-sort': active === undefined ? 'none' : active === 1 ? 'ascending' : 'descending',
-                  style: {
-                    textAlign: column.align === 'end' ? 'right' : column.align === 'center' ? 'center' : 'left',
-                    ...(typeof column.width === 'number' ? { minWidth: `${Math.max(24, Math.min(800, column.width))}px` } : {}),
-                  },
-                },
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'a2ui-th-sort',
-                    onClick: key === '' ? undefined : () => toggleSort(key),
-                    title: view.t('sortHint'),
-                  },
-                  column.label === undefined ? String(column.key ?? '') : text(scope, column.label),
-                  active === undefined ? null : h('span', { className: 'a2ui-th-arrow', 'aria-hidden': true }, active === 1 ? '▲' : '▼'),
-                ),
-              )
-            }),
-          ),
-        ),
-        h(
-          'tbody',
-          null,
-          ...visible.map((row, rowIndex) => {
-            const record = row !== null && typeof row === 'object' ? (row as Record<string, unknown>) : {}
-            return h(
-              'tr',
-              { key: `r${rowIndex}` },
-              ...columns.map((column, columnIndex) => {
-                const key = typeof column.key === 'string' ? column.key : ''
-                const value = record[key]
-                const isNumeric = typeof value === 'number' || column.format === 'number' || column.format === 'currency' || column.format === 'percent'
-                return h(
-                  'td',
-                  { key: `c${columnIndex}`, className: isNumeric ? 'a2ui-num' : undefined, style: { textAlign: column.align === 'end' ? 'right' : column.align === 'center' ? 'center' : 'left' } },
-                  formatCell(value, column, view.locale),
-                )
-              }),
-            )
-          }),
-        ),
-      ),
-    ),
-    rows.length > 40
-      ? h('button', { type: 'button', className: 'a2ui-btn a2ui-btn-borderless', onClick: () => setExpanded(!expanded) }, expanded ? view.t('showLess') : `${showRows} (${rows.length})`)
-      : null,
-    Array.isArray(rowsValue) ? dataExport(scope, component,
-      columns.map((column) => column.label === undefined ? String(column.key ?? '') : text(scope, column.label)),
-      function* () {
-        for (const row of rowsValue) {
-          const record = isPlainObject(row) ? row : {}
-          yield columns.map(({ key }) => {
-            const cell = typeof key === 'string' && Object.hasOwn(record, key) ? record[key] : null
-            return isJsonValue(cell) ? cell : null
-          })
-        }
-      },
-      { columnKeys: columns.map((column) => String(column.key ?? '')) },
-    ) : null,
-  )
-}
-
 function renderStat(scope: Scope, component: A2UIComponent): ReturnType<typeof h> {
   const view = scope.view
   const raw = anyValue(scope, component.value)
@@ -700,7 +566,7 @@ function renderStat(scope: Scope, component: A2UIComponent): ReturnType<typeof h
     typeof raw === 'number'
       ? new Intl.NumberFormat(view.locale, { maximumFractionDigits: 4 }).format(raw)
       : raw === undefined || raw === null
-        ? ''
+        ? hasCompute(component.value) ? '–' : ''
         : typeof raw === 'object'
           ? JSON.stringify(raw)
           : String(raw)
@@ -708,7 +574,7 @@ function renderStat(scope: Scope, component: A2UIComponent): ReturnType<typeof h
   const deltaClass = trend === 'up' ? 'a2ui-delta-up' : trend === 'down' ? 'a2ui-delta-down' : 'a2ui-delta-flat'
   return h(
     'div',
-    { className: 'a2ui-stat' },
+    { className: component.appearance === 'plain' ? 'a2ui-stat a2ui-stat-plain' : 'a2ui-stat' },
     h('span', { className: 'a2ui-stat-label' }, text(scope, component.label)),
     h('span', { className: 'a2ui-stat-value' }, value, component.unit === undefined ? null : h('span', { className: 'a2ui-stat-unit' }, text(scope, component.unit))),
     component.delta === undefined ? null : h('span', { className: `a2ui-stat-delta ${deltaClass}` }, text(scope, component.delta)),
@@ -717,14 +583,22 @@ function renderStat(scope: Scope, component: A2UIComponent): ReturnType<typeof h
 }
 
 function renderProgress(scope: Scope, component: A2UIComponent): ReturnType<typeof h> {
-  const value = numberValue(scope, component.value) ?? 0
-  const max = numberValue(scope, component.max) ?? 100
-  const ratio = max > 0 ? Math.max(0, Math.min(1, value / max)) : 0
+  const resolvedValue = numberValue(scope, component.value)
+  const resolvedMax = numberValue(scope, component.max)
+  if ((resolvedValue === undefined && hasCompute(component.value)) || (resolvedMax === undefined && hasCompute(component.max))) {
+    const label = text(scope, component.label)
+    return h('div', { className: 'a2ui-progress' }, label ? h('span', null, label) : null,
+      h('span', { className: 'a2ui-caption' }, scope.view.t('computeUnavailable')))
+  }
+  const value = resolvedValue ?? 0
+  const max = resolvedMax ?? 100
+  const current = max > 0 ? Math.min(max, Math.max(0, value)) : 0
+  const ratio = max > 0 ? current / max : 0
   const tone = typeof component.tone === 'string' ? component.tone : 'neutral'
   const percent = `${Math.round(ratio * 100)}%`
   return h(
     'div',
-    { className: 'a2ui-progress', role: 'progressbar', 'aria-valuenow': value, 'aria-valuemin': 0, 'aria-valuemax': max },
+    { className: 'a2ui-progress', role: 'progressbar', 'aria-valuenow': current, 'aria-valuemin': 0, 'aria-valuemax': max > 0 ? max : 1 },
     component.label === undefined && component.showValue === false
       ? null
       : h(
