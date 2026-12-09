@@ -155,7 +155,7 @@ export function dataExport(
   dataset?: ExportDataset,
   label?: string,
 ): ReturnType<typeof h> | null {
-  return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset, label })
+  return scope.view.streaming || scope.view.dataExport === false ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset, label })
 }
 
 /** Export a graph as structural JSON or tabular edge rows through the same control. */
@@ -163,9 +163,9 @@ export function graphExport(
   scope: Scope, component: A2UIComponent,
   columns: readonly string[], rows: () => Iterable<DataRow>, document: () => Record<string, JsonValue>,
 ): ReturnType<typeof h> | null {
-  return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, document })
+  return scope.view.streaming || scope.view.dataExport === false ? null : h(DataExport, { scope, component, columns, rows, document })
 }
 
 export function jsonExport(scope: Scope, component: A2UIComponent, document: () => Record<string, JsonValue>): ReturnType<typeof h> | null {
-  return scope.view.streaming ? null : h(DataExport, { scope, component, document })
+  return scope.view.streaming || scope.view.dataExport === false ? null : h(DataExport, { scope, component, document })
 }

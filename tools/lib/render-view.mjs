@@ -91,6 +91,7 @@ export function toolDelta(seq, id, argumentsDelta, { name, attemptId = 'attempt'
  *   receives the exact queued text. Defaults to rejecting ("no open session").
  * @param options.openSessions session ids whose scope resolves; defaults to all.
  * @param options.eventSource lookup of an already open Session's event source.
+ * @param options.configForms native settings service used by the bundle preferences slot.
  */
 export function loadView(options = {}) {
   const bundlePath = options.bundlePath ?? path.join(ROOT, 'client.js')
@@ -124,9 +125,12 @@ export function loadView(options = {}) {
     effect(factory) {
       factory()
     },
+    inject(_services, mount) {
+      if (options.configForms) mount({ ...this, configForms: options.configForms })
+    },
     slots: {
       inject(_key, callback) {
-        callback()
+        return callback()
       },
       register(options2, component) {
         registered.push({ options: options2, component })

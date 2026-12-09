@@ -99,6 +99,57 @@ test('validates bubble sizes in literal and bound points and limits regression t
     /\/plots\/0\/regression$/u)
 })
 
+test('compact Table validates column keys and every row for literal and bound data', () => {
+  const columns = [{ key: 'name', label: 'Name' }, { key: 'score', label: 'Score' }]
+  const table = { id: 'root', component: 'Table', columns, rowFormat: 'array' }
+  const args = (rows, bound = false, overrides = {}) => ({ messages: [card({
+    components: [{ ...table, rows: bound ? { '@path': '/rows' } : rows, ...overrides }],
+    dataModel: bound ? { rows } : {},
+  })] })
+  for (const bound of [false, true]) {
+    assert.equal(validateToolArguments(args([['A', 0], ['B', null], [false, { '@path': '/literal' }]], bound)).ok, true)
+    for (const row of [['B'], ['B', 2, 3], { name: 'B', score: 2 }, null]) {
+      const result = validateToolArguments(args([['A', 0], row], bound))
+      assert.equal(result.ok, false)
+      assert.match(result.errors[0].path, /\/rows\/1$/u)
+      assert.match(result.errors[0].message, /array of 2 cells/u)
+    }
+    assert.match(validateToolArguments(args(null, bound)).errors[0].path, /\/rows$/u)
+  }
+  const duplicate = validateToolArguments(args([['A', 1]], false, { columns: [columns[0], columns[0]] }))
+  assert.match(duplicate.errors[0].path, /\/columns\/1\/key$/u)
+  const oversized = Array.from({ length: LIMITS.maxExpandedDataUnits + 1 }, () => ['A', 0])
+  assert.match(validateToolArguments(args(oversized, true)).errors[0].message, /renders more than/u)
+
+  const legacy = { id: 'root', component: 'Table', columns, rows: [{ name: 'A' }] }
+  assert.equal(validateToolArguments({ messages: [card({ components: [legacy] })] }).ok, true)
+})
+
+test('Plot tuples preserve per-series validation for literal and bound points', () => {
+  const args = (points, bound = false) => ({ messages: [card({
+    components: [{ id: 'root', component: 'Plot', plots: [{
+      kind: 'scatter', regression: 'linear', points: bound ? { '@path': '/points' } : points,
+    }] }],
+    dataModel: bound ? { points } : {},
+  })] })
+  const valid = [[-1.23456789, 0], [0, 3, 0], { x: 2, y: -4, label: 'Named' }]
+  for (const bound of [false, true]) {
+    assert.equal(validateToolArguments(args(valid, bound)).ok, true)
+    for (const [point, path] of [
+      [[1], '/points/0'], [[1, 2, 3, 4], '/points/0'], [['1', 2], '/points/0/0'],
+      [[1, null], '/points/0/1'], [[1, 2, -1], '/points/0/2'], [[1, 2, null], '/points/0/2'],
+    ]) {
+      const result = validateToolArguments(args([point], bound))
+      assert.equal(result.ok, false)
+      assert.ok(result.errors[0].path.endsWith(path), JSON.stringify(result.errors))
+    }
+    assert.equal(validateToolArguments(args([[Infinity, 1]], bound)).ok, false)
+    const full = Array.from({ length: LIMITS.maxSeriesPoints }, (_, index) => [index, 0])
+    assert.equal(validateToolArguments(args(full, bound)).ok, true)
+    assert.match(validateToolArguments(args([...full, [0, 0]], bound)).errors[0].path, /\/points$/u)
+  }
+})
+
 test('heatmap validates matrix shape, null cells, bindings and diverging color bounds', () => {
   const component = { id: 'root', component: 'Heatmap',
     rowLabels: { '@path': '/rows' }, columnLabels: ['Left', 'Right'], values: { '@path': '/matrix' },

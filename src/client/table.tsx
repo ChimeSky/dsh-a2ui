@@ -2,8 +2,10 @@ import * as React from 'react'
 import { h } from './h.js'
 import type { A2UIComponent } from '../shared/validate.js'
 import { LIMITS } from '../shared/limits.js'
+import { parseDateValue } from '../shared/date-value.js'
 import { isJsonValue, isPlainObject } from '../shared/json.js'
-import { anyValue, text, type Scope } from './context.js'
+import { resolveArrayTableRows } from '../shared/table-data.js'
+import { anyValue, resolveContext, text, type Scope } from './context.js'
 import { dataExport } from './data-export.js'
 import { TableCategory } from './table-category.js'
 
@@ -145,10 +147,13 @@ function formatCell(value: unknown, column: Record<string, unknown>, locale: str
     }
   }
   if (format === 'date') {
-    const date = new Date(typeof value === 'number' ? value : String(value))
-    if (!Number.isNaN(date.getTime())) {
+    const parsed = parseDateValue(value)
+    if (parsed !== undefined) {
       try {
-        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date)
+        return new Intl.DateTimeFormat(locale, {
+          dateStyle: 'medium',
+          timeZone: parsed.calendarOnly ? 'UTC' : undefined,
+        }).format(parsed.date)
       } catch {
         return String(value)
       }
@@ -259,8 +264,16 @@ export function TableView({ scope, component }: { scope: Scope; component: A2UIC
     () => (Array.isArray(component.columns) ? component.columns : []).slice(0, 24) as Array<Record<string, unknown>>,
     [component.columns],
   )
-  const rowsValue = anyValue(scope, component.rows)
-  const sourceRows = Array.isArray(rowsValue) ? rowsValue : EMPTY_ROWS
+  const arrayRows = component.rowFormat === 'array'
+    ? resolveArrayTableRows(component, resolveContext(scope), '/rows')
+    : undefined
+  const rowsValue = arrayRows === undefined ? anyValue(scope, component.rows) : undefined
+  const compactRows = arrayRows?.kind === 'ready' ? arrayRows.value : undefined
+  const sourceRows = React.useMemo(() => {
+    if (compactRows === undefined) return Array.isArray(rowsValue) ? rowsValue : EMPTY_ROWS
+    const keys = columns.map(({ key }) => String(key))
+    return compactRows.map((row) => Object.fromEntries(keys.map((key, index) => [key, row[index]])))
+  }, [columns, compactRows, rowsValue])
   const totalRows = sourceRows.length
   const rows = React.useMemo(() => sourceRows.slice(0, LIMITS.maxTableRows), [sourceRows])
   const truncated = totalRows > rows.length
@@ -306,7 +319,9 @@ export function TableView({ scope, component }: { scope: Scope; component: A2UIC
   const showRows = view.t(truncated ? 'tableShowAvailable' : 'showAll')
   const caption = component.caption === undefined ? null : h('p', { className: 'a2ui-caption' }, text(scope, component.caption))
   if (rows.length === 0) {
-    return h('div', { className: 'a2ui-stack' }, caption, h('p', { className: 'a2ui-caption' }, view.t('tableEmpty')))
+    const invalidRows = arrayRows?.kind === 'invalid' || (arrayRows?.kind === 'pending' && !view.streaming)
+    return h('div', { className: 'a2ui-stack' }, caption,
+      h('p', { className: 'a2ui-caption' }, view.t(invalidRows ? 'tableInvalidRows' : 'tableEmpty')))
   }
   return h(
     'div',

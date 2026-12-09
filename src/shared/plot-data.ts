@@ -1,5 +1,5 @@
 import { LIMITS } from './limits.js'
-import { arr, bindingOrCall, isDataBinding, fail, num, obj, str, type Check } from './schema.js'
+import { arr, describeCheck, isDataBinding, fail, num, obj, str, bindingOrCall, typedCheck } from './schema.js'
 
 export interface PlotPoint {
   x: number
@@ -8,15 +8,38 @@ export interface PlotPoint {
   size?: number
 }
 
-export const plotPointList = arr(obj({ x: num(), y: num(), label: str(), size: num({ min: 0 }) }, { required: ['x', 'y'] }), {
-  max: LIMITS.maxSeriesPoints,
-})
+const finiteCoordinate = num()
+const pointSize = num({ min: 0 })
+const pointObject = obj({ x: finiteCoordinate, y: finiteCoordinate, label: str(), size: pointSize }, { required: ['x', 'y'] })
+const point = typedCheck((value, path, out) => {
+  if (!Array.isArray(value)) {
+    pointObject(value, path, out)
+    return
+  }
+  if (value.length !== 2 && value.length !== 3) {
+    fail(out, path, 'must be [x, y] or [x, y, size]')
+    return
+  }
+  finiteCoordinate(value[0], `${path}/0`, out)
+  finiteCoordinate(value[1], `${path}/1`, out)
+  if (value.length === 3) pointSize(value[2], `${path}/2`, out)
+}, () => describeCheck(pointObject) + ' | [x,y] | [x,y,size]')
 
-export const plotPoints: Check = (value, path, out) => {
+type PlotPointInput = PlotPoint | [number, number, number?]
+export const plotPointList = arr(point, { max: LIMITS.maxSeriesPoints })
+
+/** Project validated wire points to the same shape used by axes, tooltips and exports. */
+export function normalizePlotPoint(point: PlotPointInput): PlotPoint {
+  if (!Array.isArray(point)) return point
+  const [x, y, size] = point
+  return size === undefined ? { x, y } : { x, y, size }
+}
+
+export const plotPoints = typedCheck((value, path, out) => {
   if (Array.isArray(value)) plotPointList(value, path, out)
   else if (isDataBinding(value)) bindingOrCall(value, path, out)
   else fail(out, path, 'must be an array of points or a data-model binding')
-}
+}, () => describeCheck(plotPointList) + ' | @path')
 
 interface PlotBounds {
   xMin: number

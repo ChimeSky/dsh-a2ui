@@ -46,6 +46,7 @@ export interface SurfaceView {
    * absence is expected here and is not a defect.
    */
   readonly streaming?: boolean
+  readonly dataExport?: boolean
 }
 
 /** A render scope: the surface plus an optional template item. */

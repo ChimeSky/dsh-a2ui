@@ -13,6 +13,7 @@ import { LIMITS } from './limits.js'
 import { isChildTemplate, childReferences } from './graph.js'
 import { resolveBinding, resolveValue, type ResolveContext } from './binding.js'
 import { plotPointList } from './plot-data.js'
+import { resolveArrayTableRows } from './table-data.js'
 import { resolveErrorRanges, resolveHeatmapData, resolveParetoItems, resolveRadarData, resolveTimelineEvents } from './display-data.js'
 import { automaticBinCount, resolveBoxSamples, resolveHistogramSamples } from './distribution.js'
 import { resolveDiagram } from './diagram.js'
@@ -80,6 +81,10 @@ function dataUnitsOf(
     const count = data.value.reduce<number>((total, value) => total + (value === null ? 0 : 1), 0)
     const bins = typeof component.bins === 'number' ? component.bins : automaticBinCount(count)
     return data.units + bins
+  }
+  if (name === 'Table' && component.rowFormat === 'array') {
+    const data = resolveArrayTableRows(component, context, `/components/${component.id}/rows`)
+    return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue
   }
   try {
     if (name === 'Table') {

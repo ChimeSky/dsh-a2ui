@@ -10,13 +10,12 @@
 import * as React from 'react'
 import { h } from './h.js'
 import type { A2UIComponent, SurfaceState, SurfaceTouch } from '../shared/validate.js'
-import { validateToolArguments, applyMessageBatch } from '../shared/validate.js'
+import { validateToolArguments } from '../shared/validate.js'
 import { COMPONENT_BY_NAME } from '../shared/catalog.js'
 import type { JsonValue } from '../shared/json.js'
 import { interactionFor, modelFor, readTableState, setInteractionState, stateKey, storeVersion, subscribeStore, writeModel, writeTableState } from './model-store.js'
 import type { Violation } from '../shared/schema.js'
 import { FUNCTIONS } from '../shared/functions.js'
-import { estimateExpansion } from '../shared/budget.js'
 import { foldStreaming } from '../shared/stream.js'
 import { watchStream, type SessionEventSource } from './stream-store.js'
 import { A2UISurface } from './surface.js'
@@ -67,6 +66,7 @@ export interface ToolViewProps {
 interface Payload {
   title?: string
   presentation?: unknown
+  dataExport?: boolean
   messages: unknown[]
   origin: 'meta' | 'args' | 'none'
   /** Set when the payload could not be read at all. */
@@ -104,6 +104,7 @@ function readPayload(props: ToolViewProps): Payload {
       messages: meta.messages as unknown[],
       title: typeof meta.title === 'string' ? meta.title : undefined,
       presentation: meta.presentation,
+      dataExport: meta.dataExport !== false,
       origin: 'meta',
     }
   }
@@ -116,6 +117,7 @@ function readPayload(props: ToolViewProps): Payload {
         messages: record.messages,
         title: typeof record.title === 'string' ? record.title : undefined,
         presentation: record.presentation,
+        dataExport: meta?.kind !== 'a2ui' || meta.dataExport !== false,
         origin: 'args',
       }
     }
@@ -126,53 +128,28 @@ function readPayload(props: ToolViewProps): Payload {
   return { messages: [], origin: 'none' }
 }
 
-interface RenderedSurface {
-  state: SurfaceState
-  created: boolean
-  componentCount: number
-}
-
 interface Analysis {
-  ok: boolean
   errors: Violation[]
-  warnings: string[]
-  surfaces: RenderedSurface[]
+  surfaces: SurfaceState[]
   updatedOnly: string[]
   deleted: string[]
 }
 
 function analyse(payload: Payload): Analysis {
-  if (payload.messages.length === 0) {
-    return { ok: true, errors: [], warnings: [], surfaces: [], updatedOnly: [], deleted: [] }
-  }
+  const result: Analysis = { errors: [], surfaces: [], updatedOnly: [], deleted: [] }
+  if (payload.messages.length === 0) return result
   const validation = validateToolArguments({ messages: payload.messages, presentation: payload.presentation })
-  if (!validation.ok) {
-    return { ok: false, errors: validation.errors, warnings: validation.warnings, surfaces: [], updatedOnly: [], deleted: [] }
-  }
-  const folded = applyMessageBatch(new Map<string, SurfaceState>(), validation.messages)
-  const surfaces: RenderedSurface[] = []
-  const updatedOnly: string[] = []
-  const deleted: string[] = []
-  for (const touch of folded.touches) {
-    const state = folded.surfaces.get(touch.surfaceId)
-    if (touch.deleted) {
-      deleted.push(touch.surfaceId)
-      continue
-    }
-    if (state === undefined) continue
-    if (touch.created) {
-      // The Host applies the same budget; re-checking here keeps an old or
-      // foreign payload from expanding into a huge tree.
-      const estimate = estimateExpansion(state)
-      if (estimate.reason !== undefined) {
-        return { ok: false, errors: [{ path: `/surfaces/${touch.surfaceId}${estimate.path ?? ''}`, message: estimate.reason }], warnings: validation.warnings, surfaces: [], updatedOnly: [], deleted: [] }
-      }
-      surfaces.push({ state, created: true, componentCount: state.components.size })
-    } else if (touch.changedComponentIds.length > 0 || touch.dataModelChanged) {
-      updatedOnly.push(touch.surfaceId)
+  if (!validation.ok) return { ...result, errors: validation.errors }
+
+  for (const touch of validation.touches) {
+    const state = validation.states.get(touch.surfaceId)
+    if (touch.deleted) result.deleted.push(touch.surfaceId)
+    else if (state !== undefined) {
+      if (touch.created) result.surfaces.push(state)
+      else if (touch.changedComponentIds.length > 0 || touch.dataModelChanged) result.updatedOnly.push(touch.surfaceId)
     }
   }
-  return { ok: true, errors: [], warnings: validation.warnings, surfaces, updatedOnly, deleted }
+  return result
 }
 
 function sparkle(className: string): ReturnType<typeof h> {
@@ -282,7 +259,7 @@ interface StreamingCardProps {
 }
 
 /**
- * The card shown during `preparing`.
+ * The read-only card shown before the tool result.
  *
  * Its body is inert: the preview renders unvalidated components, so Tab, Enter,
  * Space and the mouse must not reach a control before the call settles. `inert`
@@ -397,8 +374,6 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
   // Edits and action state live in a store keyed by session + call + surface, so
   // the row and the turn tail show the same values when the card changes hands.
   React.useSyncExternalStore(subscribeStore, storeVersion, storeVersion)
-  /** One in-flight send per (surface, component): a double click enqueues once. */
-  const inFlight = React.useRef<Set<string>>(new Set())
   const keyFor = React.useCallback((surfaceId: string) => stateKey(sessionId, props.callId, surfaceId), [sessionId, props.callId])
 
   const locale = runtime.locale()
@@ -430,9 +405,9 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
         setInteraction(surfaceId, { state: 'error', message: t('sendFailed') })
         return
       }
-      const requestKey = `${surfaceId}\u0000${component.id}`
-      if (inFlight.current.has(requestKey)) return
-      inFlight.current.add(requestKey)
+      // Both the process row and the turn tail can hold callbacks for this card.
+      const state = interactionFor(keyFor(surfaceId)).state
+      if (state === 'sending' || state === 'sent') return
       // The scope carries the template row, so a row button resolves its own item.
       const outcome = buildAction({
         surfaceId,
@@ -447,7 +422,6 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
         userMessage,
       })
       if (outcome.kind === 'refused') {
-        inFlight.current.delete(requestKey)
         setInteraction(surfaceId, outcome.state)
         return
       }
@@ -459,7 +433,6 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
         })
         .catch((cause: unknown) => {
           // A failed send becomes editable again so the user can retry.
-          inFlight.current.delete(requestKey)
           const message = cause instanceof Error ? cause.message : String(cause)
           setInteraction(surfaceId, { state: 'error', message })
         })
@@ -503,6 +476,7 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
     interaction: interactionFor(keyFor(surface.surfaceId)),
     t,
     setValue: (pointer, value) => setValue(surface.surfaceId, pointer, value),
+    dataExport: payload.dataExport,
     tableStateScope: keyFor(surface.surfaceId),
     readTableState: (instance) => readTableState(keyFor(surface.surfaceId), instance),
     writeTableState: (instance, state) => writeTableState(keyFor(surface.surfaceId), instance, state),
@@ -510,17 +484,16 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
     runLocal: (scope, component, call) => runLocal(surface.surfaceId, scope, component, call),
   })
 
-  // Stage: the arguments are still arriving. The card grows out of what has
-  // already closed, never turns into an error notice (a half-written payload is
-  // unfinished, not wrong) and never lets a control be operated.
-  if (preparing) {
-    const compactPresentation = streamed?.presentation === 'compact'
+  // At start the arguments may be complete, but the Host has yet to accept the call.
+  if (preparing || props.phase === 'start') {
+    const compactPresentation = (preparing ? streamed?.presentation : payload.presentation) === 'compact'
+    const title = preparing ? streamed?.title : payload.title
     return h(StreamingCard, {
       callId: props.callId,
-      title: streamed?.title ?? (compactPresentation ? undefined : t('rendering')),
+      title: title ?? (compactPresentation ? undefined : t('rendering')),
       compactPresentation,
-      surfaces: streamed === undefined || streamed.stopped ? [] : streamed.surfaces,
-      text: streamedText ?? '',
+      surfaces: preparing ? (streamed === undefined || streamed.stopped ? [] : streamed.surfaces) : analysis.surfaces,
+      text: preparing ? streamedText ?? '' : props.block?.argsRaw ?? '',
       locale,
       now,
       t,
@@ -555,7 +528,7 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
     )
   }
 
-  if (!analysis.ok) {
+  if (analysis.errors.length > 0) {
     return h(
       'div',
       { className: 'a2ui-root' },
@@ -578,14 +551,14 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
 
   const bodies: Array<ReturnType<typeof h>> = []
   for (const surface of analysis.surfaces) {
-    const view = makeView(surface.state)
+    const view = makeView(surface)
     const interaction = view.interaction
     bodies.push(
       h(
         'div',
-        { key: surface.state.surfaceId, className: 'a2ui-stack' },
+        { key: surface.surfaceId, className: 'a2ui-stack' },
         analysis.surfaces.length > 1
-          ? h('span', { className: 'a2ui-caption' }, surface.state.surfaceId)
+          ? h('span', { className: 'a2ui-caption' }, surface.surfaceId)
           : null,
         h(A2UISurface, { view }),
         interaction.state === 'sent'
@@ -616,7 +589,7 @@ export function A2UIToolView(props: ToolViewProps): ReturnType<typeof h> | null 
   // unmounted for any reason the claim disappears and this row draws the card
   // again, which is what makes "the interface can never vanish" true.
   if (mode === 'row' && compact && analysis.surfaces.length > 0) {
-    const count = analysis.surfaces.reduce((total, surface) => total + surface.componentCount, 0)
+    const count = analysis.surfaces.reduce((total, surface) => total + surface.components.size, 0)
     return h(
       'div',
       { className: 'a2ui-root' },

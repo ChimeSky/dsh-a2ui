@@ -3,9 +3,9 @@
 > **Make data-heavy AI answers easier to understand.**
 > *Let the agent answer with an inline, on-demand A2UI surface when a picture explains better than a paragraph.*
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-251%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-272%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
@@ -13,21 +13,21 @@
 
 **dsh-a2ui** brings Google A2UI 1.0 to DeepSeek Harness (DSH). The agent can generate interactive charts, sortable tables, and forms inline when an answer calls for them. Charts can appear progressively, and hover, legend toggles, and sliders work locally.
 
-### What's new in v0.6.0
+### What's new in v0.7.0
 
-- **Local reactivity.** Use `compute` to update costs, metrics, and plots, and `Conditional` to reveal sections based on inputs.
-- **Table search and filters.** Filter by keyword, category, or range and export the full data or matching rows.
-- **Lightweight layouts and Sankey charts.** Use `Box`, `Grid`, and plain `Stat` for compact layouts. `SankeyChart` shows weighted splits and merges and exports flow data.
+- **Targeted catalog lookups.** Query components, functions, and runnable examples by name.
+- **Compact data.** Use array rows in tables and coordinate tuples in scatter or bubble plots, with the same bindings, interactions, and exports.
+- **Generation preferences.** Choose economy, balanced, or rich mode and toggle individual capabilities.
 
-[Read the v0.6.0 release notes](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
+[Read the v0.7.0 release notes](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.0)
 
 ---
 
 ## Quick start
 
-- **Install v0.6.0 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.6.0`.
-- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.6.0`. Use `web` in place of `desktop` for the web profile.
-- **Offline install.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
+- **Install v0.7.0 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.7.0`.
+- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.0`. Use `web` in place of `desktop` for the web profile.
+- **Offline install.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.0)
 
 Enter `dsh-a2ui` to install the selected npm registry’s `latest` version. Restart DSH after updating. [npm package](https://www.npmjs.com/package/dsh-a2ui)
 
@@ -82,7 +82,7 @@ The guidance tells the agent to decide from the answer's content, not from a use
 
 **No surface** for: a single fact, a definition, yes/no, a greeting, a one-or-two-sentence explanation, code, diffs, logs, paths. Numbers a surface already shows are not repeated in prose.
 
-The guidance is ~2.8 KB (~700 tokens) of always-on prompt; the full component reference loads on demand through `a2ui_catalog`.
+The always-on prompt covers authoring rules. Look up unfamiliar names with `a2ui_catalog`, for example `{"components":["Slider","Plot"],"functions":["compute"]}`. Use `{"detail":"index"}` to browse names or `{"recipes":["slider-plot"]}` for a complete example.
 
 ## Design decision: one call, one self-contained snapshot
 
@@ -150,7 +150,7 @@ Default `catalogId` is `dsh-a2ui/catalog/v1` (everything below); the official ba
 
 `Plot` expressions are evaluated by a **hand-written parser** that accepts only numbers, `x`, caller-supplied variables, `+ - * / ^ %`, parentheses and a closed set of math functions. Anything outside the whitelist fails to compile. No `eval`, no `new Function`.
 
-A scatter series in `Plot` uses `kind: "scatter"` and `points`. Add a nonnegative `size` to a point to encode a third metric as bubble area, and use `sizeLabel` for its name and units. Small positive bubbles have a minimum visible radius, zero uses a hollow circle, and points with no `size` appear as ordinary dots.
+A scatter series in `Plot` uses `kind: "scatter"` and `points`. Use `[x, y]` or `[x, y, size]` tuples, or `{x, y, label, size}` for labeled points. Point arrays can bind through `@path`. Add a nonnegative `size` to a point to encode a third metric as bubble area, and use `sizeLabel` for its name and units. Small positive bubbles have a minimum visible radius, zero uses a hollow circle, and points with no `size` appear as ordinary dots.
 
 Set `regression: "linear"` on a scatter series to fit a straight line from its original X/Y data and display R² where defined. The segment stays within the sample X range and the plotted axes. The series legend toggles the points and fit together.
 
@@ -178,7 +178,15 @@ Select a node to highlight its neighbors and see its details in the toolbar. Sel
 
 `Grid` takes `columns: 1–4` and reduces the column count as the container narrows. `Box` offers controlled direction, alignment, spacing and theme treatments, with a transparent default. Use `Stat.appearance: "plain"` inside a group and Compact for small surfaces.
 
+### Generation preferences
+
+Open Plugins → Installed Plugins → dsh-a2ui from the DSH home screen. Select Generation preferences at the top of its details page to jump to the controls. Choose `economy`, `balanced` or `rich`. The `default` option follows legacy `autoRender`, with balanced behavior on a fresh setup. Charts, diagrams and timelines, computed values and conditions, forms, animation, table filters and downloads are individually enabled by default.
+
+Saved preferences apply to new calls and the catalog. Sliders remain available for local interaction when forms are disabled. The download preference is saved with each new UI, and past results replay with their original settings. When a running turn can be identified, an invalid call gets one repair attempt. A second failure closes A2UI generation for that turn and asks the model to finish in text.
+
 ### Table search and filtering
+
+`Table` accepts objects keyed by column by default. Set `rowFormat: "array"` to use `rows: [["Basic", 85], ["Pro", null]]`. Provide one cell per declared column, in order, with `null` for missing cells. Both formats support bindings, sorting, filters and CSV / JSON export.
 
 Opt in with `search: true` or `filters: [{ "column": "score", "kind": "range" }]`. Use `kind: "category"` to filter by a category. Select **Search** to apply the keyword and filters. Search, filtering and sorting use the first 500 rows. Filtered export includes all matches in current sort order, while complete export follows the source order.
 
@@ -278,14 +286,14 @@ Three implementation constraints:
 
 1. **The UI is the log.** One tool call is one snapshot; the renderer folds only that call's messages. No private store, restore is a re-render.
 2. **Validate twice, implement once.** `src/shared` is imported by both halves, so "server accepts, browser crashes" cannot happen.
-3. **Zero runtime dependencies.** The browser half only `require`s `react`; charts are hand-written SVG (no CDN, no chart library, offline-capable).
+3. **Lightweight runtime.** The browser uses React from DSH and renders custom SVG charts offline. The Host uses Schemastery for native settings. Installing a v0.7 package fetches uncached Host dependencies from the selected registry.
 
 Streaming recovery, fragment cache bounds, card hosting and copy claims are documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Development and tests
 
 ```bash
-npm install --ignore-scripts     # typescript/@types + react/react-dom/jsdom (test and render checks only)
+npm install --ignore-scripts     # Native settings dependency and development tools
 npm run typecheck                # tsc --noEmit
 npm run build                    # tsc + module linker → index.js, lib/**, client.js (written into the repo root)
 npm test                         # all cases (node:test, in-process; includes the jsdom DOM cases)
@@ -295,7 +303,7 @@ npm run pack:vendor              # regenerate vendor/dsh-a2ui-<version>.tgz
 npm run all                      # all of the above
 ```
 
-v0.6.0 passes 251 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
+v0.7.0 passes 272 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
 
 `index.js`, `lib/**` and `client.js` are build artifacts committed to the repository so that `dsh plugin add github:` works without a build step; rerun `npm run build` and commit after changing `src/`. The build never deletes a file and does not use esbuild (the sandbox refuses its native service pipes).
 

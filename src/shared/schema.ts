@@ -19,11 +19,32 @@ export interface Violation {
 
 /** A validator adds violations to `out` and never throws. */
 export interface CheckContext {
+  component?: Record<string, unknown>
   extensions?: boolean
+  allowCompute?: boolean
   callDepth?: number
 }
 
 export type Check = (value: unknown, path: string, out: Violation[], context?: CheckContext) => void
+
+// Keep documentation on the same validators used for admission.
+const checkDescriptions = new WeakMap<Check, () => string>()
+
+export function describeCheck(check: Check): string {
+  return checkDescriptions.get(check)?.() ?? 'component-specific value'
+}
+
+export function typedCheck(check: Check, description: string | (() => string)): Check {
+  checkDescriptions.set(check, typeof description === 'string' ? () => description : description)
+  return check
+}
+
+function bounded(kind: string, min?: number, max?: number, unit = ''): string {
+  if (min !== undefined && max !== undefined) return `${kind} (${min}–${max}${unit})`
+  if (min !== undefined) return `${kind} (≥${min}${unit})`
+  if (max !== undefined) return `${kind} (≤${max}${unit})`
+  return kind
+}
 
 export function fail(out: Violation[], path: string, message: string): void {
   out.push({ path, message })
@@ -49,7 +70,7 @@ function expectString(value: unknown, path: string, out: Violation[]): string | 
 
 /** A plain string. */
 export function str(options: { minLength?: number; maxLength?: number; enum?: readonly string[]; pattern?: RegExp } = {}): Check {
-  return (value, path, out) => {
+  return typedCheck((value, path, out) => {
     const text = expectString(value, path, out)
     if (text === undefined) return
     if (options.minLength !== undefined && text.length < options.minLength) {
@@ -64,12 +85,13 @@ export function str(options: { minLength?: number; maxLength?: number; enum?: re
     if (options.pattern !== undefined && !options.pattern.test(text)) {
       fail(out, path, 'has an invalid format')
     }
-  }
+  }, () => options.enum?.map((entry) => JSON.stringify(entry)).join(' | ')
+    ?? bounded('string', options.minLength, options.maxLength, ' chars'))
 }
 
 /** A finite number, optionally bounded or integral. */
 export function num(options: { min?: number; max?: number; integer?: boolean } = {}): Check {
-  return (value, path, out) => {
+  return typedCheck((value, path, out) => {
     if (typeof value !== 'number' || !Number.isFinite(value)) {
       fail(out, path, `must be a finite number (got ${typeName(value)})`)
       return
@@ -77,7 +99,7 @@ export function num(options: { min?: number; max?: number; integer?: boolean } =
     if (options.integer === true && !Number.isInteger(value)) fail(out, path, 'must be an integer')
     if (options.min !== undefined && value < options.min) fail(out, path, `must be >= ${options.min}`)
     if (options.max !== undefined && value > options.max) fail(out, path, `must be <= ${options.max}`)
-  }
+  }, () => bounded(options.integer === true ? 'integer' : 'number', options.min, options.max))
 }
 
 /** A boolean. */
@@ -128,7 +150,8 @@ function checkCall(value: Record<string, unknown>, path: string, out: Violation[
       fail(out, path, 'compute belongs to the dsh-a2ui extension catalog')
       return
     }
-    checkCompute(value.args, `${path}/args`, out, context)
+    if (context?.allowCompute === false) fail(out, path, 'compute is disabled in plugin settings')
+    else checkCompute(value.args, `${path}/args`, out, context)
   } else if (Object.hasOwn(value, 'args')) {
     if (!isPlainObject(value.args)) fail(out, `${path}/args`, 'must be an object')
     else if (!isJsonValue(value.args)) fail(out, `${path}/args`, 'must be a lossless JSON value')
@@ -349,7 +372,7 @@ export const action: Check = (value, path, out, context) => {
 
 /** An array of a validated item type. */
 export function arr(item: Check, options: { min?: number; max?: number } = {}): Check {
-  return (value, path, out, context) => {
+  return typedCheck((value, path, out, context) => {
     if (!Array.isArray(value)) {
       fail(out, path, `must be an array (got ${typeName(value)})`)
       return
@@ -360,7 +383,7 @@ export function arr(item: Check, options: { min?: number; max?: number } = {}): 
       return
     }
     for (let index = 0; index < value.length; index += 1) item(value[index], `${path}/${index}`, out, context)
-  }
+  }, () => bounded(`array of ${describeCheck(item)}`, options.min, options.max, ' items'))
 }
 
 /** A closed object with a fixed property set. */
@@ -370,7 +393,7 @@ export function obj(
 ): Check {
   const required = new Set(options.required ?? [])
   const strict = options.strict !== false
-  return (value, path, out, context) => {
+  return typedCheck((value, path, out, context) => {
     if (!isPlainObject(value)) {
       fail(out, path, `must be an object (got ${typeName(value)})`)
       return
@@ -391,12 +414,15 @@ export function obj(
       if (!Object.prototype.hasOwnProperty.call(value, key) || value[key] === undefined) continue
       check(value[key], `${path}/${key}`, out, context)
     }
-  }
+  }, () => {
+    const fields = Object.entries(properties).map(([name, check]) => `${name}${required.has(name) ? '' : '?'}: ${describeCheck(check)}`)
+    return fields.length === 0 ? 'object' : `{ ${fields.join(', ')} }`
+  })
 }
 
 /** Accepts the first branch that produces no violations. */
 export function oneOf(branches: readonly Check[]): Check {
-  return (value, path, out, context) => {
+  return typedCheck((value, path, out, context) => {
     let best: Violation[] | undefined
     for (const branch of branches) {
       const attempt: Violation[] = []
@@ -405,8 +431,21 @@ export function oneOf(branches: readonly Check[]): Check {
       if (best === undefined || attempt.length < best.length) best = attempt
     }
     out.push(...(best ?? [{ path, message: 'does not match any allowed shape' }]))
-  }
+  }, () => branches.map(describeCheck).join(' | '))
 }
+
+typedCheck(bool, 'boolean')
+typedCheck(jsonValue, 'JSON')
+typedCheck(dynStr, 'string | @path | @call')
+typedCheck(dynNum, 'number | @path | @call')
+typedCheck(dynBool, 'boolean | @path | @call')
+typedCheck(dynValue, 'JSON | @path | @call')
+typedCheck(dynStrList, 'string array | @path | @call')
+typedCheck(dynNumList, '(number | null) array | @path | @call')
+typedCheck(bindingOrCall, '@path | @call')
+typedCheck(childRef, 'component id')
+typedCheck(childList, 'component id array | { componentId, path }')
+typedCheck(action, '{ event: { name, userMessage?, context? } } | { functionCall: @call }')
 
 /** Rejects a value that is present but `undefined`-like; used for optional fields. */
 export function optional(check: Check): Check {

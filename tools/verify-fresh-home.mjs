@@ -3,7 +3,7 @@
  * Fresh-home install verification.
  *
  * Builds a throwaway DSH home, installs this plugin into one profile exactly the
- * way a tarball install lays it out (`profiles/<p>/node_modules/dsh-a2ui`), and
+ * way a tarball install lays it out (package plus the locked Host dependencies), and
  * then exercises the enable/disable path at the manifest level:
  *
  *   1. install  → every published runtime file is present and byte-identical, the
@@ -21,19 +21,29 @@
 import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { verifyInstall } from './verify-install.mjs'
 import { publishedFiles } from './lib/published-files.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const manifest = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
 const NAME = manifest.name
+const lock = JSON.parse(await readFile(join(root, 'package-lock.json'), 'utf8'))
+const hostDependencies = Object.entries(lock.packages)
+  .filter(([relative, entry]) => relative.startsWith('node_modules/') && !entry.dev && !entry.peer)
+  .map(([relative]) => relative)
 
-async function installInto(profileDir, files) {
+async function installInto(profileDir, files, { withHostDependencies = true } = {}) {
   const target = join(profileDir, 'node_modules', NAME)
   for (const relative of files) {
     const destination = join(target, relative)
     await mkdir(join(destination, '..'), { recursive: true })
     await cp(join(root, relative), destination)
+  }
+  if (withHostDependencies) {
+    for (const relative of hostDependencies) {
+      await cp(join(root, relative), join(profileDir, relative), { recursive: true, dereference: true })
+    }
   }
   const profileManifest = {
     name: `dsh-profile-${manifest.name}-review`,
@@ -64,7 +74,23 @@ console.log(`published files: ${files.length} (from package.json "files")`)
 
 await installInto(profileDir, files)
 let failures = 0
-if (!report('install', verifyInstall({ dshHome: home, profile }), 'pass')) failures += 1
+const installed = verifyInstall({ dshHome: home, profile })
+if (!report('install', installed, 'pass')) failures += 1
+const entry = await import(pathToFileURL(join(installed.installedDir, 'index.js')).href)
+if (typeof entry.apply !== 'function' || entry.name !== NAME) {
+  console.error('[FAIL] installed Host entry did not load the plugin')
+  failures += 1
+} else console.log('[ok] installed Host entry imports with the locked dependencies')
+
+const withoutDependency = 'missing-host-dependencies'
+await installInto(join(home, 'profiles', withoutDependency), files, { withHostDependencies: false })
+const missingDependency = verifyInstall({ dshHome: home, profile: withoutDependency })
+if (Object.keys(manifest.dependencies ?? {}).length > 0) {
+  if (missingDependency.passes.some((pass) => pass.startsWith('installed Host dependency resolves:'))) {
+    console.log('[skip] temp directory inherits Host dependencies from a parent; use a temp directory outside the repository for this scenario')
+  } else if (!report('missing Host dependencies are detected', missingDependency, 'fail') ||
+      !missingDependency.failures.some((failure) => failure.startsWith('installed Host dependency resolves:'))) failures += 1
+}
 
 const omitted = 'lib/shared/display-data.js'
 const incomplete = 'missing-runtime'

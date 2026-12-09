@@ -51,11 +51,8 @@ export function resolveBinding(pointer: string, context: ResolveContext): unknow
 
 function resolveArgs(args: unknown, context: ResolveContext, depth: number, evaluation: Evaluation): Record<string, unknown> {
   if (args === null || typeof args !== 'object' || Array.isArray(args)) return {}
-  const out: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(args as Record<string, unknown>)) {
-    out[key] = resolveValue(value, context, depth + 1, evaluation)
-  }
-  return out
+  return Object.fromEntries(Object.entries(args).map(([key, value]) =>
+    [key, resolveValue(value, context, depth + 1, evaluation)]))
 }
 
 function makeEnvironment(context: ResolveContext, depth: number, evaluation: Evaluation): FunctionEnvironment {
@@ -161,13 +158,10 @@ export function resolveActionContext(
   resolve: ResolveContext,
 ): Record<string, unknown> {
   if (context === undefined) return {}
-  const out: Record<string, unknown> = {}
-  for (const [key, value] of Object.entries(context)) {
+  return Object.fromEntries(Object.entries(context).flatMap(([key, value]) => {
     const resolved = resolveValue(value, resolve)
-    if (resolved === undefined) continue
-    out[key] = resolved
-  }
-  return out
+    return resolved === undefined ? [] : [[key, resolved]]
+  }))
 }
 
 /** One repeated child produced from a `{componentId, path}` template. */

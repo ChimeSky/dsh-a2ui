@@ -9,6 +9,8 @@
 import type { JsonValue } from './json.js'
 import { matchRegex, regexInputUnsafeReason, RegexSyntaxError } from './regex.js'
 
+import { parseDateValue } from './date-value.js'
+
 /** A structured validation result, as produced by the `checks` functions. */
 export interface ValidationResult {
   valid: boolean
@@ -194,7 +196,7 @@ function readExpression(reader: TemplateReader, depth: number): unknown {
     return resolved === undefined ? '' : resolved
   }
   reader.position += 1
-  const args: Record<string, unknown> = {}
+  const args: Record<string, unknown> = Object.create(null)
   while (reader.position < reader.text.length) {
     skipSpace(reader)
     if (reader.text[reader.position] === ')') {
@@ -326,47 +328,46 @@ const formatCurrency: FunctionImplementation = (args, env) => {
   }
 }
 
-function toDate(value: unknown): Date | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) return new Date(value)
-  if (typeof value === 'string' && value !== '') {
-    const parsed = new Date(value)
-    return Number.isNaN(parsed.getTime()) ? undefined : parsed
-  }
-  return undefined
-}
-
 /** `formatDate(value, format)` — the TR35 subset the basic catalog documents. */
 const formatDate: FunctionImplementation = (args, env) => {
-  const date = toDate(args.value)
+  const parsed = parseDateValue(args.value)
   const pattern = asString(args.format)
-  if (date === undefined || pattern === '') return ''
+  if (parsed === undefined || pattern === '') return ''
+  const { date, calendarOnly } = parsed
+  const year = calendarOnly ? date.getUTCFullYear() : date.getFullYear()
+  const month = (calendarOnly ? date.getUTCMonth() : date.getMonth()) + 1
+  const day = calendarOnly ? date.getUTCDate() : date.getDate()
+  const hours = calendarOnly ? date.getUTCHours() : date.getHours()
+  const minutes = calendarOnly ? date.getUTCMinutes() : date.getMinutes()
+  const seconds = calendarOnly ? date.getUTCSeconds() : date.getSeconds()
+  const zone = calendarOnly ? { timeZone: 'UTC' } : undefined
   const pad = (value: number): string => String(value).padStart(2, '0')
   let out = ''
   let index = 0
   const monthLong = (): string => {
     try {
-      return new Intl.DateTimeFormat(env.locale, { month: 'long' }).format(date)
+      return new Intl.DateTimeFormat(env.locale, { month: 'long', ...zone }).format(date)
     } catch {
-      return String(date.getMonth() + 1)
+      return String(month)
     }
   }
   const monthShort = (): string => {
     try {
-      return new Intl.DateTimeFormat(env.locale, { month: 'short' }).format(date)
+      return new Intl.DateTimeFormat(env.locale, { month: 'short', ...zone }).format(date)
     } catch {
-      return String(date.getMonth() + 1)
+      return String(month)
     }
   }
   const weekdayLong = (): string => {
     try {
-      return new Intl.DateTimeFormat(env.locale, { weekday: 'long' }).format(date)
+      return new Intl.DateTimeFormat(env.locale, { weekday: 'long', ...zone }).format(date)
     } catch {
       return ''
     }
   }
   const weekdayShort = (): string => {
     try {
-      return new Intl.DateTimeFormat(env.locale, { weekday: 'short' }).format(date)
+      return new Intl.DateTimeFormat(env.locale, { weekday: 'short', ...zone }).format(date)
     } catch {
       return ''
     }
@@ -379,23 +380,23 @@ const formatDate: FunctionImplementation = (args, env) => {
       index += token.length
       return true
     }
-    if (take('yyyy', () => String(date.getFullYear()))) continue
-    if (take('yy', () => pad(date.getFullYear() % 100))) continue
+    if (take('yyyy', () => String(year))) continue
+    if (take('yy', () => pad(year % 100))) continue
     if (take('MMMM', monthLong)) continue
     if (take('MMM', monthShort)) continue
-    if (take('MM', () => pad(date.getMonth() + 1))) continue
-    if (take('M', () => String(date.getMonth() + 1))) continue
-    if (take('dd', () => pad(date.getDate()))) continue
-    if (take('d', () => String(date.getDate()))) continue
+    if (take('MM', () => pad(month))) continue
+    if (take('M', () => String(month))) continue
+    if (take('dd', () => pad(day))) continue
+    if (take('d', () => String(day))) continue
     if (take('EEEE', weekdayLong)) continue
     if (take('E', weekdayShort)) continue
-    if (take('HH', () => pad(date.getHours()))) continue
-    if (take('H', () => String(date.getHours()))) continue
-    if (take('hh', () => pad(date.getHours() % 12 === 0 ? 12 : date.getHours() % 12))) continue
-    if (take('h', () => String(date.getHours() % 12 === 0 ? 12 : date.getHours() % 12))) continue
-    if (take('mm', () => pad(date.getMinutes()))) continue
-    if (take('ss', () => pad(date.getSeconds()))) continue
-    if (take('a', () => (date.getHours() < 12 ? 'AM' : 'PM'))) continue
+    if (take('HH', () => pad(hours))) continue
+    if (take('H', () => String(hours))) continue
+    if (take('hh', () => pad(hours % 12 || 12))) continue
+    if (take('h', () => String(hours % 12 || 12))) continue
+    if (take('mm', () => pad(minutes))) continue
+    if (take('ss', () => pad(seconds))) continue
+    if (take('a', () => (hours < 12 ? 'AM' : 'PM'))) continue
     out += pattern[index]
     index += 1
   }
@@ -432,7 +433,7 @@ const atIndex: FunctionImplementation = (args, env) => {
 }
 
 /** Every function implementation, keyed by the wire name. */
-export const FUNCTIONS: Record<string, FunctionImplementation> = {
+export const FUNCTIONS: Record<string, FunctionImplementation> = Object.assign(Object.create(null), {
   required,
   regex,
   length,
@@ -448,7 +449,7 @@ export const FUNCTIONS: Record<string, FunctionImplementation> = {
   or,
   not,
   '@index': atIndex,
-}
+})
 
 /** A formatter usable by the renderer without re-creating `Intl` objects per cell. */
 export function makeNumberFormatter(locale: string, options: Intl.NumberFormatOptions): (value: number) => string {

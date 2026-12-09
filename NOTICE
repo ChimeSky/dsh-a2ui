@@ -25,10 +25,10 @@ DeepSeek Harness
 This package is a plugin for DeepSeek Harness (https://github.com/deepseek-ai/deepseek-harness)
 and uses only its public extension points: the tool registry, the
 system-prompt section registry, the Client slot registry, the locale service,
-and the Session Conversation service. No Harness source code is modified or
-vendored.
+the Session Conversation service, and the native configuration form service.
+No Harness source code is modified or vendored.
 
 Third-party code
 ----------------
-None. The runtime has no dependencies beyond `react`, which the Harness Client
-provides through its module table.
+The Host uses `@deepseek-ai/schemastery` to declare the native configuration
+schema. The Harness Client provides `react` through its module table.

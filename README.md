@@ -4,9 +4,9 @@
 > 
 > *Make data-heavy AI answers easier to understand with inline, on-demand A2UI visualizations.*
 
-[![Version](https://img.shields.io/badge/version-0.6.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-251%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-272%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
@@ -14,21 +14,21 @@
 
 **dsh-a2ui** 是基于 Google A2UI 1.0 的 DeepSeek Harness（DSH）插件。Agent 可以在对话中按需生成交互图表、可排序表格和表单。图表支持流式显示，悬停、图例切换和滑块调参均在本地完成。
 
-### v0.6.0 新功能
+### v0.7.0 新功能
 
-- **本地联动**。用 `compute` 驱动费用、指标和曲线，用 `Conditional` 按输入显示相关内容。
-- **表格搜索与筛选**。支持关键词、分类和范围筛选，可分别导出完整数据和筛选结果。
-- **轻量布局与桑基图**。`Box`、`Grid` 和无卡面的 `Stat` 适合紧凑排版，`SankeyChart` 可展示分流、汇流并导出流量数据。
+- **按需查目录**。按名称查询组件、函数和可运行示例，减少常驻说明占用的上下文。
+- **紧凑数据**。表格支持数组行，散点和气泡支持坐标数组，仍可绑定、交互和导出。
+- **生成偏好**。选择节省、智能或丰富模式，也可单独开关各项功能。
 
-[查看 v0.6.0 发布说明](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
+[查看 v0.7.0 发布说明](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.0)
 
 ---
 
 ## 快速开始
 
-- **在 DSH 安装 v0.6.0**。打开「插件」→「添加插件」，输入 `github:ChimeSky/dsh-a2ui#v0.6.0`。
-- **命令行**。运行 `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.6.0`。Web 端可将 `desktop` 换成 `web`。
-- **离线安装**。下载 `dsh-a2ui.tgz`，在「添加插件」里输入文件的绝对路径。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.6.0)
+- **在 DSH 安装 v0.7.0**。打开「插件」→「添加插件」，输入 `github:ChimeSky/dsh-a2ui#v0.7.0`。
+- **命令行**。运行 `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.0`。Web 端可将 `desktop` 换成 `web`。
+- **离线安装**。下载 `dsh-a2ui.tgz`，在「添加插件」里输入文件的绝对路径。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.0)
 
 输入 `dsh-a2ui` 会安装所选 npm 源的 `latest` 版本。更新后重启 DSH。 [npm 包页面](https://www.npmjs.com/package/dsh-a2ui)
 
@@ -83,7 +83,7 @@ npm 统计整个包，GitHub Release 统计插件 `.tgz` 附件，GitHub Clones 
 
 **不生成**：单个事实、定义、是非题、寒暄、一两句解释、代码、diff、日志、路径。界面里已经展示的数字，不再在正文里重复一遍。
 
-提示词常驻约 2.8 KB（约 700 tokens）；完整组件表通过 `a2ui_catalog` 按需拉取，不占常用上下文。
+常驻提示词只保留生成规则。遇到不熟悉的组件或函数时，可用 `a2ui_catalog` 查询指定名称，例如 `{"components":["Slider","Plot"],"functions":["compute"]}`。用 `{"detail":"index"}` 浏览目录，用 `{"recipes":["slider-plot"]}` 获取完整的组合示例。
 
 ## 设计取舍：一次调用，一个独立快照
 
@@ -151,7 +151,7 @@ CSV 使用 UTF-8，缺失项留空。可能被表格软件当作公式的文本�
 
 `Plot` 的表达式由**自写解析器**求值：只接受数字、`x`、调用方变量、`+ - * / ^ %`、括号与固定数学函数（`sin`、`sqrt`、`max` 等）。白名单之外的标识符一律编译失败，**不使用 `eval` / `new Function`**。
 
-`Plot` 的散点系列使用 `kind: "scatter"` 和 `points`。点可带非负数值 `size`，以圆的面积表示第三个指标，`sizeLabel` 提供指标名和单位。极小的正值会保留可见大小，零值用空心圆表示，省略 `size` 时显示普通散点。
+`Plot` 的散点系列使用 `kind: "scatter"` 和 `points`。可用 `[x, y]` 或 `[x, y, size]` 简写，带自定义标签的点可继续用 `{x, y, label, size}`。点数组可通过 `@path` 绑定。点可带非负数值 `size`，以圆的面积表示第三个指标，`sizeLabel` 提供指标名和单位。极小的正值会保留可见大小，零值用空心圆表示，省略 `size` 时显示普通散点。
 
 给散点系列加 `regression: "linear"`，插件会用该系列的原始 X/Y 数据拟合直线，并在有定义时显示 R²。线段只显示在样本 X 的范围和当前坐标轴范围内。点击图例会同时隐藏该系列和拟合线。
 
@@ -179,7 +179,15 @@ CSV 使用 UTF-8，缺失项留空。可能被表格软件当作公式的文本�
 
 `Grid` 用 `columns: 1–4` 设置最多的列数，并按容器宽度自动减列。`Box` 默认透明，支持方向、对齐、间距及主题背景。组合指标时可用 `Stat.appearance: "plain"`。小型内容可搭配 Compact。
 
+### 生成偏好
+
+在 DSH 主页打开「插件 → 已安装插件 → dsh-a2ui」，点击详情页顶部的「生成偏好」跳到设置区，可选择 `economy`（节省）、`balanced`（智能）或 `rich`（丰富）。`default` 沿用旧配置中的 `autoRender`，此前未配置时使用智能模式。可单独关闭图表、流程图与时间线、实时计算与条件显示、表单、动画、表格筛选和导出，默认全部开启。
+
+保存后，新调用和 Catalog 使用当前设置。关闭表单后仍可用 Slider 做本地交互。导出设置随新界面保存，历史界面按原记录回放。同一轮内，首次载荷校验失败会给出修正建议，一次修正仍失败时拒绝该轮后续 A2UI 调用并提示继续文字回答。
+
 ### 表格搜索和筛选
+
+`Table` 默认接受按列键组织的对象行。设置 `rowFormat: "array"` 后可使用 `rows: [["基础版", 85], ["专业版", null]]`。每行按 `columns` 的声明顺序提供一个单元格，缺失值填 `null`。两种格式均支持绑定、排序、筛选及 CSV / JSON 导出。
 
 设置 `search: true` 启用关键词搜索，或用 `filters: [{ "column": "score", "kind": "range" }]` 配置数值范围。分类筛选使用 `kind: "category"`。点击「搜索」后应用关键词和筛选条件。搜索、筛选和排序基于前 500 行，结果导出包含排序后的全部匹配行，完整导出仍按原顺序读取源数据。
 
@@ -279,14 +287,14 @@ conversation.send("[A2UI action] …")  →  当前会话 → Agent
 
 1. **界面即日志**：一条工具调用 = 一次界面快照，渲染器只折叠这条调用自身的消息；无需插件私有存储，会话恢复就是重新渲染日志。
 2. **两处校验，一份实现**：`src/shared` 同时被 Host 与浏览器引用，杜绝「服务端放过、前端崩溃」。
-3. **零运行时依赖**：浏览器侧只 `require('react')`；图表是手写 SVG，无 CDN、无图表库、可离线渲染。
+3. **轻量运行时**。浏览器侧使用 DSH 提供的 React 和手写 SVG，图表可离线渲染。Host 使用 Schemastery 声明原生设置。安装 v0.7 的包时，未缓存的 Host 依赖由所选软件源下载。
 
 渐进式流式渲染的分片恢复、缓存上限、卡片宿主与副本认领等实现细节，见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。
 
 ## 开发与测试
 
 ```bash
-npm install --ignore-scripts     # typescript/@types + react/react-dom/jsdom（只用于测试与渲染校验）
+npm install --ignore-scripts     # 原生配置依赖及开发、测试工具
 npm run typecheck                # tsc --noEmit
 npm run build                    # tsc + 模块链接器 → index.js, lib/**, client.js（写回仓库根目录）
 npm test                         # 全部用例（node:test，进程内运行；含 jsdom DOM 用例）
@@ -296,7 +304,7 @@ npm run pack:vendor              # 重新生成 vendor/dsh-a2ui-<version>.tgz
 npm run all                      # 以上全部
 ```
 
-v0.6.0 通过 251 个自动化用例、19 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+v0.7.0 通过 272 个自动化用例、19 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 `index.js`、`lib/**`、`client.js` 是构建产物，随仓库提交，便于 `dsh plugin add github:` 直接安装；改源码后重新执行 `npm run build` 再提交。构建不会删除任何文件，也不会使用 esbuild（受限沙箱禁止其原生服务所需的管道）。
 

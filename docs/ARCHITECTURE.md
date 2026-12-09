@@ -16,7 +16,7 @@ Session log (tool/call + tool/result.meta)   ← single source of truth
    ▼
 Client ── tool.call.toolview(key="a2ui")
    │      1. read args (or meta)
-   │      2. validate again + applyMessageBatch → SurfaceState
+   │      2. validate again and reuse its folded SurfaceState
    │      3. render the component tree against a local data model
    ▼
 Chat UI (multiple surfaces per card)
@@ -27,11 +27,11 @@ conversation.send("[A2UI action] …")  →  current session → agent
 
 - **Host** — registers `a2ui` and `a2ui_catalog`, injects the guidance section, validates the payload with the shared validator, and stores a replay copy in the tool result meta.
 - **Session log** — source of truth for the authored snapshot. A bounded in-memory surface cache preserves local form edits, action status and table controls across the process-row and turn-tail views.
-- **Client** — registers a `tool.call.toolview` view and a turn-tail view, folds the call's messages with `applyMessageBatch`, and renders the component tree against a local (copy-on-write) data model.
+- **Client** — registers a `tool.call.toolview` view and a turn-tail view, renders the shared validator's folded state, and draws the component tree against a local (copy-on-write) data model.
 
 ## Validation pipeline
 
-`src/shared/validate.ts` is imported by both halves, so the Host and the browser accept exactly the same payloads:
+Both halves use the protocol checks in `src/shared/validate.ts`. The Host also applies the current generation preferences to new calls. Historical rendering applies the protocol checks to the saved snapshot.
 
 1. Message envelope: version `1.0`, known message type, surface ids.
 2. Component graph: known component, catalog membership, property schema, duplicate ids, cycles, depth.

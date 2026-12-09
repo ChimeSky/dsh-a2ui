@@ -11,13 +11,22 @@ import vm from 'node:vm'
 import * as host from '../index.js'
 import { shared } from '../build/shared.mjs'
 
-const { safeMediaUrl, safeExternalUrl, safeSvgPath } = shared
+const { safeMediaUrl, safeExternalUrl, safeSvgPath, validateToolArguments } = shared
 
 function makeHostContext() {
   const tools = new Map()
   const sections = []
   const effects = []
+  const volatileListeners = new Set()
   return {
+    on(event, callback) {
+      assert.equal(event, 'loader/volatile-update')
+      volatileListeners.add(callback)
+      return () => volatileListeners.delete(callback)
+    },
+    refresh() {
+      for (const callback of volatileListeners) callback()
+    },
     tools: {
       register(definition) {
         if (tools.has(definition.name)) throw new Error(`duplicate tool ${definition.name}`)
@@ -98,20 +107,24 @@ test('mounting can mute the prompt section or the catalog tool', () => {
 test('the guidance triggers proactively by default', () => {
   const ctx = mount({})
   const prompt = ctx.sections_()[0].text
-  assert.match(prompt, /Decide from what the answer contains/u)
-  assert.match(prompt, /does not have to say|No one has to say/u)
-  assert.match(prompt, /3\+ comparable rows/u)
+  assert.match(prompt, /Proactively use a2ui/u)
+  assert.match(prompt, /without an explicit request/u)
+  assert.match(prompt, /only the needed components/u)
   assert.match(ctx.tools_().get('a2ui').description, /proactively/u)
-  assert.ok(prompt.length < 4_000, 'the always-on guidance must stay small')
+  assert.ok(prompt.length < 1_350, 'the always-on guidance must stay small')
+  assert.ok(ctx.tools_().get('a2ui').description.length < 420)
 })
 
 test('autoRender false switches to on-request guidance only', () => {
   const ctx = mount({ autoRender: false })
   const prompt = ctx.sections_()[0].text
-  assert.ok(!prompt.includes('Decide from what the answer contains'))
-  assert.match(prompt, /Only render a surface when the user asks/u)
+  assert.ok(!prompt.includes('Proactively'))
+  assert.match(prompt, /Use a2ui when requested/u)
   assert.ok(!/proactively/u.test(ctx.tools_().get('a2ui').description))
   assert.ok(prompt.length < mount({}).sections_()[0].text.length, 'the opt-out text is shorter')
+  const noCatalog = mount({ catalogTool: false })
+  assert.doesNotMatch(noCatalog.sections_()[0].text, /a2ui_catalog/u)
+  assert.doesNotMatch(noCatalog.tools_().get('a2ui').description, /a2ui_catalog/u)
 })
 
 test('the tool executes a valid payload and renders a compact summary', async () => {
@@ -185,9 +198,42 @@ test('the tool rejects an invalid payload with path-qualified reasons', async ()
       assert.match(error.message, /unknown component "Nope"/u)
       assert.match(error.message, /at most once/u)
       assert.match(error.message, /stop calling/u)
+      assert.doesNotMatch(error.message, /Known components/u)
       return true
     },
   )
+})
+
+test('repeated envelope errors keep the relevant locations and give a runnable repair example', async () => {
+  const tool = mount({}).tools_().get('a2ui')
+  const exec = { signal: new AbortController().signal }
+  const messages = Array.from({ length: 5 }, () => ({ createSurface: { components: [{ id: 'root', component: 'Text', text: 'Result' }] } }))
+  let example
+  await assert.rejects(() => tool.execute({ messages }, exec), (error) => {
+    assert.match(error.message, /10 problems/u)
+    assert.equal(error.message.split('\n').filter((line) => line.startsWith('- ')).length, 2)
+    assert.match(error.message, /\/messages\/0\/version, \/messages\/1\/version/u)
+    assert.match(error.message, /\/messages\/0\/createSurface\/surfaceId/u)
+    assert.match(error.message, /\(\+3 similar\)/u)
+    example = JSON.parse(error.message.match(/Minimal create: (.+)/u)[1])
+    return true
+  })
+  assert.equal((await tool.execute(example, exec)).ok, true)
+})
+
+test('a broken child reference and malformed component get an actionable diagnosis', async () => {
+  const tool = mount({}).tools_().get('a2ui')
+  const args = { messages: [{ version: '1.0', createSurface: { surfaceId: 'latency-lab', components: [
+    { id: 'root', component: 'Column', children: ['switch', 'formatted'] },
+    { id: 'switch', component: 'Conditional', when: true, '{children': [] },
+  ] } }] }
+  await assert.rejects(() => tool.execute(args, { signal: new AbortController().signal }), (error) => {
+    assert.match(error.message, /\/components\/1\/\{children \["Conditional" "switch"\]/u)
+    assert.match(error.message, /missing child "formatted"/u)
+    assert.match(error.message, /children contains IDs/u)
+    return true
+  })
+  assert.deepEqual(args.messages[0].createSurface.components[1]['{children'], [])
 })
 
 test('a payload whose replay copy is too large omits it instead of failing', async () => {
@@ -213,6 +259,166 @@ test('the catalog tool returns the component reference', async () => {
   assert.match(value.text, /BarChart/u)
   const brief = await tool.execute({ detail: 'brief' }, { signal: new AbortController().signal })
   assert.ok(brief.text.length < value.text.length)
+  assert.equal((await tool.execute()).text, value.text)
+  const index = await tool.execute({ detail: 'index' })
+  assert.match(index.text, /Recipes:.*slider-plot/u)
+  assert.ok(index.text.length < 800)
+  assert.equal((await tool.execute({ components: [] })).text, index.text)
+})
+
+test('catalog lookups return only selected entries, live schema details and unknown names', async () => {
+  const tool = mount({}).tools_().get('a2ui_catalog')
+  const { text } = await tool.execute({ components: ['Table', ' table ', 'Grid', 'Conditional', 'MissingThing'], functions: ['compute', 'formatCurrency'] })
+  assert.equal((text.match(/^Component Table /gmu) ?? []).length, 1)
+  assert.match(text, /search\?: boolean/u)
+  assert.match(text, /rowFormat\?: "array"/u)
+  assert.match(text, /columns\?: integer \(1–4\)/u)
+  assert.match(text, /Condition.*only true|Only true shows/u)
+  assert.match(text, /Function compute\(/u)
+  assert.match(text, /Unknown component "MissingThing"/u)
+  assert.match(text, /Function formatCurrency\(/u)
+  assert.doesNotMatch(text, /^Component (Plot|SankeyChart) |^Function regex/gmu)
+
+  const quick = await tool.execute({ detail: 'brief', components: ['Table'] })
+  assert.match(quick.text, /Component Table/u)
+  assert.doesNotMatch(quick.text, /Example components/u)
+  await assert.rejects(() => tool.execute({ components: 'Table' }), /array/u)
+  await assert.rejects(() => tool.execute({ components: Array(12).fill('Table'), functions: ['compute'] }), /at most 12/u)
+  for (let from = 0; from < shared.COMPONENT_NAMES.length; from += 12) {
+    const components = shared.COMPONENT_NAMES.slice(from, from + 12)
+    const guide = await tool.execute({ components })
+    assert.equal((guide.text.match(/^Example components: /gmu) ?? []).length, components.length)
+    assert.doesNotMatch(guide.text, /component-specific value/u)
+  }
+})
+
+test('every catalog recipe is a complete, locally valid tool call', async () => {
+  const tool = mount({}).tools_().get('a2ui_catalog')
+  const a2ui = mount({}).tools_().get('a2ui')
+  const exec = { signal: new AbortController().signal }
+  const { text } = await tool.execute({ recipes: ['overview', 'filter-table', 'slider-plot', 'calculator'] }, exec)
+  const examples = [...text.matchAll(/^Example arguments: (.+)$/gmu)].map((match) => JSON.parse(match[1]))
+  assert.equal(examples.length, 4)
+  for (const args of examples) {
+    assert.equal(validateToolArguments(args).ok, true)
+    const result = await a2ui.execute(args, exec)
+    assert.equal(result.surfaces.length, 1)
+    assert.deepEqual(result.warnings, [])
+  }
+})
+
+const newSurface = (...components) => ({ messages: [{ version: '1.0', createSurface: {
+  surfaceId: 'answer', components,
+} }] })
+
+test('native settings expose volatile fields and keep legacy defaults', () => {
+  const serialized = host.Config.toJSON()
+  const schema = serialized.refs[serialized.uid]
+  for (const field of ['generationMode', 'charts', 'diagrams', 'calculations', 'forms', 'animation', 'tableFilters', 'dataExport']) {
+    assert.equal(serialized.refs[schema.dict[field]].meta.volatile, true, field)
+  }
+  assert.equal(serialized.refs[schema.dict.autoRender].meta.volatile, undefined)
+  const defaults = host.Config({})
+  assert.equal(defaults.charts.get(), true)
+  assert.equal(defaults.generationMode.get(), 'default')
+  assert.throws(() => host.Config({ generationMode: 'invalid' }))
+  const economy = mount(host.Config({ autoRender: false }))
+  const rich = mount(host.Config({ autoRender: false, generationMode: 'rich' }))
+  assert.match(economy.sections_()[0].text, /Prefer Markdown by default/u)
+  assert.match(rich.sections_()[0].text, /meaningful visual explanations/u)
+})
+
+test('saving preferences updates tools, guidance and catalog together', async () => {
+  let charts = true
+  let mode = 'balanced'
+  const ctx = mount({ charts: { get: () => charts }, generationMode: { get: () => mode } })
+  const admitted = ctx.tools_().get('a2ui')
+  const args = newSurface({ id: 'root', component: 'Plot', plots: [{ kind: 'scatter', points: [[1, 2]] }] })
+  const exec = { signal: new AbortController().signal }
+  assert.equal((await ctx.tools_().get('a2ui').execute(args, exec)).ok, true)
+  charts = false
+  mode = 'economy'
+  ctx.refresh()
+  assert.equal(ctx.tools_().size, 2)
+  assert.equal(ctx.sections_().length, 1)
+  assert.match(ctx.sections_()[0].text, /Prefer Markdown.*\nDisabled in plugin settings: charts/u)
+  assert.match(ctx.tools_().get('a2ui').description, /Disabled: charts/u)
+  await assert.rejects(ctx.tools_().get('a2ui').execute(args, exec), /Plot is disabled/u)
+  await assert.rejects(admitted.execute(args, exec), /Plot is disabled/u)
+  const catalog = ctx.tools_().get('a2ui_catalog')
+  const { text } = await catalog.execute({ components: ['Plot', 'Table'], recipes: ['slider-plot', 'overview'] })
+  assert.match(text, /Disabled component "Plot"/u)
+  assert.match(text, /Disabled recipe "slider-plot"/u)
+  assert.match(text, /Recipe overview/u)
+  assert.match(text, /rowFormat/u)
+  assert.doesNotMatch((await catalog.execute({ detail: 'index' })).text, /\bPlot\b|slider-plot/u)
+  assert.doesNotMatch((await catalog.execute()).text, /^- Plot|^Plot bubbles|^- BarChart/mu)
+  charts = true
+  mode = 'balanced'
+  ctx.refresh()
+  assert.equal((await ctx.tools_().get('a2ui').execute(args, exec)).ok, true)
+  assert.match((await ctx.tools_().get('a2ui_catalog').execute({ components: ['Plot'] })).text, /^Component Plot/mu)
+})
+
+test('generation policy keeps local controls and literal data available', async () => {
+  const ctx = mount({ calculations: false, forms: false, tableFilters: false, diagrams: false, animation: false, dataExport: false })
+  const tool = ctx.tools_().get('a2ui')
+  const exec = { signal: new AbortController().signal }
+  const compute = { '@call': 'compute', args: { expression: '2+3' } }
+  const cases = [
+    [{ id: 'root', component: 'Stat', label: 'Metric', value: { '@call': 'formatNumber', args: { value: compute } } }, /compute is disabled/u],
+    [{ id: 'root', component: 'TextField', label: 'Name' }, /TextField is disabled/u],
+    [{ id: 'root', component: 'Timeline', events: [] }, /Timeline is disabled/u],
+    [{ id: 'root', component: 'FramePlayer', frames: [{ items: [{ value: 1 }] }] }, /FramePlayer is disabled/u],
+  ]
+  for (const [root, reason] of cases) await assert.rejects(tool.execute(newSurface(root), exec), reason)
+  const child = { id: 'label', component: 'Text', text: 'Label' }
+  const button = { id: 'root', component: 'Button', child: 'label' }
+  await assert.rejects(tool.execute(newSurface({ ...button, action: { event: { name: 'submit' } } }, child), exec), /submissions are disabled/u)
+  const local = { ...button, action: { functionCall: { '@call': 'openUrl', args: { url: 'https://example.com/' } } } }
+  assert.equal((await tool.execute(newSurface(local, child), exec)).ok, true)
+
+  const table = { id: 'root', component: 'Table', columns: [{ key: 'name', label: 'Name' }], rowFormat: 'array', rows: [[compute]] }
+  await assert.rejects(tool.execute(newSurface({ ...table, search: true }), exec), /table search is disabled/u)
+  await assert.rejects(tool.execute(newSurface({ ...table, filters: [{ column: 'name', kind: 'category' }] }), exec), /table filters are disabled/u)
+  const args = newSurface(table)
+  const value = await tool.execute(args, exec)
+  assert.equal(value.dataExport, false)
+  const meta = tool.output.presentationMeta(args, value)
+  assert.equal(meta.dataExport, false)
+  assert.deepEqual(meta.messages, args.messages)
+  assert.equal(validateToolArguments(args).ok, true, 'historical snapshots still use protocol validation')
+  assert.equal((await tool.execute(newSurface({ id: 'root', component: 'Slider', value: 1, min: 0, max: 2 }), exec)).ok, true)
+  const catalog = ctx.tools_().get('a2ui_catalog')
+  const { text } = await catalog.execute({ components: ['Table', 'Button', 'Conditional'], functions: ['compute'], recipes: ['filter-table', 'calculator'] })
+  assert.doesNotMatch(text, /search\?:|filters\?:|"event":|action:.*\bevent\b/u)
+  assert.doesNotMatch((await catalog.execute()).text, /\bConditional\b/u)
+  for (const name of ['Conditional', 'compute', 'filter-table', 'calculator']) assert.ok(text.includes('"' + name + '" in plugin settings.'))
+})
+
+test('failed calls get one repair per running turn, isolated by agent and lifecycle', async () => {
+  const ctx = mount({})
+  const tool = ctx.tools_().get('a2ui')
+  const agent = { phase: { kind: 'running', turn: 3 } }
+  const exec = (owner = agent) => ({ agent: owner, signal: new AbortController().signal })
+  const valid = newSurface({ id: 'root', component: 'Text', text: 'Summary' })
+  const invalid = { messages: [{ createSurface: { components: [] } }] }
+  await assert.rejects(tool.execute(invalid, exec()), /retry at most once/u)
+  await assert.rejects(tool.execute(invalid, exec()), /Stop calling this tool for this turn/u)
+  ctx.refresh()
+  await assert.rejects(ctx.tools_().get('a2ui').execute(valid, exec()), /^Error: Two A2UI payloads failed validation/u)
+  const another = { phase: { kind: 'running', turn: 3 } }
+  assert.equal((await tool.execute(valid, exec(another))).ok, true)
+  agent.phase.turn++
+  assert.equal((await tool.execute(valid, exec())).ok, true)
+  assert.equal((await tool.execute(valid, exec())).ok, true, 'valid follow-up calls can render')
+  for (let call = 0; call < 3; call++) {
+    await assert.rejects(tool.execute(invalid, exec({ phase: { kind: 'idle', turn: 3 } })), /retry at most once/u)
+  }
+  const cancelled = new AbortController()
+  cancelled.abort()
+  await assert.rejects(tool.execute(invalid, { ...exec(), signal: cancelled.signal }), /cancelled/u)
+  await assert.rejects(tool.execute(invalid, exec()), /retry at most once/u)
 })
 
 test('effect cleanups remove every registration (plugin lifecycle)', () => {
@@ -345,6 +551,47 @@ test('the browser bundle loads through the module table and registers the tool v
   const turnTail = registrations.find((options) => options.name === 'conversation.chat.turnTail')
   assert.equal(toolRow.key, 'a2ui')
   assert.equal(turnTail.id, 'dsh-a2ui-surfaces')
+})
+
+test('client preferences register only in the installed bundle detail while the native form is served', async () => {
+  const { loaded } = await loadClientBundle()
+  const client = loaded['dsh-a2ui'].factory(() => reactStub)
+  const registered = new Map()
+  let serve
+  let stop
+  const ctx = {
+    effect(factory) { factory() },
+    inject(services, callback) {
+      assert.deepEqual([...services], ['slots', 'configForms'])
+      callback(this)
+    },
+    slots: {
+      inject(_slot, callback) { return callback() },
+      register(options) {
+        registered.set(options.name, options.key)
+        return () => { registered.delete(options.name) }
+      },
+    },
+    locale: { register() {}, bind: () => () => '', getLocale: () => ({ id: 'en-US' }) },
+    sessions: {},
+    configForms: {
+      whileServed(names, callback) {
+        assert.deepEqual([...names], ['dsh-a2ui'])
+        serve = () => { stop = callback() }
+        return () => stop?.()
+      },
+    },
+  }
+  client.apply(ctx)
+  assert.equal(registered.has('plugins.bundle.config'), false)
+  serve()
+  assert.equal(registered.get('plugins.bundle.config'), 'dsh-a2ui')
+  assert.equal(registered.has('plugins.item'), false)
+  assert.equal(registered.has('plugins.detail.actions'), true)
+  stop()
+  assert.equal(registered.has('plugins.detail.actions'), false)
+  assert.equal(registered.has('plugins.bundle.config'), false)
+  assert.equal(registered.has('tool.call.toolview'), true)
 })
 
 test('the bundle exposes no Host-only modules to the browser', async () => {

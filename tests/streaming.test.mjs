@@ -87,6 +87,26 @@ test('streaming displays can wait for bindings which must be present at settleme
   assert.equal(validateToolArguments(complete).ok, true)
 })
 
+test('streaming compact data survives late bindings and matches the settled payload', () => {
+  const create = { version: '1.0', createSurface: { surfaceId: 'compact-data', components: [
+    { id: 'root', component: 'Column', children: ['table', 'plot'] },
+    { id: 'table', component: 'Table', rowFormat: 'array',
+      columns: [{ key: 'score', label: 'Score' }], rows: { '@path': '/rows' } },
+    { id: 'plot', component: 'Plot', plots: [{ kind: 'scatter', points: { '@path': '/points' } }] },
+  ] } }
+  const pending = { messages: [create] }
+  assert.equal(foldStreaming(JSON.stringify(pending).slice(0, -1)).surfaces.length, 1)
+  assert.match(validateToolArguments(pending).errors[0].path, /\/table\/rows$/u)
+  const dataModel = { rows: [[0], [null]], points: [[1, 2, 0], [2, 4]] }
+  const update = { version: '1.0', updateDataModel: { surfaceId: 'compact-data', value: dataModel } }
+  const complete = { presentation: 'compact', messages: [create, update] }
+  const final = validateToolArguments(complete)
+  assert.equal(final.ok, true, JSON.stringify(final.errors))
+  const preview = foldStreaming(JSON.stringify(complete).slice(0, -1))
+  assert.equal(preview.surfaces.length, 1)
+  assert.deepEqual(preview.surfaces[0].dataModel, dataModel)
+})
+
 test('escapes are decoded exactly once, by JSON.parse', () => {
   const text = '{"messages":[{"version":"1.0","createSurface":{"surfaceId":"s","components":[{"id":"root","component":"Text","text":"a\\"b\\u00e9\\\\c"}]}}]}'
   const recovered = recoverArguments(text)

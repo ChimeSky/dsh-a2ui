@@ -114,12 +114,9 @@ export interface ToolValidation {
   /** Surface summary the tool reports back to the model. */
   surfaces: Array<{ surfaceId: string; catalogId: string; components: number; deleted: boolean }>
   messages: AgentToRendererMessage[]
-  /**
-   * The folded state this batch produces, computed once and shared by the Host
-   * summary, the tests and (through the normalized messages) the renderer, so the
-   * two halves cannot disagree about what a batch means.
-   */
+  /** The validated fold, shared by the Host summary and the renderer. */
   states: Map<string, SurfaceState>
+  touches: SurfaceTouch[]
 }
 
 function invalidEnvelope(message: Record<string, unknown>, path: string, out: Violation[]): string | undefined {
@@ -260,6 +257,12 @@ function checkComponentShape(component: unknown, path: string, out: Violation[])
   return component as A2UIComponent
 }
 
+/** Optional policy applied by the Host to newly generated components. */
+export interface ComponentPolicy {
+  allowCompute: boolean
+  check(component: A2UIComponent, path: string, out: Violation[]): void
+}
+
 /** Property-level validation against the catalog entry. */
 function checkComponentProperties(
   component: A2UIComponent,
@@ -267,6 +270,7 @@ function checkComponentProperties(
   path: string,
   out: Violation[],
   isExtensionCatalog: boolean,
+  policy?: ComponentPolicy,
 ): void {
   const spec: ComponentSpec | undefined = COMPONENT_BY_NAME.get(component.component)
   if (spec === undefined) {
@@ -292,7 +296,7 @@ function checkComponentProperties(
       fail(out, `${path}/${key}`, message)
     }
   }
-  const context = { extensions: isExtensionCatalog }
+  const context = { component, extensions: isExtensionCatalog, allowCompute: policy?.allowCompute }
   if (component.accessibility !== undefined) accessibilityValidator(component.accessibility, `${path}/accessibility`, out, context)
   if (component.metadata !== undefined) metadataValidator(component.metadata, `${path}/metadata`, out)
   for (const key of spec.required) {
@@ -307,6 +311,7 @@ function checkComponentProperties(
     validator(value, `${path}/${key}`, out, context)
   }
   spec.check?.(component, path, out)
+  policy?.check(component, path, out)
 }
 
 /**
@@ -538,14 +543,16 @@ export function applyMessageBatch(
  * Validate one `a2ui` tool call's arguments.
  * @param input the raw `arguments` value reported by the model.
  */
-export function validateToolArguments(input: unknown): ToolValidation {
+export function validateToolArguments(input: unknown, policy?: ComponentPolicy): ToolValidation {
   const errors: Violation[] = []
   const warnings: string[] = []
   const surfaces: Map<string, SurfaceState> = new Map()
   const messages: AgentToRendererMessage[] = []
+  const rejected = (): ToolValidation => ({ ok: false, errors, warnings, surfaces: [], messages: [], states: new Map(), touches: [] })
 
   if (!isPlainObject(input)) {
-    return { ok: false, errors: [{ path: '', message: 'arguments must be an object' }], warnings, surfaces: [], messages: [], states: new Map() }
+    fail(errors, '', 'arguments must be an object')
+    return rejected()
   }
   const unknownRoot = Object.keys(input).filter((key) => key !== 'messages' && key !== 'title' && key !== 'presentation')
   if (unknownRoot.length > 0) fail(errors, '', `has unsupported properties: ${unknownRoot.join(', ')}`)
@@ -558,22 +565,24 @@ export function validateToolArguments(input: unknown): ToolValidation {
   const raw = input.messages
   if (!Array.isArray(raw)) {
     fail(errors, '/messages', 'is required and must be an array of A2UI 1.0 messages')
-    return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() }
+    return rejected()
   }
   if (raw.length === 0) fail(errors, '/messages', 'must contain at least one message')
   if (raw.length > LIMITS.maxMessages) {
     fail(errors, '/messages', limitMessage('message count', LIMITS.maxMessages, raw.length))
+    return rejected()
   }
   // Depth is checked before anything walks the payload: `JSON.stringify` and a
   // recursive validator both overflow on a deeply nested array, so the bound is
   // enforced here, in the same iterative pass that proves it is JSON at all.
   if (!isJsonValue(raw)) {
     fail(errors, '/messages', `must be lossless JSON no deeper than ${MAX_JSON_DEPTH} levels`)
-    return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() }
+    return rejected()
   }
   const serialized = safeStringify(raw)
   if (serialized !== undefined && serialized.length > LIMITS.maxPayloadChars) {
     fail(errors, '/messages', limitMessage('payload size in characters', LIMITS.maxPayloadChars, serialized.length))
+    return rejected()
   }
 
   // Surface bookkeeping is local to this batch: the Host holds no per-session
@@ -720,7 +729,7 @@ export function validateToolArguments(input: unknown): ToolValidation {
         fail(errors, componentPath, `cannot resolve catalog "${componentCatalog ?? effectiveCatalog}"`)
         continue
       }
-      checkComponentProperties(component, catalogId, componentPath, errors, catalogId !== BASIC_CATALOG_ID)
+      checkComponentProperties(component, catalogId, componentPath, errors, catalogId !== BASIC_CATALOG_ID, policy)
       accepted.push(component)
       const surfaceComponents = batchComponents.get(surfaceId) ?? new Map<string, A2UIComponent>()
       surfaceComponents.set(component.id, component)
@@ -762,9 +771,7 @@ export function validateToolArguments(input: unknown): ToolValidation {
     fail(errors, '', limitMessage('surfaces per call', LIMITS.maxSurfacesPerCall, createdHere.size))
   }
 
-  if (errors.length > 0) {
-    return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() }
-  }
+  if (errors.length > 0) return rejected()
 
   // The fold both produces the final state and reports writes it had to drop, so
   // a refused `updateDataModel` becomes a locatable error instead of a silent
@@ -803,7 +810,7 @@ export function validateToolArguments(input: unknown): ToolValidation {
   if (totalDataUnits > LIMITS.maxTotalExpandedDataUnits) {
     fail(errors, '', `this call renders ${totalDataUnits} data rows, points or animation items in total across its surfaces, above the ${LIMITS.maxTotalExpandedDataUnits} limit`)
   }
-  if (errors.length > 0) return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() }
+  if (errors.length > 0) return rejected()
   const summary = folded.touches
     .filter((touch) => touch.created || touch.changedComponentIds.length > 0 || touch.dataModelChanged || touch.deleted)
     .map((touch) => {
@@ -826,7 +833,7 @@ export function validateToolArguments(input: unknown): ToolValidation {
     }
   }
 
-  return { ok: true, errors, warnings, surfaces: summary, messages, states: folded.surfaces }
+  return { ok: true, errors, warnings, surfaces: summary, messages, states: folded.surfaces, touches: folded.touches }
 }
 
 function safeStringify(value: unknown): string | undefined {

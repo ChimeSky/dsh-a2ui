@@ -34,6 +34,26 @@ __registry["./client/locale.js"] = function(module, exports, require) {
 const NS = 'dsh-a2ui';
 const zh = {
     title: '生成式界面',
+    settingsTitle: '生成偏好',
+    settingsMode: '生成策略',
+    settingsMode_default: '默认',
+    settingsMode_economy: '节省',
+    settingsMode_balanced: '智能',
+    settingsMode_rich: '丰富',
+    settings_charts: '统计图表与函数图',
+    settings_diagrams: '流程图、关系图和时间线',
+    settings_calculations: '实时计算与条件显示',
+    settings_forms: '表单与提交',
+    settings_animation: '动画',
+    settings_tableFilters: '表格搜索与筛选',
+    settings_dataExport: 'CSV 和 JSON 导出',
+    settingsHint: '更改自动保存，应用于新生成的界面。',
+    settingsRestore: '恢复默认',
+    settingsLoading: '正在读取插件设置…',
+    settingsUnavailable: '当前宿主未提供此插件的设置。',
+    settings_saving: '正在保存…',
+    settings_saved: '已保存',
+    settings_error: '设置未保存，请重试。',
     rendering: '正在生成界面…',
     streaming: '生成中',
     streamingHint: '界面会随着生成内容逐块出现；完成前不可操作。',
@@ -102,6 +122,7 @@ const zh = {
     exportTooLarge: '数据量超出导出上限。请缩小这张图表或表格的数据范围后再试。',
     exportFailed: '无法开始下载。请重试或检查当前浏览器的下载设置。',
     tableEmpty: '暂无数据',
+    tableInvalidRows: '表格数据须按列顺序排列，每行的单元格数须与列数一致。',
     tableRowLimit: '共 {total} 行，仅保留前 {limit} 行供查看。',
     tableShowAvailable: '显示可查看的行',
     chartEmpty: '没有可绘制的数据',
@@ -172,6 +193,26 @@ const zh = {
 };
 const en = {
     title: 'Generative UI',
+    settingsTitle: 'Generation preferences',
+    settingsMode: 'Generation strategy',
+    settingsMode_default: 'Default',
+    settingsMode_economy: 'Economy',
+    settingsMode_balanced: 'Balanced',
+    settingsMode_rich: 'Rich',
+    settings_charts: 'Charts and function plots',
+    settings_diagrams: 'Diagrams and timelines',
+    settings_calculations: 'Computed values and conditions',
+    settings_forms: 'Forms and submissions',
+    settings_animation: 'Animation',
+    settings_tableFilters: 'Table search and filters',
+    settings_dataExport: 'CSV and JSON downloads',
+    settingsHint: 'Changes save automatically and apply to newly generated interfaces.',
+    settingsRestore: 'Restore defaults',
+    settingsLoading: 'Loading plugin settings…',
+    settingsUnavailable: 'Plugin settings are unavailable in this host.',
+    settings_saving: 'Saving…',
+    settings_saved: 'Saved',
+    settings_error: 'Settings could not be saved. Try again.',
     rendering: 'Building interface…',
     streaming: 'generating',
     streamingHint: 'The interface appears block by block while it is generated; it becomes interactive when finished.',
@@ -196,6 +237,7 @@ const en = {
     chooseMultiple: 'Choose any',
     noOptions: 'No options',
     tableEmpty: 'No data',
+    tableInvalidRows: 'Table rows must have one cell per column, in column order.',
     tableRowLimit: 'Only the first {limit} of {total} rows are available in this table.',
     tableShowAvailable: 'Show available rows',
     tableFilterControls: 'Filter table',
@@ -332,6 +374,28 @@ const CSS = `
   --a2ui-c1:#4c8dff;--a2ui-c2:#2fb37a;--a2ui-c3:#e8a33d;--a2ui-c4:#d96a8b;--a2ui-c5:#8c7bf0;--a2ui-c6:#2ab6c6;--a2ui-c7:#e0684b;--a2ui-c8:#7d8fa8;
   container:a2ui / inline-size;display:block;min-width:0;width:100%;color:var(--a2ui-fg);font-size:var(--a2ui-body-size);line-height:1.55;box-sizing:border-box}
 .a2ui-root *,.a2ui-root *::before,.a2ui-root *::after{box-sizing:border-box}
+.a2ui-preferences{scroll-margin-block-start:12px}
+.a2ui-preferences-jump{white-space:nowrap}
+.a2ui-preferences-title{margin:0 0 12px;font-weight:600;font-size:var(--a2ui-heading-size)}
+.a2ui-preferences-content{display:grid;gap:12px}
+.a2ui-preferences-modes{border:0;padding:0;margin:0;min-inline-size:0}
+.a2ui-preferences-modes legend{margin-block-end:6px;padding:0;color:var(--a2ui-muted)}
+.a2ui-preferences-options{display:flex;flex-wrap:wrap;gap:6px}
+.a2ui-preferences-option{display:inline-flex;gap:6px;align-items:center;min-height:32px;border:1px solid var(--a2ui-border);border-radius:8px;padding:4px 9px;cursor:pointer}
+.a2ui-preferences-option:has(input:checked){border-color:var(--dsw-alias-brand-primary);background:color-mix(in oklab,var(--dsw-alias-brand-primary) 10%,transparent)}
+.a2ui-preferences-option input{accent-color:var(--dsw-alias-brand-primary);margin:0}
+.a2ui-preferences-switches{border-top:1px solid var(--a2ui-border)}
+.a2ui-preferences-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding-block:6px;border-bottom:1px solid var(--a2ui-border);cursor:pointer}
+.a2ui-preferences-row input{appearance:none;position:relative;inline-size:36px;block-size:20px;margin:0;flex:none;border:1px solid var(--a2ui-border);border-radius:999px;background:var(--dsw-alias-bg-layer-3);color:var(--a2ui-muted);cursor:pointer}
+.a2ui-preferences-row input::before{content:'';position:absolute;inset-block-start:3px;inset-inline-start:3px;inline-size:12px;block-size:12px;background:currentColor;border-radius:50%}
+.a2ui-preferences-row input:checked{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-label-primary-inverted,white)}
+.a2ui-preferences-row input:checked::before{inset-inline-start:19px}
+.a2ui-preferences-row input:focus-visible,.a2ui-preferences-option:has(input:focus-visible){outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}
+.a2ui-preferences-row input:disabled,.a2ui-preferences-option:has(input:disabled){opacity:.6;cursor:default}
+.a2ui-preferences-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.a2ui-preferences-content p{margin:0}
+.a2ui-preferences-content p:empty{display:none}
+@media(forced-colors:active){.a2ui-preferences-row input{appearance:auto}}
 .a2ui-card{border:1px solid var(--a2ui-border);background:var(--dsw-alias-bg-layer-2);border-radius:14px;overflow:hidden;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .a2ui-card-head{display:flex;align-items:center;gap:var(--a2ui-space-sm);padding:var(--a2ui-gap) var(--a2ui-panel-padding);border-bottom:1px solid var(--a2ui-border);min-width:0}
 .a2ui-card-spark{display:inline-flex;flex:none;width:14px;height:14px;color:var(--dsw-alias-brand-primary)}
@@ -2079,6 +2143,24 @@ const { isJsonValue, isPlainObject } = require("./shared/json.js");
 const { LIMITS, MAX_RESOLVE_DEPTH, limitMessage } = require("./shared/limits.js");
 const { MAX_REGEX_INPUT, regexUnsafeReason } = require("./shared/regex.js");
 const { compileCompute, COMPUTE_FUNCTION, COMPUTE_VARIABLE, MAX_COMPUTE_VARIABLES } = require("./shared/compute.js");
+// Keep documentation on the same validators used for admission.
+const checkDescriptions = new WeakMap();
+function describeCheck(check) {
+    return checkDescriptions.get(check)?.() ?? 'component-specific value';
+}
+function typedCheck(check, description) {
+    checkDescriptions.set(check, typeof description === 'string' ? () => description : description);
+    return check;
+}
+function bounded(kind, min, max, unit = '') {
+    if (min !== undefined && max !== undefined)
+        return `${kind} (${min}–${max}${unit})`;
+    if (min !== undefined)
+        return `${kind} (≥${min}${unit})`;
+    if (max !== undefined)
+        return `${kind} (≤${max}${unit})`;
+    return kind;
+}
 function fail(out, path, message) {
     out.push({ path, message });
 }
@@ -2102,7 +2184,7 @@ function expectString(value, path, out) {
 }
 /** A plain string. */
 function str(options = {}) {
-    return (value, path, out) => {
+    return typedCheck((value, path, out) => {
         const text = expectString(value, path, out);
         if (text === undefined)
             return;
@@ -2118,11 +2200,12 @@ function str(options = {}) {
         if (options.pattern !== undefined && !options.pattern.test(text)) {
             fail(out, path, 'has an invalid format');
         }
-    };
+    }, () => options.enum?.map((entry) => JSON.stringify(entry)).join(' | ')
+        ?? bounded('string', options.minLength, options.maxLength, ' chars'));
 }
 /** A finite number, optionally bounded or integral. */
 function num(options = {}) {
-    return (value, path, out) => {
+    return typedCheck((value, path, out) => {
         if (typeof value !== 'number' || !Number.isFinite(value)) {
             fail(out, path, `must be a finite number (got ${typeName(value)})`);
             return;
@@ -2133,7 +2216,7 @@ function num(options = {}) {
             fail(out, path, `must be >= ${options.min}`);
         if (options.max !== undefined && value > options.max)
             fail(out, path, `must be <= ${options.max}`);
-    };
+    }, () => bounded(options.integer === true ? 'integer' : 'number', options.min, options.max));
 }
 /** A boolean. */
 const bool = (value, path, out) => {
@@ -2181,7 +2264,10 @@ function checkCall(value, path, out, context) {
             fail(out, path, 'compute belongs to the dsh-a2ui extension catalog');
             return;
         }
-        checkCompute(value.args, `${path}/args`, out, context);
+        if (context?.allowCompute === false)
+            fail(out, path, 'compute is disabled in plugin settings');
+        else
+            checkCompute(value.args, `${path}/args`, out, context);
     }
     else if (Object.hasOwn(value, 'args')) {
         if (!isPlainObject(value.args))
@@ -2444,7 +2530,7 @@ const action = (value, path, out, context) => {
 };
 /** An array of a validated item type. */
 function arr(item, options = {}) {
-    return (value, path, out, context) => {
+    return typedCheck((value, path, out, context) => {
         if (!Array.isArray(value)) {
             fail(out, path, `must be an array (got ${typeName(value)})`);
             return;
@@ -2457,13 +2543,13 @@ function arr(item, options = {}) {
         }
         for (let index = 0; index < value.length; index += 1)
             item(value[index], `${path}/${index}`, out, context);
-    };
+    }, () => bounded(`array of ${describeCheck(item)}`, options.min, options.max, ' items'));
 }
 /** A closed object with a fixed property set. */
 function obj(properties, options = {}) {
     const required = new Set(options.required ?? []);
     const strict = options.strict !== false;
-    return (value, path, out, context) => {
+    return typedCheck((value, path, out, context) => {
         if (!isPlainObject(value)) {
             fail(out, path, `must be an object (got ${typeName(value)})`);
             return;
@@ -2485,11 +2571,14 @@ function obj(properties, options = {}) {
                 continue;
             check(value[key], `${path}/${key}`, out, context);
         }
-    };
+    }, () => {
+        const fields = Object.entries(properties).map(([name, check]) => `${name}${required.has(name) ? '' : '?'}: ${describeCheck(check)}`);
+        return fields.length === 0 ? 'object' : `{ ${fields.join(', ')} }`;
+    });
 }
 /** Accepts the first branch that produces no violations. */
 function oneOf(branches) {
-    return (value, path, out, context) => {
+    return typedCheck((value, path, out, context) => {
         let best;
         for (const branch of branches) {
             const attempt = [];
@@ -2500,8 +2589,20 @@ function oneOf(branches) {
                 best = attempt;
         }
         out.push(...(best ?? [{ path, message: 'does not match any allowed shape' }]));
-    };
+    }, () => branches.map(describeCheck).join(' | '));
 }
+typedCheck(bool, 'boolean');
+typedCheck(jsonValue, 'JSON');
+typedCheck(dynStr, 'string | @path | @call');
+typedCheck(dynNum, 'number | @path | @call');
+typedCheck(dynBool, 'boolean | @path | @call');
+typedCheck(dynValue, 'JSON | @path | @call');
+typedCheck(dynStrList, 'string array | @path | @call');
+typedCheck(dynNumList, '(number | null) array | @path | @call');
+typedCheck(bindingOrCall, '@path | @call');
+typedCheck(childRef, 'component id');
+typedCheck(childList, 'component id array | { componentId, path }');
+typedCheck(action, '{ event: { name, userMessage?, context? } } | { functionCall: @call }');
 /** Rejects a value that is present but `undefined`-like; used for optional fields. */
 function optional(check) {
     return (value, path, out, context) => {
@@ -2517,6 +2618,8 @@ function isFunctionCall(value) {
     return isCallValue(value);
 }
 
+exports["describeCheck"] = describeCheck;
+exports["typedCheck"] = typedCheck;
 exports["fail"] = fail;
 exports["str"] = str;
 exports["num"] = num;
@@ -2542,8 +2645,25 @@ exports["optional"] = optional;
 exports["isDataBinding"] = isDataBinding;
 exports["isFunctionCall"] = isFunctionCall;
 };
+__registry["./shared/date-value.js"] = function(module, exports, require) {
+/** A date-only value denotes a calendar day; timestamps denote an instant. */
+function parseDateValue(value) {
+    if (typeof value !== 'number' && (typeof value !== 'string' || value === ''))
+        return undefined;
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime()))
+        return undefined;
+    const calendarOnly = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/u.test(value);
+    if (calendarOnly && date.toISOString().slice(0, 10) !== value)
+        return undefined;
+    return { date, calendarOnly };
+}
+
+exports["parseDateValue"] = parseDateValue;
+};
 __registry["./shared/functions.js"] = function(module, exports, require) {
 const { matchRegex, regexInputUnsafeReason, RegexSyntaxError } = require("./shared/regex.js");
+const { parseDateValue } = require("./shared/date-value.js");
 function asString(value) {
     if (typeof value === 'string')
         return value;
@@ -2703,7 +2823,7 @@ function readExpression(reader, depth) {
         return resolved === undefined ? '' : resolved;
     }
     reader.position += 1;
-    const args = {};
+    const args = Object.create(null);
     while (reader.position < reader.text.length) {
         skipSpace(reader);
         if (reader.text[reader.position] === ')') {
@@ -2837,43 +2957,42 @@ const formatCurrency = (args, env) => {
         return '';
     }
 };
-function toDate(value) {
-    if (typeof value === 'number' && Number.isFinite(value))
-        return new Date(value);
-    if (typeof value === 'string' && value !== '') {
-        const parsed = new Date(value);
-        return Number.isNaN(parsed.getTime()) ? undefined : parsed;
-    }
-    return undefined;
-}
 /** `formatDate(value, format)` — the TR35 subset the basic catalog documents. */
 const formatDate = (args, env) => {
-    const date = toDate(args.value);
+    const parsed = parseDateValue(args.value);
     const pattern = asString(args.format);
-    if (date === undefined || pattern === '')
+    if (parsed === undefined || pattern === '')
         return '';
+    const { date, calendarOnly } = parsed;
+    const year = calendarOnly ? date.getUTCFullYear() : date.getFullYear();
+    const month = (calendarOnly ? date.getUTCMonth() : date.getMonth()) + 1;
+    const day = calendarOnly ? date.getUTCDate() : date.getDate();
+    const hours = calendarOnly ? date.getUTCHours() : date.getHours();
+    const minutes = calendarOnly ? date.getUTCMinutes() : date.getMinutes();
+    const seconds = calendarOnly ? date.getUTCSeconds() : date.getSeconds();
+    const zone = calendarOnly ? { timeZone: 'UTC' } : undefined;
     const pad = (value) => String(value).padStart(2, '0');
     let out = '';
     let index = 0;
     const monthLong = () => {
         try {
-            return new Intl.DateTimeFormat(env.locale, { month: 'long' }).format(date);
+            return new Intl.DateTimeFormat(env.locale, { month: 'long', ...zone }).format(date);
         }
         catch {
-            return String(date.getMonth() + 1);
+            return String(month);
         }
     };
     const monthShort = () => {
         try {
-            return new Intl.DateTimeFormat(env.locale, { month: 'short' }).format(date);
+            return new Intl.DateTimeFormat(env.locale, { month: 'short', ...zone }).format(date);
         }
         catch {
-            return String(date.getMonth() + 1);
+            return String(month);
         }
     };
     const weekdayLong = () => {
         try {
-            return new Intl.DateTimeFormat(env.locale, { weekday: 'long' }).format(date);
+            return new Intl.DateTimeFormat(env.locale, { weekday: 'long', ...zone }).format(date);
         }
         catch {
             return '';
@@ -2881,7 +3000,7 @@ const formatDate = (args, env) => {
     };
     const weekdayShort = () => {
         try {
-            return new Intl.DateTimeFormat(env.locale, { weekday: 'short' }).format(date);
+            return new Intl.DateTimeFormat(env.locale, { weekday: 'short', ...zone }).format(date);
         }
         catch {
             return '';
@@ -2896,39 +3015,39 @@ const formatDate = (args, env) => {
             index += token.length;
             return true;
         };
-        if (take('yyyy', () => String(date.getFullYear())))
+        if (take('yyyy', () => String(year)))
             continue;
-        if (take('yy', () => pad(date.getFullYear() % 100)))
+        if (take('yy', () => pad(year % 100)))
             continue;
         if (take('MMMM', monthLong))
             continue;
         if (take('MMM', monthShort))
             continue;
-        if (take('MM', () => pad(date.getMonth() + 1)))
+        if (take('MM', () => pad(month)))
             continue;
-        if (take('M', () => String(date.getMonth() + 1)))
+        if (take('M', () => String(month)))
             continue;
-        if (take('dd', () => pad(date.getDate())))
+        if (take('dd', () => pad(day)))
             continue;
-        if (take('d', () => String(date.getDate())))
+        if (take('d', () => String(day)))
             continue;
         if (take('EEEE', weekdayLong))
             continue;
         if (take('E', weekdayShort))
             continue;
-        if (take('HH', () => pad(date.getHours())))
+        if (take('HH', () => pad(hours)))
             continue;
-        if (take('H', () => String(date.getHours())))
+        if (take('H', () => String(hours)))
             continue;
-        if (take('hh', () => pad(date.getHours() % 12 === 0 ? 12 : date.getHours() % 12)))
+        if (take('hh', () => pad(hours % 12 || 12)))
             continue;
-        if (take('h', () => String(date.getHours() % 12 === 0 ? 12 : date.getHours() % 12)))
+        if (take('h', () => String(hours % 12 || 12)))
             continue;
-        if (take('mm', () => pad(date.getMinutes())))
+        if (take('mm', () => pad(minutes)))
             continue;
-        if (take('ss', () => pad(date.getSeconds())))
+        if (take('ss', () => pad(seconds)))
             continue;
-        if (take('a', () => (date.getHours() < 12 ? 'AM' : 'PM')))
+        if (take('a', () => (hours < 12 ? 'AM' : 'PM')))
             continue;
         out += pattern[index];
         index += 1;
@@ -2964,7 +3083,7 @@ const atIndex = (args, env) => {
     return (env.index ?? 0) + offset;
 };
 /** Every function implementation, keyed by the wire name. */
-const FUNCTIONS = {
+const FUNCTIONS = Object.assign(Object.create(null), {
     required,
     regex,
     length,
@@ -2980,7 +3099,7 @@ const FUNCTIONS = {
     or,
     not,
     '@index': atIndex,
-};
+});
 /** A formatter usable by the renderer without re-creating `Intl` objects per cell. */
 function makeNumberFormatter(locale, options) {
     try {
@@ -3045,11 +3164,7 @@ function resolveBinding(pointer, context) {
 function resolveArgs(args, context, depth, evaluation) {
     if (args === null || typeof args !== 'object' || Array.isArray(args))
         return {};
-    const out = {};
-    for (const [key, value] of Object.entries(args)) {
-        out[key] = resolveValue(value, context, depth + 1, evaluation);
-    }
-    return out;
+    return Object.fromEntries(Object.entries(args).map(([key, value]) => [key, resolveValue(value, context, depth + 1, evaluation)]));
 }
 function makeEnvironment(context, depth, evaluation) {
     return {
@@ -3167,14 +3282,10 @@ function resolveNumberList(value, context) {
 function resolveActionContext(context, resolve) {
     if (context === undefined)
         return {};
-    const out = {};
-    for (const [key, value] of Object.entries(context)) {
+    return Object.fromEntries(Object.entries(context).flatMap(([key, value]) => {
         const resolved = resolveValue(value, resolve);
-        if (resolved === undefined)
-            continue;
-        out[key] = resolved;
-    }
-    return out;
+        return resolved === undefined ? [] : [[key, resolved]];
+    }));
 }
 /** Expand a child-list template against the data model. */
 function expandTemplate(componentId, pointer, resolve, max) {
@@ -3196,18 +3307,40 @@ exports["expandTemplate"] = expandTemplate;
 };
 __registry["./shared/plot-data.js"] = function(module, exports, require) {
 const { LIMITS } = require("./shared/limits.js");
-const { arr, bindingOrCall, isDataBinding, fail, num, obj, str } = require("./shared/schema.js");
-const plotPointList = arr(obj({ x: num(), y: num(), label: str(), size: num({ min: 0 }) }, { required: ['x', 'y'] }), {
-    max: LIMITS.maxSeriesPoints,
-});
-const plotPoints = (value, path, out) => {
+const { arr, describeCheck, isDataBinding, fail, num, obj, str, bindingOrCall, typedCheck } = require("./shared/schema.js");
+const finiteCoordinate = num();
+const pointSize = num({ min: 0 });
+const pointObject = obj({ x: finiteCoordinate, y: finiteCoordinate, label: str(), size: pointSize }, { required: ['x', 'y'] });
+const point = typedCheck((value, path, out) => {
+    if (!Array.isArray(value)) {
+        pointObject(value, path, out);
+        return;
+    }
+    if (value.length !== 2 && value.length !== 3) {
+        fail(out, path, 'must be [x, y] or [x, y, size]');
+        return;
+    }
+    finiteCoordinate(value[0], `${path}/0`, out);
+    finiteCoordinate(value[1], `${path}/1`, out);
+    if (value.length === 3)
+        pointSize(value[2], `${path}/2`, out);
+}, () => describeCheck(pointObject) + ' | [x,y] | [x,y,size]');
+const plotPointList = arr(point, { max: LIMITS.maxSeriesPoints });
+/** Project validated wire points to the same shape used by axes, tooltips and exports. */
+function normalizePlotPoint(point) {
+    if (!Array.isArray(point))
+        return point;
+    const [x, y, size] = point;
+    return size === undefined ? { x, y } : { x, y, size };
+}
+const plotPoints = typedCheck((value, path, out) => {
     if (Array.isArray(value))
         plotPointList(value, path, out);
     else if (isDataBinding(value))
         bindingOrCall(value, path, out);
     else
         fail(out, path, 'must be an array of points or a data-model binding');
-};
+}, () => describeCheck(plotPointList) + ' | @path');
 function axisFraction(value, min, max) {
     const span = max - min;
     const offset = value - min;
@@ -3286,24 +3419,65 @@ function visibleRegressionSegment(fit, bounds) {
 }
 
 exports["plotPointList"] = plotPointList;
+exports["normalizePlotPoint"] = normalizePlotPoint;
 exports["plotPoints"] = plotPoints;
 exports["axisFraction"] = axisFraction;
 exports["fitLinearRegression"] = fitLinearRegression;
 exports["visibleRegressionSegment"] = visibleRegressionSegment;
 };
+__registry["./shared/table-data.js"] = function(module, exports, require) {
+const { resolveValue } = require("./shared/binding.js");
+const { isJsonValue } = require("./shared/json.js");
+const { dynValue, jsonValue, typedCheck } = require("./shared/schema.js");
+const tableRowsInput = typedCheck((value, path, out, context) => {
+    // Matrix cells are data, just as cells inside keyed row objects are.
+    if (context?.component?.rowFormat === 'array' && Array.isArray(value))
+        jsonValue(value, path, out);
+    else
+        dynValue(value, path, out, context);
+}, 'array of objects or arrays | @path | @call');
+function checkArrayTableRows(rows, columns, path) {
+    if (!Array.isArray(rows))
+        return { path, message: 'rowFormat "array" requires an array of rows' };
+    for (const [index, row] of rows.entries()) {
+        if (!Array.isArray(row) || row.length !== columns) {
+            return { path: `${path}/${index}`, message: `must be an array of ${columns} cells in column order; use null for missing cells` };
+        }
+        if (!isJsonValue(row))
+            return { path: `${path}/${index}`, message: 'cells must be lossless JSON values' };
+    }
+    return undefined;
+}
+function resolveArrayTableRows(component, context, path) {
+    const rows = Array.isArray(component.rows) ? component.rows : resolveValue(component.rows, context);
+    if (rows === undefined) {
+        return { kind: 'pending', units: 0, issue: { path, message: 'rows did not resolve to an array' } };
+    }
+    const columns = Array.isArray(component.columns) ? component.columns.length : 0;
+    const issue = checkArrayTableRows(rows, columns, path);
+    if (issue !== undefined)
+        return { kind: 'invalid', units: 0, issue };
+    const value = rows;
+    return { kind: 'ready', units: value.length, value };
+}
+
+exports["tableRowsInput"] = tableRowsInput;
+exports["checkArrayTableRows"] = checkArrayTableRows;
+exports["resolveArrayTableRows"] = resolveArrayTableRows;
+};
 __registry["./shared/display-data.js"] = function(module, exports, require) {
 const { resolveValue } = require("./shared/binding.js");
 const { LIMITS } = require("./shared/limits.js");
 const { isPlainObject } = require("./shared/json.js");
-const { arr, bindingOrCall, fail, isDataBinding, num, obj, str } = require("./shared/schema.js");
+const { arr, bindingOrCall, describeCheck, fail, isDataBinding, num, obj, str, typedCheck } = require("./shared/schema.js");
 const HEATMAP_SCALES = ['sequential', 'diverging'];
 const TIMELINE_STATUSES = ['done', 'current', 'upcoming', 'blocked'];
 const heatmapLabels = arr(str({ minLength: 1 }), { max: LIMITS.maxHeatmapAxis });
 const finiteNumber = num();
-const nullableNumber = (value, path, out) => {
+const nullableNumber = typedCheck((value, path, out) => {
     if (value !== null)
         finiteNumber(value, path, out);
-};
+}, 'number | null');
 const heatmapValues = arr(arr(nullableNumber, { max: LIMITS.maxHeatmapAxis }), { max: LIMITS.maxHeatmapAxis });
 const timelineEvents = arr(obj({
     when: str({ minLength: 1 }),
@@ -3315,24 +3489,24 @@ const paretoItems = arr(obj({ label: str({ minLength: 1 }), value: num({ min: 0 
     required: ['label', 'value'],
 }), { max: LIMITS.maxSeriesPoints });
 const errorRange = obj({ lower: finiteNumber, upper: finiteNumber }, { required: ['lower', 'upper'] });
-const errorRanges = arr((value, path, out) => {
+const errorRanges = arr(typedCheck((value, path, out) => {
     if (value !== null)
         errorRange(value, path, out);
-}, { max: LIMITS.maxSeriesPoints });
+}, () => describeCheck(errorRange) + ' | null'), { max: LIMITS.maxSeriesPoints });
 const radarAxisName = str({ minLength: 1 });
-const radarAxes = arr((value, path, out) => {
+const radarAxes = arr(typedCheck((value, path, out) => {
     radarAxisName(value, path, out);
     if (typeof value === 'string' && value !== '' && value.trim() === '')
         fail(out, path, 'must have a visible name');
-}, { min: 3, max: LIMITS.maxRadarAxes });
+}, 'nonblank string'), { min: 3, max: LIMITS.maxRadarAxes });
 const radarScores = arr(nullableNumber, { min: 3, max: LIMITS.maxRadarAxes });
 function arrayOrBinding(check) {
-    return (value, path, out) => {
+    return typedCheck((value, path, out) => {
         if (isDataBinding(value))
             bindingOrCall(value, path, out);
         else
             check(value, path, out);
-    };
+    }, () => describeCheck(check) + ' | @path');
 }
 const heatmapLabelInput = arrayOrBinding(heatmapLabels);
 const heatmapValueInput = arrayOrBinding(heatmapValues);
@@ -3522,12 +3696,12 @@ __registry["./shared/distribution.js"] = function(module, exports, require) {
 const { arrayOrBinding, resolveArray } = require("./shared/display-data.js");
 const { isPlainObject } = require("./shared/json.js");
 const { LIMITS } = require("./shared/limits.js");
-const { arr, num } = require("./shared/schema.js");
+const { arr, num, typedCheck } = require("./shared/schema.js");
 const finiteNumber = num();
-const sampleArray = arr((value, path, out) => {
+const sampleArray = arr(typedCheck((value, path, out) => {
     if (value !== null)
         finiteNumber(value, path, out);
-}, { max: LIMITS.maxDistributionSamples });
+}, 'number | null'), { max: LIMITS.maxDistributionSamples });
 const distributionSampleInput = arrayOrBinding(sampleArray);
 function resolveHistogramSamples(input, context, path) {
     return resolveArray(input, context, sampleArray, path);
@@ -3802,6 +3976,7 @@ const { LIMITS } = require("./shared/limits.js");
 const { isChildTemplate, childReferences } = require("./shared/graph.js");
 const { resolveBinding, resolveValue } = require("./shared/binding.js");
 const { plotPointList } = require("./shared/plot-data.js");
+const { resolveArrayTableRows } = require("./shared/table-data.js");
 const { resolveErrorRanges, resolveHeatmapData, resolveParetoItems, resolveRadarData, resolveTimelineEvents } = require("./shared/display-data.js");
 const { automaticBinCount, resolveBoxSamples, resolveHistogramSamples } = require("./shared/distribution.js");
 const { resolveDiagram } = require("./shared/diagram.js");
@@ -3847,6 +4022,10 @@ function dataUnitsOf(component, state, item, streaming) {
         const count = data.value.reduce((total, value) => total + (value === null ? 0 : 1), 0);
         const bins = typeof component.bins === 'number' ? component.bins : automaticBinCount(count);
         return data.units + bins;
+    }
+    if (name === 'Table' && component.rowFormat === 'array') {
+        const data = resolveArrayTableRows(component, context, `/components/${component.id}/rows`);
+        return data.kind === 'ready' || (data.kind === 'pending' && streaming) ? data.units : data.issue;
     }
     try {
         if (name === 'Table') {
@@ -4130,6 +4309,7 @@ const { action, arr, bindingOrCall, bool, childList, childRef, checkNestedComput
 const { LIMITS } = require("./shared/limits.js");
 const { isPlainObject } = require("./shared/json.js");
 const { plotPoints } = require("./shared/plot-data.js");
+const { checkArrayTableRows, tableRowsInput } = require("./shared/table-data.js");
 const { checkHeatmapScale, HEATMAP_SCALES, heatmapLabelInput, heatmapValueInput, timelineEventInput, errorRangeInput, paretoItemInput, checkRadarScale, radarAxisInput, radarScoreInput } = require("./shared/display-data.js");
 const { distributionSampleInput } = require("./shared/distribution.js");
 const { DIAGRAM_DIRECTIONS, DIAGRAM_MODES, diagramNodeInput, diagramEdgeInput } = require("./shared/diagram.js");
@@ -4477,7 +4657,7 @@ const EXTENSION_COMPONENTS = [
     {
         name: 'Table',
         origin: 'extension',
-        summary: `A data table with rows keyed by column key. Up to the first ${LIMITS.maxTableRows} rows can be viewed.`,
+        summary: `A data table with object rows or rowFormat:"array" for compact rows in column order. View the first ${LIMITS.maxTableRows} rows.`,
         properties: {
             columns: arr(obj({
                 key: str({ minLength: 1 }),
@@ -4488,7 +4668,8 @@ const EXTENSION_COMPONENTS = [
                 decimals: num({ min: 0, max: 6, integer: true }),
                 currency: str(),
             }, { required: ['key', 'label'] }), { min: 1, max: 24 }),
-            rows: dynValue,
+            rows: tableRowsInput,
+            rowFormat: str({ enum: ['array'] }),
             search: bool,
             filters: arr(obj({ column: str({ minLength: 1 }), kind: str({ enum: ['category', 'range'] }) }, { required: ['column', 'kind'] }), { max: 6 }),
             caption: dynStr,
@@ -4500,9 +4681,24 @@ const EXTENSION_COMPONENTS = [
         required: ['columns', 'rows'],
         childStyle: 'none',
         check: (component, path, out) => {
-            if (!Array.isArray(component.filters) || !Array.isArray(component.columns))
+            if (!Array.isArray(component.columns))
                 return;
-            const keys = new Set(component.columns.filter(isPlainObject).map(({ key }) => key));
+            const keys = new Set();
+            for (const [index, column] of component.columns.entries()) {
+                if (!isPlainObject(column))
+                    continue;
+                if (component.rowFormat === 'array' && keys.has(column.key)) {
+                    fail(out, `${path}/columns/${index}/key`, 'must be unique when rowFormat is "array"');
+                }
+                keys.add(column.key);
+            }
+            if (component.rowFormat === 'array' && !isDataBinding(component.rows) && !isFunctionCall(component.rows)) {
+                const issue = checkArrayTableRows(component.rows, component.columns.length, `${path}/rows`);
+                if (issue !== undefined)
+                    out.push(issue);
+            }
+            if (!Array.isArray(component.filters))
+                return;
             const seen = new Set();
             for (const [index, filter] of component.filters.entries()) {
                 if (!isPlainObject(filter) || typeof filter.column !== 'string')
@@ -4680,7 +4876,7 @@ const EXTENSION_COMPONENTS = [
     {
         name: 'Plot',
         origin: 'extension',
-        summary: 'Numeric X/Y series. Use kind:"scatter" with points:[{x,y,label?,size?}] or a bound point array. Point size adds bubbles; regression:"linear" fits a line per scatter series. Function plots sample safe expressions and may bind variables to sliders.',
+        summary: 'Numeric X/Y series. Use kind:"scatter" with points:[[x,y],[x,y,size]] or [{x,y,label?,size?}]. Points can bind to a data-model array. Point size adds bubbles; regression:"linear" fits a line per scatter series. Function plots sample safe expressions and may bind variables to sliders.',
         properties: {
             plots: arr(obj({
                 label: dynStr,
@@ -4806,13 +5002,13 @@ for (const name of [...BASIC_FUNCTION_NAMES, COMPUTE_FUNCTION])
 /* ------------------------------------------------------------------ */
 /* Model-facing documentation                                          */
 /* ------------------------------------------------------------------ */
-function describeProperties(spec, detail) {
+function describeProperties(spec, detail, view) {
     if (detail === 'brief')
         return spec.summary;
     const required = new Set(spec.required);
     const parts = [];
     for (const key of Object.keys(spec.properties)) {
-        if (key === 'weight')
+        if (key === 'weight' || view?.property(spec.name, key) === false)
             continue;
         parts.push(`${key}${required.has(key) ? '*' : ''}`);
     }
@@ -4822,7 +5018,7 @@ function describeProperties(spec, detail) {
  * Compact, model-facing reference for the catalogs.
  * @param detail `brief` lists component names and purpose; `full` adds property names.
  */
-function describeCatalog(detail = 'full') {
+function describeCatalog(detail = 'full', view) {
     const lines = [];
     lines.push('A2UI 1.0 catalogs available to this plugin.');
     lines.push(`Default catalogId: ${EXTENSION_CATALOG_ID} (the official basic catalog ${BASIC_CATALOG_ID} is also accepted; entries marked [extension] belong to this plugin).`);
@@ -4830,32 +5026,52 @@ function describeCatalog(detail = 'full') {
     lines.push('Components (* = required property). Every component needs "id" and "component". The root component id MUST be "root"; createSurface implicitly wraps it in the canonical Surface container.');
     lines.push('');
     for (const spec of COMPONENTS) {
-        const props = describeProperties(spec, detail);
-        lines.push(`- ${spec.name}${spec.origin === 'extension' ? ' [extension]' : ''}: ${detail === 'brief' ? spec.summary : props}`);
+        if (view?.component(spec.name) === false)
+            continue;
+        const props = detail === 'brief' && spec.name === 'Button' && view?.forms === false
+            ? 'A labelled button with a local action.' : describeProperties(spec, detail, view);
+        lines.push(`- ${spec.name}${spec.origin === 'extension' ? ' [extension]' : ''}: ${props}`);
     }
     if (detail === 'full') {
         lines.push('');
         lines.push('Dynamic values can be literals, {"@path":"/json/pointer"}, or {"@call":"name","args":{...}}.');
-        lines.push(`Functions: ${BASIC_FUNCTION_NAMES.join(', ')}. Extension function: ${COMPUTE_FUNCTION}.`);
-        lines.push('compute: {"@call":"compute","args":{"expression":"n * price","variables":{"n":{"@path":"/quantity"},"price":0.03}}}. Use the scalar in Plot variables, numeric properties, formatNumber or formatCurrency.');
-        lines.push('Conditional uses children with when: boolean, @path, {op:"eq|ne|lt|lte|gt|gte|includes",left,right}, {op:"not",value}, or {op:"and|or",values:[...]}. Operands may use compute. Unknown stays hidden.');
-        lines.push('Child references: Card/Button take "child"; Row/Column/List/Section/Conditional/Box/Grid take "children" (array of ids, or {"componentId","path"} for a data-model list); Tabs take "tabs":[{"title","child"}]; Modal takes "trigger" and "content".');
-        lines.push('Actions: {"event":{"name":"submit","userMessage":"...","context":{"field":{"@path":"/field"}}}} sends an action to you; {"functionCall":{...}} runs locally.');
+        lines.push(`Functions: ${BASIC_FUNCTION_NAMES.join(', ')}.${view?.compute === false ? '' : ` Extension function: ${COMPUTE_FUNCTION}.`}`);
+        if (view?.compute !== false)
+            lines.push('compute: {"@call":"compute","args":{"expression":"n * price","variables":{"n":{"@path":"/quantity"},"price":0.03}}}. Use the scalar in numeric properties, formatNumber or formatCurrency.');
+        if (view?.compute !== false)
+            lines.push('Conditional uses children with when: boolean, @path, {op:"eq|ne|lt|lte|gt|gte|includes",left,right}, {op:"not",value}, or {op:"and|or",values:[...]}. Operands may use compute. Unknown stays hidden.');
+        lines.push(`Child references: Card/Button take "child"; Row/Column/List/Section${view?.compute === false ? '' : '/Conditional'}/Box/Grid take "children" (array of ids, or {"componentId","path"} for a data-model list); Tabs take "tabs":[{"title","child"}]; Modal takes "trigger" and "content".`);
+        if (view?.forms !== false)
+            lines.push('Actions: {"event":{"name":"submit","userMessage":"...","context":{"field":{"@path":"/field"}}}} sends an action to you; {"functionCall":{...}} runs locally.');
         lines.push('Layout: positive "weight" lets siblings share available space in Row, Column or List. Grid columns:1–4 shrink with container width. Box defaults to transparent; padding and gap take none/sm/md/lg. Use Stat appearance:"plain" inside a group.');
         lines.push(`Row/Column "justify" values: ${justifyEnum.join(', ')}. The CSS spellings space-around, space-between and space-evenly are accepted as aliases.`);
-        lines.push(`Table rows are objects keyed by column key. The first ${LIMITS.maxTableRows} rows can be searched, filtered and sorted. Opt in with search:true and filters:[{column:"key",kind:"category"|"range"}]. Use the built-in Search button to apply filters. Filtered export includes all matches; complete export keeps source order.`);
-        lines.push('BarChart/LineChart: categories and series values may bind to data. Supply one value per category in the same order, use null for gaps, and keep real zeros.');
-        lines.push('BarChart error bars: vertical ordinary and grouped series accept errorBars:[{lower,upper},null,...] or a bound array, one slot per category. Bounds are absolute and must contain the bar value. Set errorLabel to the known meaning, e.g. "95% CI".');
-        lines.push('ParetoChart: items:[{label,value}] or a bound array, with nonnegative values and a common unit in valueSuffix. The chart sorts items and calculates cumulative share.');
-        lines.push('RadarChart: axes:["Speed","Quality","Cost"] and series:[{label,values:[72,90,null]}]. Each axis uses one shared scale (min 0, max 100 by default). Score arrays and axes may bind with @path. Use null for missing scores; they leave a gap.');
-        lines.push(`Diagram: use mode:"flow" for steps or "relationship" for connected entities. nodes:[{id:"start",label:"Start",kind:"start"},{id:"next",label:"Next"}], edges:[{from:"start",to:"next",label:"Continue"}]; define both endpoints in nodes. Node kinds: start, end, step, decision. Direction TB (default) or LR. Edges may set directed:true/false (default true in flow, false in relationship). Arrays may bind with @path. Limits: ${LIMITS.maxDiagramNodes} nodes, ${LIMITS.maxDiagramEdges} edges, ${LIMITS.maxDiagramParallelEdges} per pair.`);
-        lines.push(`SankeyChart: nodes:[{id,label,color?}] and edges:[{from,to,value}] accept @path. Use unique node IDs, existing endpoints, no cycles and nonnegative amounts. color is #RGB or #RRGGBB. Optional unit; share is relative to source outflow. Limits: ${LIMITS.maxSankeyNodes} nodes, ${LIMITS.maxSankeyEdges} edges.`);
-        lines.push(`BoxPlot: series:[{label:"Group A",values:[3,4,4,5,20]}] or use {"@path":"/samples"} for each values array. Quartiles and 1.5×IQR whiskers are computed locally. Use null for missing samples; keep real zeros.`);
-        lines.push(`Histogram: values:[0,1,1,2] or bind a raw sample array. An optional integer bins (1–${LIMITS.maxHistogramBins}) sets the requested number of equal-width intervals. Omit bins for an automatic count. Both distribution components accept at most ${LIMITS.maxDistributionSamples} samples per array and may set valueSuffix for units.`);
-        lines.push('Plot: scatter points are exact numeric coordinates. Only scatter-only plots can omit both xMin and xMax. xLabel and yLabel can include units.');
-        lines.push('Plot bubbles: add a finite nonnegative size to each sized point and set sizeLabel for its metric and units. Omitted size draws a normal dot. Use regression:"linear" on a scatter series to fit its original X/Y data; no formula input is needed.');
-        lines.push(`Heatmap: values match rowLabels × columnLabels (max ${LIMITS.maxHeatmapAxis} on each axis). Arrays may bind with @path. Use numbers or null in cells. scale is "sequential" (default) or "diverging" (centered at zero); provide min and max together for a fixed color scale. unit and caption are optional.`);
-        lines.push(`Timeline: events is an array or @path binding (max ${LIMITS.maxTimelineEvents} events). Each event has when and title, with optional description and status: done, current, upcoming, or blocked. Put events in the intended reading order and write when as ready-to-display text.`);
+        lines.push(`Table rows are keyed objects. With rowFormat:"array", each row has one cell per declared column in order; use null for missing cells. ${view?.property('Table', 'search') === false ? 'Sorting covers' : 'Search, filter and sort cover'} the first ${LIMITS.maxTableRows} rows.`);
+        if (view?.property('Table', 'search') !== false)
+            lines.push('Opt in with search:true and filters:[{column:"key",kind:"category"|"range"}]. Filtered export includes all matches; complete export keeps source order.');
+        if (view?.component('BarChart') !== false)
+            lines.push('BarChart/LineChart: categories and series values may bind to data. Supply one value per category in the same order, use null for gaps, and keep real zeros.');
+        if (view?.component('BarChart') !== false)
+            lines.push('BarChart error bars: vertical ordinary and grouped series accept errorBars:[{lower,upper},null,...] or a bound array, one slot per category. Bounds are absolute and must contain the bar value. Set errorLabel to the known meaning, e.g. "95% CI".');
+        if (view?.component('ParetoChart') !== false)
+            lines.push('ParetoChart: items:[{label,value}] or a bound array, with nonnegative values and a common unit in valueSuffix. The chart sorts items and calculates cumulative share.');
+        if (view?.component('RadarChart') !== false)
+            lines.push('RadarChart: axes:["Speed","Quality","Cost"] and series:[{label,values:[72,90,null]}]. Each axis uses one shared scale (min 0, max 100 by default). Score arrays and axes may bind with @path. Use null for missing scores; they leave a gap.');
+        if (view?.component('Diagram') !== false)
+            lines.push(`Diagram: use mode:"flow" for steps or "relationship" for connected entities. nodes:[{id:"start",label:"Start",kind:"start"},{id:"next",label:"Next"}], edges:[{from:"start",to:"next",label:"Continue"}]; define both endpoints in nodes. Node kinds: start, end, step, decision. Direction TB (default) or LR. Edges may set directed:true/false (default true in flow, false in relationship). Arrays may bind with @path. Limits: ${LIMITS.maxDiagramNodes} nodes, ${LIMITS.maxDiagramEdges} edges, ${LIMITS.maxDiagramParallelEdges} per pair.`);
+        if (view?.component('SankeyChart') !== false)
+            lines.push(`SankeyChart: nodes:[{id,label,color?}] and edges:[{from,to,value}] accept @path. Use unique node IDs, existing endpoints, no cycles and nonnegative amounts. color is #RGB or #RRGGBB. Optional unit; share is relative to source outflow. Limits: ${LIMITS.maxSankeyNodes} nodes, ${LIMITS.maxSankeyEdges} edges.`);
+        if (view?.component('BoxPlot') !== false)
+            lines.push(`BoxPlot: series:[{label:"Group A",values:[3,4,4,5,20]}] or use {"@path":"/samples"} for each values array. Quartiles and 1.5×IQR whiskers are computed locally. Use null for missing samples; keep real zeros.`);
+        if (view?.component('Histogram') !== false)
+            lines.push(`Histogram: values:[0,1,1,2] or bind a raw sample array. An optional integer bins (1–${LIMITS.maxHistogramBins}) sets the requested number of equal-width intervals. Omit bins for an automatic count. Both distribution components accept at most ${LIMITS.maxDistributionSamples} samples per array and may set valueSuffix for units.`);
+        if (view?.component('Plot') !== false)
+            lines.push('Plot: use [x,y] or [x,y,size] tuples, or {x,y,label?,size?} objects. Only scatter-only plots can omit both xMin and xMax.');
+        if (view?.component('Plot') !== false)
+            lines.push('Plot bubbles: add a finite nonnegative size to each sized point and set sizeLabel for its metric and units. Omitted size draws a normal dot. Use regression:"linear" on a scatter series to fit its original X/Y data; no formula input is needed.');
+        if (view?.component('Heatmap') !== false)
+            lines.push(`Heatmap: values match rowLabels × columnLabels (max ${LIMITS.maxHeatmapAxis} on each axis). Arrays may bind with @path. Use numbers or null in cells. scale is "sequential" (default) or "diverging" (centered at zero); provide min and max together for a fixed color scale. unit and caption are optional.`);
+        if (view?.component('Timeline') !== false)
+            lines.push(`Timeline: events is an array or @path binding (max ${LIMITS.maxTimelineEvents} events). Each event has when and title, with optional description and status: done, current, upcoming, or blocked. Put events in the intended reading order and write when as ready-to-display text.`);
         lines.push('Minimal component examples:');
         lines.push('  Text: {"id":"root","component":"Text","text":"Summary","variant":"body"}');
         lines.push('  Table: {"id":"root","component":"Table","columns":[{"key":"name","label":"Name"}],"rows":[{"name":"Alpha"}]}');
@@ -5045,7 +5261,7 @@ function checkComponentShape(component, path, out) {
     return component;
 }
 /** Property-level validation against the catalog entry. */
-function checkComponentProperties(component, catalogId, path, out, isExtensionCatalog) {
+function checkComponentProperties(component, catalogId, path, out, isExtensionCatalog, policy) {
     const spec = COMPONENT_BY_NAME.get(component.component);
     if (spec === undefined) {
         const known = [...COMPONENT_BY_NAME.keys()].join(', ');
@@ -5067,7 +5283,7 @@ function checkComponentProperties(component, catalogId, path, out, isExtensionCa
             fail(out, `${path}/${key}`, message);
         }
     }
-    const context = { extensions: isExtensionCatalog };
+    const context = { component, extensions: isExtensionCatalog, allowCompute: policy?.allowCompute };
     if (component.accessibility !== undefined)
         accessibilityValidator(component.accessibility, `${path}/accessibility`, out, context);
     if (component.metadata !== undefined)
@@ -5088,6 +5304,7 @@ function checkComponentProperties(component, catalogId, path, out, isExtensionCa
         validator(value, `${path}/${key}`, out, context);
     }
     spec.check?.(component, path, out);
+    policy?.check(component, path, out);
 }
 /**
  * Child references are collected by `graph.ts`, which the render budget also
@@ -5287,13 +5504,15 @@ function applyMessageBatch(surfaces, messages, onRefuse) {
  * Validate one `a2ui` tool call's arguments.
  * @param input the raw `arguments` value reported by the model.
  */
-function validateToolArguments(input) {
+function validateToolArguments(input, policy) {
     const errors = [];
     const warnings = [];
     const surfaces = new Map();
     const messages = [];
+    const rejected = () => ({ ok: false, errors, warnings, surfaces: [], messages: [], states: new Map(), touches: [] });
     if (!isPlainObject(input)) {
-        return { ok: false, errors: [{ path: '', message: 'arguments must be an object' }], warnings, surfaces: [], messages: [], states: new Map() };
+        fail(errors, '', 'arguments must be an object');
+        return rejected();
     }
     const unknownRoot = Object.keys(input).filter((key) => key !== 'messages' && key !== 'title' && key !== 'presentation');
     if (unknownRoot.length > 0)
@@ -5308,23 +5527,25 @@ function validateToolArguments(input) {
     const raw = input.messages;
     if (!Array.isArray(raw)) {
         fail(errors, '/messages', 'is required and must be an array of A2UI 1.0 messages');
-        return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() };
+        return rejected();
     }
     if (raw.length === 0)
         fail(errors, '/messages', 'must contain at least one message');
     if (raw.length > LIMITS.maxMessages) {
         fail(errors, '/messages', limitMessage('message count', LIMITS.maxMessages, raw.length));
+        return rejected();
     }
     // Depth is checked before anything walks the payload: `JSON.stringify` and a
     // recursive validator both overflow on a deeply nested array, so the bound is
     // enforced here, in the same iterative pass that proves it is JSON at all.
     if (!isJsonValue(raw)) {
         fail(errors, '/messages', `must be lossless JSON no deeper than ${MAX_JSON_DEPTH} levels`);
-        return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() };
+        return rejected();
     }
     const serialized = safeStringify(raw);
     if (serialized !== undefined && serialized.length > LIMITS.maxPayloadChars) {
         fail(errors, '/messages', limitMessage('payload size in characters', LIMITS.maxPayloadChars, serialized.length));
+        return rejected();
     }
     // Surface bookkeeping is local to this batch: the Host holds no per-session
     // surface state, so an update may legitimately address a surface an earlier
@@ -5468,7 +5689,7 @@ function validateToolArguments(input) {
                 fail(errors, componentPath, `cannot resolve catalog "${componentCatalog ?? effectiveCatalog}"`);
                 continue;
             }
-            checkComponentProperties(component, catalogId, componentPath, errors, catalogId !== BASIC_CATALOG_ID);
+            checkComponentProperties(component, catalogId, componentPath, errors, catalogId !== BASIC_CATALOG_ID, policy);
             accepted.push(component);
             const surfaceComponents = batchComponents.get(surfaceId) ?? new Map();
             surfaceComponents.set(component.id, component);
@@ -5508,9 +5729,8 @@ function validateToolArguments(input) {
     if (createdHere.size > LIMITS.maxSurfacesPerCall) {
         fail(errors, '', limitMessage('surfaces per call', LIMITS.maxSurfacesPerCall, createdHere.size));
     }
-    if (errors.length > 0) {
-        return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() };
-    }
+    if (errors.length > 0)
+        return rejected();
     // The fold both produces the final state and reports writes it had to drop, so
     // a refused `updateDataModel` becomes a locatable error instead of a silent
     // success.
@@ -5546,7 +5766,7 @@ function validateToolArguments(input) {
         fail(errors, '', `this call renders ${totalDataUnits} data rows, points or animation items in total across its surfaces, above the ${LIMITS.maxTotalExpandedDataUnits} limit`);
     }
     if (errors.length > 0)
-        return { ok: false, errors, warnings, surfaces: [], messages: [], states: new Map() };
+        return rejected();
     const summary = folded.touches
         .filter((touch) => touch.created || touch.changedComponentIds.length > 0 || touch.dataModelChanged || touch.deleted)
         .map((touch) => {
@@ -5566,7 +5786,7 @@ function validateToolArguments(input) {
             warnings.push(`surface "${touch.surfaceId}" was updated here but not created in this tool call; if no earlier call created it, nothing will render. Send a createSurface message first.`);
         }
     }
-    return { ok: true, errors, warnings, surfaces: summary, messages, states: folded.surfaces };
+    return { ok: true, errors, warnings, surfaces: summary, messages, states: folded.surfaces, touches: folded.touches };
 }
 function safeStringify(value) {
     try {
@@ -7268,14 +7488,14 @@ function DataExport(props) {
     }, format.toUpperCase())), error === undefined ? null : h('span', { className: 'a2ui-caption a2ui-export-error', role: 'status' }, t(error)));
 }
 function dataExport(scope, component, columns, rows, metadata, dataset, label) {
-    return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset, label });
+    return scope.view.streaming || scope.view.dataExport === false ? null : h(DataExport, { scope, component, columns, rows, metadata, dataset, label });
 }
 /** Export a graph as structural JSON or tabular edge rows through the same control. */
 function graphExport(scope, component, columns, rows, document) {
-    return scope.view.streaming ? null : h(DataExport, { scope, component, columns, rows, document });
+    return scope.view.streaming || scope.view.dataExport === false ? null : h(DataExport, { scope, component, columns, rows, document });
 }
 function jsonExport(scope, component, document) {
-    return scope.view.streaming ? null : h(DataExport, { scope, component, document });
+    return scope.view.streaming || scope.view.dataExport === false ? null : h(DataExport, { scope, component, document });
 }
 
 exports["categoricalExport"] = categoricalExport;
@@ -7303,7 +7523,7 @@ const { anyValue, numberValue, resolveContext, text } = require("./client/contex
 const { isDataBinding, isFunctionCall } = require("./shared/schema.js");
 const { isPlainObject } = require("./shared/json.js");
 const { LIMITS } = require("./shared/limits.js");
-const { axisFraction, fitLinearRegression, plotPointList, visibleRegressionSegment } = require("./shared/plot-data.js");
+const { axisFraction, fitLinearRegression, normalizePlotPoint, plotPointList, visibleRegressionSegment } = require("./shared/plot-data.js");
 const { chartSeriesValues, resolveErrorRanges, resolveParetoItems } = require("./shared/display-data.js");
 const { bindingPointer } = require("./client/fields.js");
 const { ChartTooltip } = require("./client/chart-tooltip.js");
@@ -8291,11 +8511,11 @@ function renderPlot(scope, component, options = {}) {
                 error = cause instanceof Error ? cause.message : view.t('plotInvalid');
             }
         }
-        const resolved = anyValue(scope, record.points);
+        const resolved = Array.isArray(record.points) ? record.points : anyValue(scope, record.points);
         const violations = [];
         if (resolved !== undefined && resolved !== null)
             plotPointList(resolved, '', violations);
-        const points = violations.length === 0 && Array.isArray(resolved) ? resolved : [];
+        const points = violations.length === 0 && Array.isArray(resolved) ? resolved.map(normalizePlotPoint) : [];
         return {
             label: record.label === undefined ? `${view.t('series')} ${index + 1}` : text(scope, record.label),
             kind,
@@ -10719,8 +10939,10 @@ __registry["./client/table.js"] = function(module, exports, require) {
 const React = require("react");
 const { h } = require("./client/h.js");
 const { LIMITS } = require("./shared/limits.js");
+const { parseDateValue } = require("./shared/date-value.js");
 const { isJsonValue, isPlainObject } = require("./shared/json.js");
-const { anyValue, text } = require("./client/context.js");
+const { resolveArrayTableRows } = require("./shared/table-data.js");
+const { anyValue, resolveContext, text } = require("./client/context.js");
 const { dataExport } = require("./client/data-export.js");
 const { TableCategory } = require("./client/table-category.js");
 const EMPTY_FILTER = { choice: '', min: '', max: '' };
@@ -10838,10 +11060,13 @@ function formatCell(value, column, locale) {
         }
     }
     if (format === 'date') {
-        const date = new Date(typeof value === 'number' ? value : String(value));
-        if (!Number.isNaN(date.getTime())) {
+        const parsed = parseDateValue(value);
+        if (parsed !== undefined) {
             try {
-                return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(date);
+                return new Intl.DateTimeFormat(locale, {
+                    dateStyle: 'medium',
+                    timeZone: parsed.calendarOnly ? 'UTC' : undefined,
+                }).format(parsed.date);
             }
             catch {
                 return String(value);
@@ -10929,8 +11154,17 @@ function TableControls({ scope, component, columns, rows, filters, state, update
 function TableView({ scope, component }) {
     const view = scope.view;
     const columns = React.useMemo(() => (Array.isArray(component.columns) ? component.columns : []).slice(0, 24), [component.columns]);
-    const rowsValue = anyValue(scope, component.rows);
-    const sourceRows = Array.isArray(rowsValue) ? rowsValue : EMPTY_ROWS;
+    const arrayRows = component.rowFormat === 'array'
+        ? resolveArrayTableRows(component, resolveContext(scope), '/rows')
+        : undefined;
+    const rowsValue = arrayRows === undefined ? anyValue(scope, component.rows) : undefined;
+    const compactRows = arrayRows?.kind === 'ready' ? arrayRows.value : undefined;
+    const sourceRows = React.useMemo(() => {
+        if (compactRows === undefined)
+            return Array.isArray(rowsValue) ? rowsValue : EMPTY_ROWS;
+        const keys = columns.map(({ key }) => String(key));
+        return compactRows.map((row) => Object.fromEntries(keys.map((key, index) => [key, row[index]])));
+    }, [columns, compactRows, rowsValue]);
     const totalRows = sourceRows.length;
     const rows = React.useMemo(() => sourceRows.slice(0, LIMITS.maxTableRows), [sourceRows]);
     const truncated = totalRows > rows.length;
@@ -10981,7 +11215,8 @@ function TableView({ scope, component }) {
     const showRows = view.t(truncated ? 'tableShowAvailable' : 'showAll');
     const caption = component.caption === undefined ? null : h('p', { className: 'a2ui-caption' }, text(scope, component.caption));
     if (rows.length === 0) {
-        return h('div', { className: 'a2ui-stack' }, caption, h('p', { className: 'a2ui-caption' }, view.t('tableEmpty')));
+        const invalidRows = arrayRows?.kind === 'invalid' || (arrayRows?.kind === 'pending' && !view.streaming);
+        return h('div', { className: 'a2ui-stack' }, caption, h('p', { className: 'a2ui-caption' }, view.t(invalidRows ? 'tableInvalidRows' : 'tableEmpty')));
     }
     return h('div', { className: 'a2ui-stack' }, caption, canFilter ? h(TableControls, { scope, component, columns, rows, filters, state, update }) : null, canFilter ? h('p', { className: 'a2ui-caption', role: 'status' }, view.t('tableMatching').replace('{matches}', String(filteredRows.length))
         .replace('{limit}', String(rows.length)).replace('{total}', String(totalRows))) : truncated ? h('p', { className: 'a2ui-caption' }, view.t('tableRowLimit').replace('{limit}', String(rows.length)).replace('{total}', String(totalRows))) : null, sortedRows.length === 0 ? h('p', { className: 'a2ui-caption' }, view.t('tableNoMatches')) : null, h('div', { className: 'a2ui-table-wrap', style: typeof component.height === 'number' ? { maxHeight: `${component.height}px` } : undefined }, h('table', { className: 'a2ui-table' }, h('thead', null, h('tr', null, ...columns.map((column, index) => {
@@ -11729,11 +11964,10 @@ __registry["./client/tool-view.js"] = function(module, exports, require) {
  */
 const React = require("react");
 const { h } = require("./client/h.js");
-const { validateToolArguments, applyMessageBatch } = require("./shared/validate.js");
+const { validateToolArguments } = require("./shared/validate.js");
 const { COMPONENT_BY_NAME } = require("./shared/catalog.js");
 const { interactionFor, modelFor, readTableState, setInteractionState, stateKey, storeVersion, subscribeStore, writeModel, writeTableState } = require("./client/model-store.js");
 const { FUNCTIONS } = require("./shared/functions.js");
-const { estimateExpansion } = require("./shared/budget.js");
 const { foldStreaming } = require("./shared/stream.js");
 const { watchStream } = require("./client/stream-store.js");
 const { A2UISurface } = require("./client/surface.js");
@@ -11774,6 +12008,7 @@ function readPayload(props) {
             messages: meta.messages,
             title: typeof meta.title === 'string' ? meta.title : undefined,
             presentation: meta.presentation,
+            dataExport: meta.dataExport !== false,
             origin: 'meta',
         };
     }
@@ -11786,6 +12021,7 @@ function readPayload(props) {
                 messages: record.messages,
                 title: typeof record.title === 'string' ? record.title : undefined,
                 presentation: record.presentation,
+                dataExport: meta?.kind !== 'a2ui' || meta.dataExport !== false,
                 origin: 'args',
             };
         }
@@ -11796,39 +12032,24 @@ function readPayload(props) {
     return { messages: [], origin: 'none' };
 }
 function analyse(payload) {
-    if (payload.messages.length === 0) {
-        return { ok: true, errors: [], warnings: [], surfaces: [], updatedOnly: [], deleted: [] };
-    }
+    const result = { errors: [], surfaces: [], updatedOnly: [], deleted: [] };
+    if (payload.messages.length === 0)
+        return result;
     const validation = validateToolArguments({ messages: payload.messages, presentation: payload.presentation });
-    if (!validation.ok) {
-        return { ok: false, errors: validation.errors, warnings: validation.warnings, surfaces: [], updatedOnly: [], deleted: [] };
-    }
-    const folded = applyMessageBatch(new Map(), validation.messages);
-    const surfaces = [];
-    const updatedOnly = [];
-    const deleted = [];
-    for (const touch of folded.touches) {
-        const state = folded.surfaces.get(touch.surfaceId);
-        if (touch.deleted) {
-            deleted.push(touch.surfaceId);
-            continue;
-        }
-        if (state === undefined)
-            continue;
-        if (touch.created) {
-            // The Host applies the same budget; re-checking here keeps an old or
-            // foreign payload from expanding into a huge tree.
-            const estimate = estimateExpansion(state);
-            if (estimate.reason !== undefined) {
-                return { ok: false, errors: [{ path: `/surfaces/${touch.surfaceId}${estimate.path ?? ''}`, message: estimate.reason }], warnings: validation.warnings, surfaces: [], updatedOnly: [], deleted: [] };
-            }
-            surfaces.push({ state, created: true, componentCount: state.components.size });
-        }
-        else if (touch.changedComponentIds.length > 0 || touch.dataModelChanged) {
-            updatedOnly.push(touch.surfaceId);
+    if (!validation.ok)
+        return { ...result, errors: validation.errors };
+    for (const touch of validation.touches) {
+        const state = validation.states.get(touch.surfaceId);
+        if (touch.deleted)
+            result.deleted.push(touch.surfaceId);
+        else if (state !== undefined) {
+            if (touch.created)
+                result.surfaces.push(state);
+            else if (touch.changedComponentIds.length > 0 || touch.dataModelChanged)
+                result.updatedOnly.push(touch.surfaceId);
         }
     }
-    return { ok: true, errors: [], warnings: validation.warnings, surfaces, updatedOnly, deleted };
+    return result;
 }
 function sparkle(className) {
     return h('span', { className, 'aria-hidden': true }, h('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.35, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'M7 1.9l1.4 3.6 3.6 1.4-3.6 1.4L7 11.9 5.6 8.3 2 6.9l3.6-1.4L7 1.9z' }), h('path', { d: 'M12.6 10.6l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6.6-1.5z' })));
@@ -11878,7 +12099,7 @@ function previewBoundary() {
     return previewBoundaryType;
 }
 /**
- * The card shown during `preparing`.
+ * The read-only card shown before the tool result.
  *
  * Its body is inert: the preview renders unvalidated components, so Tab, Enter,
  * Space and the mouse must not reach a control before the call settles. `inert`
@@ -11956,8 +12177,6 @@ function A2UIToolView(props) {
     // Edits and action state live in a store keyed by session + call + surface, so
     // the row and the turn tail show the same values when the card changes hands.
     React.useSyncExternalStore(subscribeStore, storeVersion, storeVersion);
-    /** One in-flight send per (surface, component): a double click enqueues once. */
-    const inFlight = React.useRef(new Set());
     const keyFor = React.useCallback((surfaceId) => stateKey(sessionId, props.callId, surfaceId), [sessionId, props.callId]);
     const locale = runtime.locale();
     const setValue = React.useCallback((surfaceId, pointer, value) => {
@@ -11971,10 +12190,10 @@ function A2UIToolView(props) {
             setInteraction(surfaceId, { state: 'error', message: t('sendFailed') });
             return;
         }
-        const requestKey = `${surfaceId}\u0000${component.id}`;
-        if (inFlight.current.has(requestKey))
+        // Both the process row and the turn tail can hold callbacks for this card.
+        const state = interactionFor(keyFor(surfaceId)).state;
+        if (state === 'sending' || state === 'sent')
             return;
-        inFlight.current.add(requestKey);
         // The scope carries the template row, so a row button resolves its own item.
         const outcome = buildAction({
             surfaceId,
@@ -11989,7 +12208,6 @@ function A2UIToolView(props) {
             userMessage,
         });
         if (outcome.kind === 'refused') {
-            inFlight.current.delete(requestKey);
             setInteraction(surfaceId, outcome.state);
             return;
         }
@@ -12001,7 +12219,6 @@ function A2UIToolView(props) {
         })
             .catch((cause) => {
             // A failed send becomes editable again so the user can retry.
-            inFlight.current.delete(requestKey);
             const message = cause instanceof Error ? cause.message : String(cause);
             setInteraction(surfaceId, { state: 'error', message });
         });
@@ -12040,23 +12257,23 @@ function A2UIToolView(props) {
         interaction: interactionFor(keyFor(surface.surfaceId)),
         t,
         setValue: (pointer, value) => setValue(surface.surfaceId, pointer, value),
+        dataExport: payload.dataExport,
         tableStateScope: keyFor(surface.surfaceId),
         readTableState: (instance) => readTableState(keyFor(surface.surfaceId), instance),
         writeTableState: (instance, state) => writeTableState(keyFor(surface.surfaceId), instance, state),
         submit: (scope, component, name, context, userMessage) => submit(surface.surfaceId, scope, component, name, context, userMessage),
         runLocal: (scope, component, call) => runLocal(surface.surfaceId, scope, component, call),
     });
-    // Stage: the arguments are still arriving. The card grows out of what has
-    // already closed, never turns into an error notice (a half-written payload is
-    // unfinished, not wrong) and never lets a control be operated.
-    if (preparing) {
-        const compactPresentation = streamed?.presentation === 'compact';
+    // At start the arguments may be complete, but the Host has yet to accept the call.
+    if (preparing || props.phase === 'start') {
+        const compactPresentation = (preparing ? streamed?.presentation : payload.presentation) === 'compact';
+        const title = preparing ? streamed?.title : payload.title;
         return h(StreamingCard, {
             callId: props.callId,
-            title: streamed?.title ?? (compactPresentation ? undefined : t('rendering')),
+            title: title ?? (compactPresentation ? undefined : t('rendering')),
             compactPresentation,
-            surfaces: streamed === undefined || streamed.stopped ? [] : streamed.surfaces,
-            text: streamedText ?? '',
+            surfaces: preparing ? (streamed === undefined || streamed.stopped ? [] : streamed.surfaces) : analysis.surfaces,
+            text: preparing ? streamedText ?? '' : props.block?.argsRaw ?? '',
             locale,
             now,
             t,
@@ -12070,7 +12287,7 @@ function A2UIToolView(props) {
         const reason = errorText.split(/\r?\n/u, 1)[0] || payload.title || t('title');
         return h('div', { className: 'a2ui-root' }, h('details', { className: 'a2ui-failure' }, h('summary', { className: 'a2ui-pointer' }, h('span', { className: 'a2ui-pointer-text' }, reason), h('span', { className: 'a2ui-pointer-meta' }, t('failedCompact'))), h('pre', { className: 'a2ui-notice-body a2ui-failure-details' }, errorText || t('failedGeneric'))));
     }
-    if (!analysis.ok) {
+    if (analysis.errors.length > 0) {
         return h('div', { className: 'a2ui-root' }, h('div', { className: 'a2ui-card' }, header, h('div', { className: 'a2ui-card-body' }, Notice({ title: t('invalid'), body: `${t('invalidHint')}\n${formatViolations(analysis.errors)}`, error: true }))));
     }
     if (payload.messages.length === 0) {
@@ -12078,10 +12295,10 @@ function A2UIToolView(props) {
     }
     const bodies = [];
     for (const surface of analysis.surfaces) {
-        const view = makeView(surface.state);
+        const view = makeView(surface);
         const interaction = view.interaction;
-        bodies.push(h('div', { key: surface.state.surfaceId, className: 'a2ui-stack' }, analysis.surfaces.length > 1
-            ? h('span', { className: 'a2ui-caption' }, surface.state.surfaceId)
+        bodies.push(h('div', { key: surface.surfaceId, className: 'a2ui-stack' }, analysis.surfaces.length > 1
+            ? h('span', { className: 'a2ui-caption' }, surface.surfaceId)
             : null, h(A2UISurface, { view }), interaction.state === 'sent'
             ? h('div', { className: 'a2ui-notice', role: 'status' }, t('sent'))
             : interaction.state === 'sending'
@@ -12104,7 +12321,7 @@ function A2UIToolView(props) {
     // unmounted for any reason the claim disappears and this row draws the card
     // again, which is what makes "the interface can never vanish" true.
     if (mode === 'row' && compact && analysis.surfaces.length > 0) {
-        const count = analysis.surfaces.reduce((total, surface) => total + surface.componentCount, 0);
+        const count = analysis.surfaces.reduce((total, surface) => total + surface.components.size, 0);
         return h('div', { className: 'a2ui-root' }, h('div', { className: 'a2ui-pointer' }, sparkle('a2ui-pointer-icon'), h('span', { className: 'a2ui-pointer-text' }, payload.title ?? t('title')), h('span', { className: 'a2ui-pointer-meta' }, `${count} · ${t('atTurnTail')}`)));
     }
     if (payload.presentation === 'compact' && analysis.surfaces.length > 0) {
@@ -12349,6 +12566,92 @@ function A2uiTurnTail(props) {
 
 exports["A2uiTurnTail"] = A2uiTurnTail;
 };
+__registry["./shared/preferences.js"] = function(module, exports, require) {
+const A2UI_SETTINGS_NAMESPACE = 'dsh-a2ui';
+const GENERATION_MODES = ['default', 'economy', 'balanced', 'rich'];
+const CAPABILITY_LABELS = {
+    charts: 'charts',
+    diagrams: 'diagrams and timelines',
+    calculations: 'computed fields and conditional display',
+    forms: 'forms and agent submissions',
+    animation: 'animation',
+    tableFilters: 'table search and filters',
+};
+const PREFERENCE_SWITCHES = [
+    'charts', 'diagrams', 'calculations', 'forms', 'animation', 'tableFilters', 'dataExport',
+];
+
+exports["A2UI_SETTINGS_NAMESPACE"] = A2UI_SETTINGS_NAMESPACE;
+exports["GENERATION_MODES"] = GENERATION_MODES;
+exports["CAPABILITY_LABELS"] = CAPABILITY_LABELS;
+exports["PREFERENCE_SWITCHES"] = PREFERENCE_SWITCHES;
+};
+__registry["./client/preferences.js"] = function(module, exports, require) {
+const React = require("react");
+const { A2UI_SETTINGS_NAMESPACE, GENERATION_MODES, PREFERENCE_SWITCHES } = require("./shared/preferences.js");
+const { h } = require("./client/h.js");
+const { isPlainObject } = require("./shared/json.js");
+const keys = ['generationMode', ...PREFERENCE_SWITCHES];
+const slot = 'plugins.bundle.config';
+const actionsSlot = 'plugins.detail.actions';
+const panelId = 'dsh-a2ui-generation-preferences';
+function PreferencesPanel({ form, t }) {
+    const subscribe = React.useCallback((listener) => form.subscribe(listener), [form]);
+    const getSnapshot = React.useCallback(() => form.getSnapshot(), [form]);
+    const snapshot = React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+    const [saveState, setSaveState] = React.useState('idle');
+    const inFlight = React.useRef(false);
+    const title = React.useId();
+    const modeGroup = React.useId();
+    const busy = saveState === 'saving';
+    const disabled = busy || !snapshot.writable || snapshot.status !== 'ready';
+    const edited = keys.filter((key) => Object.hasOwn(snapshot.user ?? {}, key));
+    const value = snapshot.value ?? {};
+    const save = async (operations) => {
+        if (disabled || inFlight.current || operations.length === 0)
+            return;
+        inFlight.current = true;
+        setSaveState('saving');
+        try {
+            setSaveState(await form.mutate(operations, snapshot.revision) ? 'saved' : 'error');
+        }
+        catch {
+            setSaveState('error');
+        }
+        finally {
+            inFlight.current = false;
+        }
+    };
+    return h('section', { id: panelId, className: 'a2ui-root a2ui-preferences', 'aria-labelledby': title, tabIndex: -1 }, h('h2', { id: title, className: 'a2ui-preferences-title' }, t('settingsTitle')), snapshot.status !== 'ready'
+        ? h('p', { className: 'a2ui-caption' }, t(snapshot.status === 'unavailable' ? 'settingsUnavailable' : 'settingsLoading'))
+        : h('div', { className: 'a2ui-preferences-content' }, h('fieldset', { className: 'a2ui-preferences-modes', disabled }, h('legend', null, t('settingsMode')), h('div', { className: 'a2ui-preferences-options' }, ...GENERATION_MODES.map((mode) => h('label', { className: 'a2ui-preferences-option', key: mode }, h('input', { type: 'radio', name: modeGroup, value: mode, checked: (value.generationMode ?? 'default') === mode,
+            onChange: () => { void save([{ op: 'set', path: ['generationMode'], value: mode }]); } }), h('span', null, t('settingsMode_' + mode)))))), h('div', { className: 'a2ui-preferences-switches' }, ...PREFERENCE_SWITCHES.map((key) => h('label', { className: 'a2ui-preferences-row', key }, h('span', null, t('settings_' + key)), h('input', { type: 'checkbox', role: 'switch', checked: value[key] !== false, disabled,
+            onChange: (event) => {
+                void save([{ op: 'set', path: [key], value: event.currentTarget.checked }]);
+            } })))), h('div', { className: 'a2ui-preferences-footer' }, h('p', { className: 'a2ui-caption' }, t('settingsHint')), h('button', {
+            type: 'button', className: 'a2ui-btn a2ui-btn-borderless', disabled: disabled || edited.length === 0,
+            onClick: () => { void save(edited.map((key) => ({ op: 'unset', path: [key] }))); },
+        }, t('settingsRestore'))), h('p', { className: saveState === 'error' ? 'a2ui-error' : 'a2ui-caption', role: saveState === 'error' ? 'alert' : 'status' }, saveState === 'idle' ? null : t('settings_' + saveState))));
+}
+function registerPreferences(ctx, t) {
+    ctx.effect(() => ctx.configForms.whileServed([A2UI_SETTINGS_NAMESPACE], () => {
+        const removePanel = ctx.slots.inject(slot, () => ctx.slots.register({ name: slot, key: A2UI_SETTINGS_NAMESPACE }, () => h(PreferencesPanel, { form: ctx.configForms.get(A2UI_SETTINGS_NAMESPACE), t })));
+        const removeAction = ctx.slots.inject(actionsSlot, () => ctx.slots.register({ name: actionsSlot, id: panelId }, ({ subject }) => {
+            if (!isPlainObject(subject) || subject.kind !== 'bundle' || !isPlainObject(subject.pkg)
+                || subject.pkg.name !== A2UI_SETTINGS_NAMESPACE || subject.pkg.installed !== true)
+                return null;
+            return h("button", { type: "button", className: "a2ui-btn a2ui-preferences-jump", "aria-controls": panelId, onClick: (event) => {
+                    const target = event.currentTarget.ownerDocument.getElementById(panelId);
+                    target?.focus({ preventScroll: true });
+                    target?.scrollIntoView({ block: 'start' });
+                } }, t('settingsTitle'));
+        }));
+        return () => { removeAction(); removePanel(); };
+    }), 'dsh-a2ui: bundle preferences');
+}
+
+exports["registerPreferences"] = registerPreferences;
+};
 __registry["./client/index.js"] = function(module, exports, require) {
 /**
  * `dsh-a2ui` — browser half entry.
@@ -12363,6 +12666,7 @@ const { DICTS, NS, en } = require("./client/locale.js");
 const { CSS } = require("./client/styles.js");
 const { A2UIToolView } = require("./client/tool-view.js");
 const { A2uiTurnTail } = require("./client/turn-tail.js");
+const { registerPreferences } = require("./client/preferences.js");
 /** Services this plugin needs before it can register anything. */
 const inject = ['slots', 'locale', 'sessions'];
 /** Stable style element id, also used to avoid double injection on reload. */
@@ -12433,6 +12737,7 @@ function apply(ctx) {
         streamSource: (sessionId) => ctx.sessions.binding?.(sessionId)?.eventSource,
     };
     ctx.effect(() => ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({ name: 'tool.call.toolview', key: 'a2ui', locale: NS }, (props) => h(A2UIToolView, { ...props, runtime, mode: 'row' }))), 'dsh-a2ui: tool view');
+    ctx.inject?.(['slots', 'configForms'], (child) => registerPreferences(child, t));
     // The turn tail is the card's visible home: it renders after the turn's answer,
     // outside the collapsible process window. Its copy claims the call while it is
     // mounted, and the process row only steps aside for as long as that claim lasts.

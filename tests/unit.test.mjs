@@ -4,6 +4,7 @@
  */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { componentExample } from '../lib/host/catalog-examples.js'
 import { shared } from '../build/shared.mjs'
 import { fitLinearRegression, visibleRegressionSegment } from '../lib/shared/plot-data.js'
 
@@ -106,6 +107,20 @@ test('template expansion bounds the item count', () => {
   assert.equal(expandTemplate('row', '/missing', scope, 4).length, 0)
 })
 
+test('formatDate keeps calendar dates in place and uses local time for instants', () => {
+  const timezone = process.env.TZ
+  process.env.TZ = 'Etc/GMT+8'
+  try {
+    const format = (value) => FUNCTIONS.formatDate({ value, format: 'yyyy-MM-dd EEEE HH:mm' }, ctx({}))
+    assert.equal(format('2026-11-13'), '2026-11-13 Friday 00:00')
+    assert.equal(format('2026-11-13T00:00:00Z'), '2026-11-12 Thursday 16:00')
+    assert.equal(format(1e20), '')
+  } finally {
+    if (timezone === undefined) delete process.env.TZ
+    else process.env.TZ = timezone
+  }
+})
+
 test('formatString interpolates paths, literals, and nested calls', () => {
   const scope = ctx({ user: { name: 'Ada' }, total: 1200 })
   // Go through `resolveValue`, which is how the renderer and the action-context
@@ -181,66 +196,11 @@ test('expression language rejects anything outside the closed grammar', () => {
 })
 
 test('every catalog component validates with a minimal sample', () => {
-  const samples = {
-    Text: { text: 'hi' },
-    Image: { url: 'https://example.com/a.png' },
-    Icon: { name: 'check' },
-    Video: { url: 'https://example.com/a.mp4' },
-    AudioPlayer: { url: 'https://example.com/a.mp3' },
-    Row: { children: ['root'] },
-    Column: { children: ['root'] },
-    List: { children: ['root'] },
-    Card: { child: 'root' },
-    Tabs: { tabs: [{ title: 'One', child: 'root' }] },
-    Modal: { trigger: 'root', content: 'root' },
-    Divider: {},
-    Button: { child: 'root', action: { event: { name: 'go' } } },
-    TextField: { label: 'Name' },
-    CheckBox: { label: 'Agree', value: true },
-    ChoicePicker: { options: [{ label: 'A', value: 'a' }], value: ['a'] },
-    Slider: { label: 'Amount', min: 0, max: 10, value: 5 },
-    DateTimeInput: { value: '', enableDate: true },
-    Table: { columns: [{ key: 'a', label: 'A' }], rows: [{ a: 1 }] },
-    BarChart: { categories: ['Q1'], series: [{ label: 'S', values: [1] }] },
-    ParetoChart: { items: [{ label: 'A', value: 1 }] },
-    RadarChart: { axes: ['Speed', 'Quality', 'Stability'], series: [{ values: [80, 90, 70] }] },
-    Diagram: { nodes: [{ id: 'a', label: 'Start' }], edges: [] },
-    Conditional: { when: true, children: ['leaf'] },
-    Box: { children: ['leaf'], direction: 'column' },
-    Grid: { children: ['leaf'], columns: 4 },
-    SankeyChart: { nodes: [{ id: 'a', label: 'Source' }, { id: 'b', label: 'Destination' }], edges: [{ from: 'a', to: 'b', value: 1 }] },
-    BoxPlot: { series: [{ values: [0, 2, 3, 10] }] },
-    Histogram: { values: [0, 1, 1, 2], bins: 2 },
-    LineChart: { categories: ['Q1'], series: [{ label: 'S', values: [1] }] },
-    PieChart: { slices: [{ label: 'A', value: 1 }] },
-    Stat: { label: 'Revenue', value: 100 },
-    Progress: { value: 40 },
-    Plot: { plots: [{ expression: 'x^2' }], xMin: -1, xMax: 1 },
-    Section: { title: 'Details', children: ['leaf'] },
-    Heatmap: { rowLabels: ['Row'], columnLabels: ['Column'], values: [[0]] },
-    Timeline: { events: [{ when: 'Today', title: 'Release' }] },
-    FramePlayer: { frames: [{ items: [{ value: 1 }] }] },
-  }
-  assert.deepEqual(Object.keys(samples).sort(), [...COMPONENT_NAMES].sort(), 'a sample exists for every component')
-  const leaf = { id: 'leaf', component: 'Text', text: 'leaf' }
   for (const name of COMPONENT_NAMES) {
-    const catalogId = COMPONENT_BY_NAME.get(name).origin === 'basic' ? BASIC_CATALOG_ID : EXTENSION_CATALOG_ID
-    const sample = { ...samples[name] }
-    // Child references point at a sibling, never at the root itself.
-    for (const key of ['child', 'trigger', 'content']) if (sample[key] === 'root') sample[key] = 'leaf'
-    if (Array.isArray(sample.children)) sample.children = sample.children.map((id) => (id === 'root' ? 'leaf' : id))
-    if (Array.isArray(sample.tabs)) sample.tabs = sample.tabs.map((tab) => ({ ...tab, child: tab.child === 'root' ? 'leaf' : tab.child }))
+    const spec = COMPONENT_BY_NAME.get(name)
+    const catalogId = spec.origin === 'basic' ? BASIC_CATALOG_ID : EXTENSION_CATALOG_ID
     const result = validateToolArguments({
-      messages: [
-        {
-          version: '1.0',
-          createSurface: {
-            surfaceId: 's',
-            catalogId,
-            components: [{ id: 'root', component: name, ...sample }, leaf],
-          },
-        },
-      ],
+      messages: [{ version: '1.0', createSurface: { surfaceId: 's', catalogId, components: componentExample(spec) } }],
     })
     assert.equal(result.ok, true, `${name}: ${JSON.stringify(result.errors)}`)
   }

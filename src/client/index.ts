@@ -12,6 +12,7 @@ import { CSS } from './styles.js'
 import { A2UIToolView, type ClientRuntime } from './tool-view.js'
 import { A2uiTurnTail } from './turn-tail.js'
 import type { SessionEventSource } from './stream-store.js'
+import { registerPreferences, type PreferencesContext } from './preferences.js'
 
 /** Services this plugin needs before it can register anything. */
 export const inject = ['slots', 'locale', 'sessions']
@@ -35,6 +36,7 @@ interface ClientContext {
     binding?: (sessionId: string) => { eventSource?: SessionEventSource } | undefined
   }
   get?: (name: string) => unknown
+  inject?: (services: string[], mount: (ctx: PreferencesContext) => void) => unknown
 }
 
 function installStyles(): () => void {
@@ -113,6 +115,8 @@ export function apply(ctx: ClientContext): void {
       ),
     'dsh-a2ui: tool view',
   )
+
+  ctx.inject?.(['slots', 'configForms'], (child) => registerPreferences(child, t))
 
   // The turn tail is the card's visible home: it renders after the turn's answer,
   // outside the collapsible process window. Its copy claims the call while it is

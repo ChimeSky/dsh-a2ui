@@ -3,6 +3,16 @@
 All notable changes to this plugin. Version numbers follow [SemVer](https://semver.org/); the
 `engines.dsh` range states which DeepSeek Harness releases a version was verified against.
 
+## 0.7.0 — 2026-12-09
+
+- Added targeted `a2ui_catalog` lookups for components, functions and validated recipes, plus a short index. The existing brief and full views remain available.
+- Shortened always-on authoring guidance and made validation feedback more actionable with component names, grouped envelope errors and a minimal repair example.
+- Added compact Table rows in declared column order and Plot point tuples for scatter and bubble series. Bindings, local interactions and CSV/JSON exports work with either representation.
+
+- Added live generation preferences to the installed plugin detail page and synchronized the catalog, model guidance and Host validation with enabled capabilities. Limit failed A2UI calls to one repair in a running turn.
+
+- Keep starting calls read-only until settlement and prevent duplicate submissions across shared views. Preserve calendar dates and explicit JSON action fields, align catalog hints with capability switches, and verify Host dependency resolution on install.
+
 ## 0.6.0 — 2026-12-02
 
 - Added scalar `compute` calls and tri-state `Conditional` display within the extension catalog.

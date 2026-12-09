@@ -1,7 +1,7 @@
 import { resolveValue, type ResolveContext } from './binding.js'
 import { LIMITS } from './limits.js'
 import { isPlainObject } from './json.js'
-import { arr, bindingOrCall, fail, isDataBinding, num, obj, str, type Check, type Violation } from './schema.js'
+import { arr, bindingOrCall, describeCheck, fail, isDataBinding, num, obj, str, typedCheck, type Check, type Violation } from './schema.js'
 
 export const HEATMAP_SCALES = ['sequential', 'diverging'] as const
 export const TIMELINE_STATUSES = ['done', 'current', 'upcoming', 'blocked'] as const
@@ -42,9 +42,9 @@ export type ResolvedDisplayData<T> =
 
 const heatmapLabels = arr(str({ minLength: 1 }), { max: LIMITS.maxHeatmapAxis })
 const finiteNumber = num()
-const nullableNumber: Check = (value, path, out) => {
+const nullableNumber = typedCheck((value, path, out) => {
   if (value !== null) finiteNumber(value, path, out)
-}
+}, 'number | null')
 const heatmapValues = arr(arr(nullableNumber, { max: LIMITS.maxHeatmapAxis }), { max: LIMITS.maxHeatmapAxis })
 const timelineEvents = arr(obj({
   when: str({ minLength: 1 }),
@@ -56,21 +56,21 @@ const paretoItems = arr(obj({ label: str({ minLength: 1 }), value: num({ min: 0 
   required: ['label', 'value'],
 }), { max: LIMITS.maxSeriesPoints })
 const errorRange = obj({ lower: finiteNumber, upper: finiteNumber }, { required: ['lower', 'upper'] })
-const errorRanges = arr((value, path, out) => {
+const errorRanges = arr(typedCheck((value, path, out) => {
   if (value !== null) errorRange(value, path, out)
-}, { max: LIMITS.maxSeriesPoints })
+}, () => describeCheck(errorRange) + ' | null'), { max: LIMITS.maxSeriesPoints })
 const radarAxisName = str({ minLength: 1 })
-const radarAxes = arr((value, path, out) => {
+const radarAxes = arr(typedCheck((value, path, out) => {
   radarAxisName(value, path, out)
   if (typeof value === 'string' && value !== '' && value.trim() === '') fail(out, path, 'must have a visible name')
-}, { min: 3, max: LIMITS.maxRadarAxes })
+}, 'nonblank string'), { min: 3, max: LIMITS.maxRadarAxes })
 const radarScores = arr(nullableNumber, { min: 3, max: LIMITS.maxRadarAxes })
 
 export function arrayOrBinding(check: Check): Check {
-  return (value, path, out) => {
+  return typedCheck((value, path, out) => {
     if (isDataBinding(value)) bindingOrCall(value, path, out)
     else check(value, path, out)
-  }
+  }, () => describeCheck(check) + ' | @path')
 }
 
 export const heatmapLabelInput = arrayOrBinding(heatmapLabels)

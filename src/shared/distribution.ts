@@ -3,14 +3,14 @@ import type { ResolveContext } from './binding.js'
 import { arrayOrBinding, resolveArray, type ResolvedDisplayData } from './display-data.js'
 import { isPlainObject } from './json.js'
 import { LIMITS } from './limits.js'
-import { arr, num, type Violation } from './schema.js'
+import { arr, num, typedCheck, type Violation } from './schema.js'
 
 type Samples = Array<number | null>
 
 const finiteNumber = num()
-const sampleArray = arr((value, path, out) => {
+const sampleArray = arr(typedCheck((value, path, out) => {
   if (value !== null) finiteNumber(value, path, out)
-}, { max: LIMITS.maxDistributionSamples })
+}, 'number | null'), { max: LIMITS.maxDistributionSamples })
 
 export const distributionSampleInput = arrayOrBinding(sampleArray)
 

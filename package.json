@@ -1,6 +1,6 @@
 {
   "name": "dsh-a2ui",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Generative UI for DeepSeek Harness: renders Google A2UI 1.0 surfaces inside the conversation with an agent -> UI -> agent interaction loop.",
   "keywords": [
     "dsh",
@@ -85,5 +85,8 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "~5.9.2"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.19.0"
   }
 }

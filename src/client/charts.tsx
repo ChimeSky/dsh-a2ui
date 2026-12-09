@@ -18,7 +18,7 @@ import { anyValue, numberValue, resolveContext, text, type Scope } from './conte
 import { isDataBinding, isFunctionCall, type Violation } from '../shared/schema.js'
 import { isPlainObject } from '../shared/json.js'
 import { LIMITS } from '../shared/limits.js'
-import { axisFraction, fitLinearRegression, plotPointList, visibleRegressionSegment, type PlotPoint } from '../shared/plot-data.js'
+import { axisFraction, fitLinearRegression, normalizePlotPoint, plotPointList, visibleRegressionSegment, type PlotPoint } from '../shared/plot-data.js'
 import { chartSeriesValues, resolveErrorRanges, resolveParetoItems, type ErrorRange, type ParetoItem } from '../shared/display-data.js'
 import { bindingPointer } from './fields.js'
 import { ChartTooltip } from './chart-tooltip.js'
@@ -1226,10 +1226,10 @@ export function renderPlot(
         error = cause instanceof Error ? cause.message : view.t('plotInvalid')
       }
     }
-    const resolved = anyValue(scope, record.points)
+    const resolved = Array.isArray(record.points) ? record.points : anyValue(scope, record.points)
     const violations: Violation[] = []
     if (resolved !== undefined && resolved !== null) plotPointList(resolved, '', violations)
-    const points = violations.length === 0 && Array.isArray(resolved) ? resolved as PlotPoint[] : []
+    const points = violations.length === 0 && Array.isArray(resolved) ? resolved.map(normalizePlotPoint) : []
     return {
       label: record.label === undefined ? `${view.t('series')} ${index + 1}` : text(scope, record.label),
       kind,

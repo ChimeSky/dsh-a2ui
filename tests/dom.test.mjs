@@ -275,14 +275,14 @@ test('bubbles and linear fits toggle together while radius and axes stay stable'
     surfaceId: 'bubbles',
     dataModel: { small: [
       { x: 0, y: 0, size: 5, label: 'Small bubble' },
-      { x: 1, y: 2, size: 20 },
-      { x: 2, y: 4, size: 0 },
-      { x: 3, y: 6 },
+      [1, 2, 20],
+      [2, 4, 0],
+      [3, 6],
     ] },
     components: [{ id: 'root', component: 'Plot', sizeLabel: 'Samples', plots: [
       { kind: 'scatter', label: 'Small', regression: 'linear', points: { '@path': '/small' } },
       { kind: 'scatter', label: 'Large', regression: 'linear', points: [
-        { x: 0, y: 0, size: 320 }, { x: 4, y: 3, size: 80 },
+        [0, 0, 320], [4, 3, 80],
       ] },
       { kind: 'scatter', label: 'Vertical', regression: 'linear', points: [{ x: 2, y: 0 }, { x: 2, y: 8 }] },
     ] }],
@@ -652,6 +652,27 @@ test('a double click queues exactly one action', () => {
   assert.equal(sent.length, 1, `expected one queued message, got ${sent.length}`)
   assert.match(sent[0].text, /^\[A2UI action\]/u)
   view.unmount()
+})
+
+test('two mounted copies of a result share one pending submission', () => {
+  sent = []
+  const props = viewProps({ compact: false })
+  const tail = tailProps(props.sessionId, new Map([['call:dom', nodeFor(props.block, 1)]]), 1)
+  const { container, unmount } = mount(React.createElement(React.Fragment, null,
+    React.createElement('div', { className: 'test-process' }, React.createElement(View, props)),
+    React.createElement('div', { className: 'test-tail' }, React.createElement(Tail, tail)),
+  ))
+  try {
+    const rowButton = query(container, '.test-process button')
+    const tailButton = query(container, '.test-tail button')
+    act(() => {
+      rowButton.click()
+      tailButton.click()
+    })
+    assert.equal(sent.length, 1)
+  } finally {
+    unmount()
+  }
 })
 
 test('a rejected send leaves the form editable so it can be retried', async () => {
@@ -1182,6 +1203,48 @@ test('the generating preview body is inert and hands over to an interactive card
   feeds.delete(sessionId)
 })
 
+test('full arguments at tool start remain a read-only preview until the result arrives', () => {
+  const messages = formMessages()
+  const payload = messages[0].createSurface
+  payload.components[0].children.push('table')
+  payload.components.push({ id: 'table', component: 'Table', columns: [{ key: 'label', label: 'Label' }], rows: [{ label: 'One' }] })
+  const props = viewProps({ phase: 'start', block: { phase: 'start', name: 'a2ui', argsRaw: JSON.stringify({ messages }) } })
+  sent = []
+  const result = mount(React.createElement(View, props))
+  try {
+    assert.equal(query(result.container, 'td').textContent, 'One')
+    click(query(result.container, '.a2ui-btn'))
+    assert.deepEqual(sent, [])
+    assert.equal(result.container.querySelector('.a2ui-export'), null)
+    assert.equal(query(result.container, '.a2ui-card-body').getAttribute('inert'), '')
+    result.render(React.createElement(View, { ...props, phase: 'result', block: surfaceBlock(messages) }))
+    assert.ok(result.container.querySelector('.a2ui-export'))
+    click(query(result.container, '.a2ui-btn'))
+    assert.equal(sent.length, 1)
+  } finally {
+    result.unmount()
+  }
+})
+
+test('calendar dates in tables do not roll back in a negative time zone', () => {
+  const timezone = process.env.TZ
+  process.env.TZ = 'Etc/GMT+8'
+  try {
+    const { container, unmount } = exportView([{
+      id: 'root', component: 'Table', columns: [{ key: 'date', label: 'Date', format: 'date' }],
+      rows: [{ date: '2026-11-13' }, { date: '2026-11-13T00:00:00Z' }],
+    }])
+    try {
+      assert.deepEqual([...container.querySelectorAll('td')].map((cell) => cell.textContent), ['Nov 13, 2026', 'Nov 12, 2026'])
+    } finally {
+      unmount()
+    }
+  } finally {
+    if (timezone === undefined) delete process.env.TZ
+    else process.env.TZ = timezone
+  }
+})
+
 /** Capture the Blob and link created by the shipped client without a filesystem download. */
 function captureExports(t) {
   const blobs = new Map()
@@ -1235,6 +1298,98 @@ async function downloadExport(container, capture, format = 'json') {
   const text = await exportText(file.blob)
   return format === 'json' ? JSON.parse(text) : text
 }
+
+test('the installed plugin settings save through the native form and restore only editable overrides', async () => {
+  const writes = []
+  const listeners = new Set()
+  let snapshot = { status: 'ready', writable: true, revision: 1, value: { charts: true, generationMode: 'default' }, user: {} }
+  let fail = false
+  const form = {
+    getSnapshot: () => snapshot,
+    subscribe(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
+    async mutate(operations, revision) {
+      assert.equal(revision, snapshot.revision)
+      writes.push(JSON.parse(JSON.stringify(operations)))
+      if (fail) return false
+      const user = { ...snapshot.user }
+      for (const { op, path: [key], value } of operations) {
+        if (op === 'set') user[key] = value
+        else delete user[key]
+      }
+      snapshot = { ...snapshot, user, revision: revision + 1, value: { charts: true, generationMode: 'default', ...user } }
+      listeners.forEach((listener) => listener())
+      return true
+    },
+  }
+  const { registrations } = loadView({ document: window.document, configForms: {
+    get: () => form,
+    whileServed: (_names, register) => register(),
+  } })
+  const registration = registrations.find((entry) => entry.options.name === 'plugins.bundle.config')
+  const action = registrations.find((entry) => entry.options.name === 'plugins.detail.actions')
+  const subject = (name) => ({ kind: 'bundle', pkg: { installed: true, name } })
+  const { container, unmount } = mount(React.createElement(React.Fragment, null,
+    React.createElement(action.component, { subject: subject('other-plugin') }),
+    React.createElement(action.component, { subject: subject('dsh-a2ui') }),
+    React.createElement(registration.component)))
+  try {
+    assert.equal(container.querySelectorAll('input[role=switch]').length, 7)
+    const charts = query(container, 'input[role=switch]')
+    const economy = query(container, 'input[value=economy]')
+    const restore = query(container, '.a2ui-preferences-footer button')
+    const panel = query(container, '.a2ui-preferences')
+    let jumped = false
+    panel.scrollIntoView = () => { jumped = true }
+    const jumps = container.querySelectorAll('.a2ui-preferences-jump')
+    assert.equal(jumps.length, 1)
+    click(jumps[0])
+    assert.equal(window.document.activeElement, panel)
+    assert.equal(jumped, true)
+    assert.equal(charts.checked, true)
+    assert.equal(restore.disabled, true)
+    await act(async () => charts.click())
+    assert.equal(charts.checked, false)
+    await act(async () => economy.click())
+    assert.equal(economy.checked, true)
+    assert.match(query(container, '[role=status]').textContent, /Saved/u)
+    fail = true
+    await act(async () => charts.click())
+    assert.equal(charts.checked, false)
+    assert.match(query(container, '[role=alert]').textContent, /could not be saved/u)
+    fail = false
+    await act(async () => restore.click())
+    assert.equal(charts.checked, true)
+    assert.equal(query(container, 'input[value=default]').checked, true)
+    assert.equal(restore.disabled, true)
+    assert.deepEqual(writes, [
+      [{ op: 'set', path: ['charts'], value: false }],
+      [{ op: 'set', path: ['generationMode'], value: 'economy' }],
+      [{ op: 'set', path: ['charts'], value: true }],
+      [{ op: 'unset', path: ['generationMode'] }, { op: 'unset', path: ['charts'] }],
+    ])
+  } finally {
+    unmount()
+  }
+  assert.equal(listeners.size, 0)
+})
+
+test('export availability belongs to each saved snapshot', () => {
+  const block = surfaceBlock(exportMessages([{
+    id: 'root', component: 'Table', columns: [{ key: 'a', label: 'A' }], rows: [{ a: 4 }],
+  }]))
+  for (const metadata of [block.meta, { ...block.meta, dataExport: false }, { kind: 'a2ui', messagesOmitted: true, dataExport: false }]) {
+    const { container, unmount } = mount(React.createElement(View, viewProps({ block: { ...block, meta: metadata } })))
+    try {
+      assert.match(query(container, 'tbody td').textContent, /^4$/u)
+      assert.equal(container.querySelector('.a2ui-export-button') === null, metadata.dataExport === false)
+    } finally {
+      unmount()
+    }
+  }
+})
 
 test('table downloads original bound cells, full source order and safe UTF-8 CSV', async (t) => {
   const capture = captureExports(t)
@@ -1419,6 +1574,32 @@ test('mixed Plot exports all original bubble points and current function samples
   } finally {
     unmount()
   }
+})
+
+test('compact and object points render and export the same scatter and bubbles', async (t) => {
+  const capture = captureExports(t)
+  const objectPoints = [{ x: -1, y: 0, size: 0 }, { x: 2, y: 3.1415926535, size: 400 }, { x: 5, y: 8 }]
+  const tuplePoints = [[-1, 0, 0], [2, 3.1415926535, 400], [5, 8]]
+  const read = async (points, dataModel) => {
+    const { container, unmount } = exportView([{
+      id: 'root', component: 'Plot', sizeLabel: 'Sample count',
+      plots: [{ kind: 'scatter', points, regression: 'linear' }],
+    }], dataModel)
+    try {
+      const marks = [...container.querySelectorAll('[data-plot-point]')]
+      assert.equal(marks.length, 3)
+      const geometry = marks.map((node) => ['cx', 'cy', 'r', 'fill'].map((attr) => node.getAttribute(attr)))
+      const regression = query(container, '[data-plot-regression]').outerHTML
+      const json = await downloadExport(container, capture)
+      const csv = await downloadExport(container, capture, 'csv')
+      return { geometry, regression, json, csv }
+    } finally {
+      unmount()
+    }
+  }
+  const original = await read(objectPoints)
+  assert.deepEqual(await read(tuplePoints), original)
+  assert.deepEqual(await read({ '@path': '/points' }, { points: tuplePoints }), original)
 })
 
 test('pie, Pareto, radar, heatmap, timeline and animation export their component data', async (t) => {
@@ -1982,7 +2163,7 @@ test('table combines search, category and range filters with sorting, collapse a
     ...Array.from({ length: 497 }, (_, score) => ({ label: 'Alpha ' + score, group: 'A', score })),
     { label: 'Alpha Beyond Scope', group: 'A', score: 500 },
   ]
-  const block = surfaceBlock(filterTable(rows))
+  const block = surfaceBlock(filterTable(rows.map(({ label, group, score }) => [label, group, score]), { rowFormat: 'array' }))
   block.meta.presentation = 'compact'
   const { container, unmount } = mount(React.createElement(View, viewProps({ block })))
   try {
@@ -2029,6 +2210,37 @@ test('table combines search, category and range filters with sorting, collapse a
   } finally {
     unmount()
   }
+})
+
+test('compact Table preserves JSON cell values and export order across literal and bound rows', async (t) => {
+  const capture = captureExports(t)
+  const rows = [
+    ['C', 0, false],
+    ['A', null, { '@path': '/literal' }],
+    ['B', 1.23456789, ['detail', 2]],
+  ]
+  const columns = [{ key: 'name', label: 'Name' }, { key: 'score', label: 'Score' },
+    { key: 'constructor', label: 'Extra' }]
+  const read = async (options, dataModel) => {
+    const { container, unmount } = exportView([{ id: 'root', component: 'Table', columns, ...options }], dataModel)
+    try {
+      const shown = () => [...container.querySelectorAll('tbody tr')].map((row) => row.textContent)
+      assert.match(shown()[0], /C0false/u)
+      assert.match(shown()[1], /"@path":"\/literal"/u)
+      click(query(container, 'thead th:first-child button'))
+      assert.match(shown()[0], /^A/u)
+      const json = await downloadExport(container, capture)
+      const csv = await downloadExport(container, capture, 'csv')
+      assert.deepEqual(json.rows, rows)
+      return { json, csv }
+    } finally {
+      unmount()
+    }
+  }
+  const objectRows = rows.map(([name, score, extra]) => ({ name, score, constructor: extra }))
+  const legacy = await read({ rows: objectRows }, { literal: 'replacement' })
+  assert.deepEqual(await read({ rowFormat: 'array', rows }, { literal: 'replacement' }), legacy)
+  assert.deepEqual(await read({ rowFormat: 'array', rows: { '@path': '/rows' } }, { rows, literal: 'replacement' }), legacy)
 })
 
 test('table sorts mixed values consistently and shows only source cells', async (t) => {

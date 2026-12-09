@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -59,7 +60,7 @@ export function verifyTarball(path) {
  *
  * Checks the profile manifest (dependency + bundle list), the installed copy's
  * manifest, every published runtime file against the repository (allowing Git's
- * newline conversion), and the Cordis patch row.
+ * newline conversion), the Cordis patch row, and resolution of Host dependencies.
  *
  * @param options.dshHome DSH home to inspect.
  * @param options.profile profile name inside that home.
@@ -95,6 +96,17 @@ export function verifyInstall(options = {}) {
         const file = join(installedDir, relative)
         return existsSync(file) ? readFileSync(file) : undefined
       }, check, { allowLineEndingDifferences: true })
+      const resolveFromInstalled = createRequire(realpathSync(join(installedDir, sourceManifest.main ?? 'index.js')))
+      for (const dependency of Object.keys(sourceManifest.dependencies ?? {})) {
+        let available = false
+        try {
+          resolveFromInstalled.resolve(dependency)
+          available = true
+        } catch {
+          // Report through the same check mechanism as a missing runtime file.
+        }
+        check(available, `installed Host dependency resolves: ${dependency}`)
+      }
     } catch (error) {
       failures.push(`could not verify installed files: ${error.message}`)
     }

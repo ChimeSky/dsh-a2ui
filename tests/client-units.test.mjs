@@ -58,6 +58,13 @@ test('an edited bound value is carried, not the initial one', () => {
   assert.deepEqual(outcome.action.context, { level: ['advanced'], hours: 12 })
 })
 
+test('explicit context keys retain their JSON values', () => {
+  const contextSpec = Object.fromEntries([['__proto__', 'literal'], ['constructor', 'label']])
+  const outcome = buildAction(actionInput({ contextSpec }))
+  assert.equal(outcome.kind, 'ok')
+  assert.equal(JSON.stringify(outcome.action.context), JSON.stringify(contextSpec))
+})
+
 test('userMessage is forwarded and omitted when absent', () => {
   const withMessage = buildAction(actionInput({ userMessage: 'Generate a plan' }))
   assert.equal(withMessage.action.userMessage, 'Generate a plan')
