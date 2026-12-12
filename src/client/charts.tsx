@@ -1446,7 +1446,7 @@ export function BarChartView(props: { component: A2UIComponent; scope: Scope }):
   return renderBarChart(props.scope, props.component)
 }
 
-export function useChartWidth(ref: React.RefObject<HTMLDivElement>, responsive: boolean, minWidth = 240): number {
+export function useChartWidth(ref: React.RefObject<HTMLDivElement | null>, responsive: boolean, minWidth = 240): number {
   const [width, setWidth] = React.useState(VIEW_WIDTH)
   React.useEffect(() => {
     const target = ref.current

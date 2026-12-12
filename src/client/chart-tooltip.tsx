@@ -3,7 +3,7 @@ import { h } from './h.js'
 
 /** Measure the data mark and tooltip in CSS pixels, including SVG scaling. */
 export function ChartTooltip({ anchor, lines, viewport, viewportStartCorner, placement }: {
-  anchor: SVGGraphicsElement | HTMLElement | React.RefObject<SVGGraphicsElement>
+  anchor: SVGGraphicsElement | HTMLElement | React.RefObject<SVGGraphicsElement | null>
   lines: string[]
   viewport?: HTMLElement
   viewportStartCorner?: HTMLElement

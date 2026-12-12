@@ -29,6 +29,12 @@ conversation.send("[A2UI action] …")  →  current session → agent
 - **Session log** — source of truth for the authored snapshot. A bounded in-memory surface cache preserves local form edits, action status and table controls across the process-row and turn-tail views.
 - **Client** — registers a `tool.call.toolview` view and a turn-tail view, renders the shared validator's folded state, and draws the component tree against a local (copy-on-write) data model.
 
+## DSH 0.3 compatibility
+
+DSH checks the bundle's `engines.dsh` before importing its Host or browser entry. The manifest retains the existing 0.2.x range and accepts the 0.3 series from `0.3.0-rc.1` through every version below `0.4.0-0`. DSH includes prereleases in matching. The test report records which runtimes were exercised end to end.
+
+The 0.3 release routes `ctx.tools.register` through a scoped tool registry. The standard Web profile selects the native registry, which exposes `a2ui` and `a2ui_catalog` directly. The output projection still writes the same replay metadata. The tool view, turn-tail slot, session event window, Conversation service and package configuration slots continue to provide the interfaces A2UI uses. The browser build uses the React from DSH's module table, including React 19 in the new release. The plugin keeps both runtime versions in its peer range for earlier DSH releases.
+
 ## Validation pipeline
 
 Both halves use the protocol checks in `src/shared/validate.ts`. The Host also applies the current generation preferences to new calls. Historical rendering applies the protocol checks to the saved snapshot.

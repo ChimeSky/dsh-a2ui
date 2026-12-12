@@ -12640,11 +12640,16 @@ function registerPreferences(ctx, t) {
             if (!isPlainObject(subject) || subject.kind !== 'bundle' || !isPlainObject(subject.pkg)
                 || subject.pkg.name !== A2UI_SETTINGS_NAMESPACE || subject.pkg.installed !== true)
                 return null;
-            return h("button", { type: "button", className: "a2ui-btn a2ui-preferences-jump", "aria-controls": panelId, onClick: (event) => {
+            return h('button', {
+                type: 'button',
+                className: 'a2ui-btn a2ui-preferences-jump',
+                'aria-controls': panelId,
+                onClick: (event) => {
                     const target = event.currentTarget.ownerDocument.getElementById(panelId);
                     target?.focus({ preventScroll: true });
                     target?.scrollIntoView({ block: 'start' });
-                } }, t('settingsTitle'));
+                },
+            }, t('settingsTitle'));
         }));
         return () => { removeAction(); removePanel(); };
     }), 'dsh-a2ui: bundle preferences');

@@ -1,7 +1,12 @@
 # Changelog
 
 All notable changes to this plugin. Version numbers follow [SemVer](https://semver.org/); the
-`engines.dsh` range states which DeepSeek Harness releases a version was verified against.
+`engines.dsh` range declares which DeepSeek Harness releases can load the plugin. The test report records the runtime versions verified.
+
+## 0.7.1 — 2026-12-12
+
+- Support the DSH 0.3 series starting at 0.3.0-rc.1, including later release candidates and stable patches, while retaining the existing DSH 0.2.x compatibility range.
+- Validate the browser client against React 19, including the generation preferences entry and chart DOM refs. The plugin continues to use React supplied by DSH.
 
 ## 0.7.0 — 2026-12-09
 

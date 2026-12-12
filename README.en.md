@@ -3,7 +3,7 @@
 > **Make data-heavy AI answers easier to understand.**
 > *Let the agent answer with an inline, on-demand A2UI surface when a picture explains better than a paragraph.*
 
-[![Version](https://img.shields.io/badge/version-0.7.0-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.1-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
 [![Tests](https://img.shields.io/badge/tests-272%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
@@ -12,6 +12,10 @@
 [简体中文](./README.md) | [Changelog](./CHANGELOG.md) | [Architecture](./docs/ARCHITECTURE.md) | [Test report](./docs/TEST-REPORT.md)
 
 **dsh-a2ui** brings Google A2UI 1.0 to DeepSeek Harness (DSH). The agent can generate interactive charts, sortable tables, and forms inline when an answer calls for them. Charts can appear progressively, and hover, legend toggles, and sliders work locally.
+
+### v0.7.1 compatibility update
+
+Supports the **DSH 0.3 series** from `0.3.0-rc.1` up to `0.4.0-0` (exclusive), including later release candidates, stable releases, and `0.3.x` patches. The existing DSH 0.2.x range is retained. Update the plugin in place, then restart DSH.
 
 ### What's new in v0.7.0
 
@@ -25,9 +29,9 @@
 
 ## Quick start
 
-- **Install v0.7.0 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.7.0`.
-- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.0`. Use `web` in place of `desktop` for the web profile.
-- **Offline install.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.0)
+- **Install v0.7.1 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.7.1`.
+- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.1`. Use `web` in place of `desktop` for the web profile.
+- **Local package.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. Fresh installs may need network access to fetch the Host dependency. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.1)
 
 Enter `dsh-a2ui` to install the selected npm registry’s `latest` version. Restart DSH after updating. [npm package](https://www.npmjs.com/package/dsh-a2ui)
 
@@ -215,8 +219,8 @@ Clicking an `action.event` button or submitting a form builds an A2UI 1.0 `actio
 
 | Item | Version |
 |---|---|
-| Verified on | **DSH 0.2.2-rc.1** (Desktop/Web, profile `desktop`) |
-| `engines.dsh` | `>=0.2.2-rc.1 <0.3.0-0` |
+| Verified on | **DSH 0.3.0-rc.1** (Windows Desktop's bundled Host and Web client) and **0.2.2-rc.5** (Web conversation regression) |
+| `engines.dsh` | `>=0.2.2-rc.1 <0.3.0-0 \|\| >=0.3.0-rc.1 <0.4.0-0` |
 | A2UI protocol | **1.0** (`version: "1.0"`; v0.8/v0.9 payloads are rejected with a clear message) |
 | Spec source | v1.0 zod schemas + basic catalog in `@a2ui/web_core@0.15.0` (Apache-2.0) |
 | Node | ≥ 20 (build requires `typescript`) |
@@ -303,7 +307,7 @@ npm run pack:vendor              # regenerate vendor/dsh-a2ui-<version>.tgz
 npm run all                      # all of the above
 ```
 
-v0.7.0 passes 272 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
+v0.7.1 passes 272 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
 
 `index.js`, `lib/**` and `client.js` are build artifacts committed to the repository so that `dsh plugin add github:` works without a build step; rerun `npm run build` and commit after changing `src/`. The build never deletes a file and does not use esbuild (the sandbox refuses its native service pipes).
 

@@ -40,8 +40,8 @@ defineGlobal('MouseEvent', window.MouseEvent)
 defineGlobal('Event', window.Event)
 
 const { createRoot } = await import('react-dom/client')
-const { act } = await import('react-dom/test-utils')
 const { loadView, React, ROOT, sessionEvents, toolDelta } = await import('../tools/lib/render-view.mjs')
+const { act } = React
 
 /** Messages the plugin would queue, in order. */
 let sent = []
