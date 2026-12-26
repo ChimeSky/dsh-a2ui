@@ -3,6 +3,11 @@
 All notable changes to this plugin. Version numbers follow [SemVer](https://semver.org/); the
 `engines.dsh` range declares which DeepSeek Harness releases can load the plugin. The test report records the runtime versions verified.
 
+## 0.7.2 — 2026-12-26
+
+- Support the DSH 0.4 series starting at 0.4.0-alpha.2, including later prereleases, stable releases, and 0.4.x patches, while retaining the existing DSH 0.2.x and 0.3.x compatibility ranges.
+- Verified end to end on DSH 0.4.0-alpha.2 across host validation, live generation preferences, streaming previews, local interactions, data export, agent submissions, and history replay.
+
 ## 0.7.1 — 2026-12-12
 
 - Support the DSH 0.3 series starting at 0.3.0-rc.1, including later release candidates and stable patches, while retaining the existing DSH 0.2.x compatibility range.

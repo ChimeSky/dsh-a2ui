@@ -1,5 +1,15 @@
 # dsh-a2ui — 测试与验证报告
 
+## v0.7.2 DSH 兼容性回归
+
+| 验证项 | 结果 |
+|---|---|
+| 升级指南与接口审计 | 逐项核对 DSH `v0.3.0-rc.2` 至 `v0.4.0-alpha.2` 全部升级指南与本机 `app.asar` 运行时源码：DSH 0.4 的破坏性变更（`ctx.agents.create`、`std:timer`、关联服务键 `:`、`ctx.on` 布尔参数移除、`session/searchStream`、`Forge`/`Workspace` 重构等）均不涉及本插件使用的接口；`ctx.tools`、`exec.agent.phase`、`ctx.systemPrompt`、`loader/volatile-update`、`schemastery`/`cosmokit` 跨版本 volatile 协议、`__ModuleLoader__`、React 19.3.1、`tool.call.toolview`、`conversation.chat.turnTail`、`plugins.bundle.config`、`plugins.detail.actions`、`configForms`、`sessions`/`eventSource`、`conversation.send` 及 `--dsw-alias-*` 主题变量均保持兼容 |
+| 版本门槛 | 用本机官方 DSH `0.4.0-alpha.2` 在隔离 `DSH_HOME` 复现 v0.7.1 的启动跳过（`incompatible-version`）。v0.7.2 放宽 `engines.dsh` 至 `>=0.4.0-alpha.2 <0.5.0-0`（保留 `0.2.x` 与 `0.3.x`）后正常组合并加载，排除 `0.5.0-0` 及以上版本 |
+| 生成偏好与热更新 | 在真实 DSH `0.4.0-alpha.2` Web 客户端实测：插件详情页显示「运行中」，顶部「生成偏好」跳转按钮、4 档策略单选、7 项能力开关、保存反馈与恢复默认均正常；关闭「图表」开关后，下一次工具调用发送 `BarChart` 被 Host 实时热更新拦截 |
+| 工具、流式与回放 | 通过本地 Mock OpenAI 兼容服务经正式 DSH 请求链路验证：系统提示词与 `a2ui`/`a2ui_catalog` 工具声明、`a2ui_catalog` 查询、同轮两次非法载荷触发重试守卫拦截第 3 次调用、下一轮恢复与 `inert`/`aria-busy` 只读流式预览、轮末卡片渲染、滑块联动 `compute` 与 `Conditional`、表格搜索与 CSV 下载、点击按钮触发 `[A2UI action]` 入队回传 Agent、刷新页面历史回放，浏览器全程 0 console error / 0 pageerror / 0 请求失败 |
+| 自动化 | 变更后执行 `npm run all`（typecheck、build、272 项自动化测试、32 项 bundle 检查、19 项 React 渲染用例、fresh-home 隔离安装检查）全部通过 |
+
 ## v0.7.1 DSH 兼容性回归
 
 | 验证项 | 结果 |
