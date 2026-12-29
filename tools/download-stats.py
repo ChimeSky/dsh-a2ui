@@ -205,6 +205,11 @@ def main():
     output.mkdir(parents=True, exist_ok=True)
     render_chart(output / "trend.png", history)
     archive.write_text(json.dumps(history, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+    # Let Actions publish healthy sources before failing the run. A late report
+    # is still a successful fetch and can be retried by the remaining schedules.
+    if github_clones is None and (step_output := os.environ.get("GITHUB_OUTPUT")):
+        with open(step_output, "a", encoding="utf-8") as outputs:
+            print("clones_failed=true", file=outputs)
     for name, key in (
         ("npm", "npm_daily"),
         ("GitHub Releases", "github_snapshots"),

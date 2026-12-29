@@ -24,6 +24,8 @@ class DownloadStatsTest(unittest.TestCase):
         self.directory = Path(mkdtemp(prefix="dsh-a2ui-download-test-"))
         self.archive = self.directory / "history.json"
         self.chart = self.directory / "trend.png"
+        self.step_output = self.directory / "step-output"
+        self.enterContext(patch.dict(os.environ, {"GITHUB_OUTPUT": str(self.step_output)}))
         self.npm = Mock(return_value={YESTERDAY: 52})
         self.releases = Mock(return_value={"123": 498})
         self.clones = Mock(return_value={YESTERDAY: 57})
@@ -62,6 +64,34 @@ class DownloadStatsTest(unittest.TestCase):
         self.assertEqual(history["github_snapshots"], {EARLIER: 480})
         self.assertNotIn(COMPLETE, history)
 
+    def test_clone_auth_failure_flags_actions_but_publishes_healthy_sources(self):
+        self.archive.write_text(json.dumps({
+            "npm_daily": {},
+            "github_assets": {},
+            "github_snapshots": {},
+            "github_clones_daily": {EARLIER: 42},
+        }), encoding="utf-8")
+        for code in (401, 403):
+            with self.subTest(code=code):
+                self.step_output.write_text("prior=value\n", encoding="utf-8")
+                self.clones.side_effect = HTTPError("https://api.github.com", code, "", {}, None)
+                history = self.refresh()
+                self.assertEqual(history["github_clones_daily"], {EARLIER: 42})
+                self.assertEqual(history["npm_daily"], {YESTERDAY: 52})
+                self.assertEqual(history["github_snapshots"], {TODAY: 498})
+                self.assertTrue(self.chart.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+                self.assertNotIn(COMPLETE, history)
+                self.assertIn(f"GitHub Clones refresh failed (HTTP {code})", self.output.getvalue())
+                self.assertEqual(self.step_output.read_text(encoding="utf-8"), "prior=value\nclones_failed=true\n")
+
+    def test_manual_retry_backfills_without_duplicate_counts_or_failure_flag(self):
+        self.clones.return_value = {EARLIER: 42}
+        self.refresh()
+        self.clones.return_value = {EARLIER: 42, YESTERDAY: 57}
+        history = self.refresh("workflow_dispatch")
+        self.assertEqual(history["github_clones_daily"], {EARLIER: 42, YESTERDAY: 57})
+        self.assertFalse(self.step_output.exists())
+
     def test_late_sources_can_catch_up_and_duplicate_schedule_skips(self):
         self.npm.return_value = {EARLIER: 55}
         self.clones.return_value = {EARLIER: 93}
@@ -74,6 +104,7 @@ class DownloadStatsTest(unittest.TestCase):
         self.assertEqual(self.npm.call_count, 3)
         self.assertEqual(self.releases.call_count, 3)
         self.assertEqual(self.clones.call_count, 3)
+        self.assertFalse(self.step_output.exists())
         self.releases.return_value = {"123": 501}
         self.assertEqual(self.refresh("workflow_dispatch")["github_snapshots"][TODAY], 501)
 

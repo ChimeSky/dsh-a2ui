@@ -48,6 +48,7 @@ jobs:
         if: github.event_name == 'push'
         run: python -B -m unittest discover -s source/tests -p test_download_stats.py
       - name: Fetch download counts and render chart
+        id: collect
         env:
           GITHUB_TOKEN: ${{ github.token }}
           # A fine-grained token restricted to this repo with Administration read access.
@@ -62,3 +63,8 @@ jobs:
           fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore: update download trends'
           git push origin HEAD:refs/heads/download-stats
+      - name: Report unavailable GitHub Clones after saving other sources
+        if: steps.collect.outputs.clones_failed == 'true'
+        run: |
+          echo "::error::GitHub Clones refresh failed. Check the collection warning above. For HTTP 401 or 403, check DOWNLOAD_STATS_TRAFFIC_TOKEN and Administration read access to this repository. Re-run Download trends within 14 days to backfill."
+          exit 1
