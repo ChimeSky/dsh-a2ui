@@ -3,15 +3,19 @@
 > **Make data-heavy AI answers easier to understand.**
 > *Let the agent answer with an inline, on-demand A2UI surface when a picture explains better than a paragraph.*
 
-[![Version](https://img.shields.io/badge/version-0.7.2-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.3-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-272%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
-[![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-283%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![React Tests](https://img.shields.io/badge/react%20tests-20%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
 [简体中文](./README.md) | [Changelog](./CHANGELOG.md) | [Architecture](./docs/ARCHITECTURE.md) | [Test report](./docs/TEST-REPORT.md)
 
 **dsh-a2ui** brings Google A2UI 1.0 to DeepSeek Harness (DSH). The agent can generate interactive charts, sortable tables, and forms inline when an answer calls for them. Charts can appear progressively, and hover, legend toggles, and sliders work locally.
+
+### v0.7.3 nested tool display fix
+
+In DSH Agent Mode, interactive surfaces created inside `run_code` appear after the answer even when the tool panel is closed. Multiple surfaces follow the call tree order. Reopening a session with intact call data restores the cards without another model request.
 
 ### v0.7.2 compatibility update
 
@@ -29,9 +33,9 @@ Supports the **DSH 0.4 series** from `0.4.0-alpha.2` up to `0.5.0-0` (exclusive)
 
 ## Quick start
 
-- **Install v0.7.2 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.7.2`.
-- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.2`. Use `web` in place of `desktop` for the web profile.
-- **Local package.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. Fresh installs may need network access to fetch the Host dependency. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.2)
+- **Install v0.7.3 in DSH.** Open Plugins → Add plugin and enter `github:ChimeSky/dsh-a2ui#v0.7.3`.
+- **Command line.** Run `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.3`. Use `web` in place of `desktop` for the web profile.
+- **Local package.** Download `dsh-a2ui.tgz` and enter its absolute path in Add plugin. Fresh installs may need network access to fetch the Host dependency. [Release and download](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.3)
 
 Enter `dsh-a2ui` to install the selected npm registry’s `latest` version. Restart DSH after updating. [npm package](https://www.npmjs.com/package/dsh-a2ui)
 
@@ -219,7 +223,7 @@ Clicking an `action.event` button or submitting a form builds an A2UI 1.0 `actio
 
 | Item | Version |
 |---|---|
-| Verified on | **DSH 0.4.0-alpha.2**, **0.3.0-rc.1** (Windows Desktop's bundled Host and Web client) and **0.2.2-rc.5** (Web conversation regression) |
+| Verified on | **DSH 0.4.1-alpha.2**, **0.4.0-alpha.2**, **0.3.0-rc.1** (Windows Desktop's bundled Host and Web client) and **0.2.2-rc.5** (Web conversation regression) |
 | `engines.dsh` | `>=0.2.2-rc.1 <0.3.0-0 \|\| >=0.3.0-rc.1 <0.4.0-0 \|\| >=0.4.0-alpha.2 <0.5.0-0` |
 | A2UI protocol | **1.0** (`version: "1.0"`; v0.8/v0.9 payloads are rejected with a clear message) |
 | Spec source | v1.0 zod schemas + basic catalog in `@a2ui/web_core@0.15.0` (Apache-2.0) |
@@ -272,10 +276,10 @@ DeepSeek Agent
 Host  ──  A2UI 1.0 schema validation (surface / component / property / binding / depth / quota)
    │      tool result { ok, surfaces, warnings }; a replay copy is kept in result meta
    ▼
-Session log (tool/call + tool/result.meta)   ← single source of truth
+Session log (tool/call + tool/result.meta | tool/ptc-dispatch)   ← single source of truth
    │
    ▼
-Client ── tool.call.toolview(key="a2ui")
+Client ── tool.call.toolview(key="a2ui") + conversation.chat.turnTail
    │      1. read args (or meta)
    │      2. validate again + applyMessageBatch → SurfaceState
    │      3. render the component tree against a local data model
@@ -307,7 +311,7 @@ npm run pack:vendor              # regenerate vendor/dsh-a2ui-<version>.tgz
 npm run all                      # all of the above
 ```
 
-v0.7.2 passes 272 automated cases, 19 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
+v0.7.3 passes 283 automated cases, 20 React render cases and 32 bundle checks. See the [test report](docs/TEST-REPORT.md) for the validation scope and the [changelog](CHANGELOG.md) for per-version changes.
 
 `index.js`, `lib/**` and `client.js` are build artifacts committed to the repository so that `dsh plugin add github:` works without a build step; rerun `npm run build` and commit after changing `src/`. The build never deletes a file and does not use esbuild (the sandbox refuses its native service pipes).
 

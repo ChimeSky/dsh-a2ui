@@ -11,10 +11,10 @@ DeepSeek Agent
 Host  ──  A2UI 1.0 schema validation (surface / component / property / binding / depth / quota)
    │      tool result { ok, surfaces, warnings }; a replay copy is kept in result meta
    ▼
-Session log (tool/call + tool/result.meta)   ← single source of truth
+Session log (tool/call + tool/result.meta | tool/ptc-dispatch)   ← single source of truth
    │
    ▼
-Client ── tool.call.toolview(key="a2ui")
+Client ── tool.call.toolview(key="a2ui") + conversation.chat.turnTail
    │      1. read args (or meta)
    │      2. validate again and reuse its folded SurfaceState
    │      3. render the component tree against a local data model
@@ -33,7 +33,7 @@ conversation.send("[A2UI action] …")  →  current session → agent
 
 DSH checks the bundle's `engines.dsh` before importing its Host or browser entry. The manifest retains the existing 0.2.x and 0.3.x ranges and accepts the 0.4 series from `0.4.0-alpha.2` through every version below `0.5.0-0`. DSH includes prereleases in matching. The test report records which runtimes were exercised end to end.
 
-Both 0.3 and 0.4 route `ctx.tools.register` through a scoped tool registry. The standard Web profile selects the native registry, which exposes `a2ui` and `a2ui_catalog` directly. The output projection still writes the same replay metadata. The tool view, turn-tail slot, session event window, Conversation service and package configuration slots continue to provide the interfaces A2UI uses. The browser build uses the React from DSH's module table, including React 19 in these releases. The plugin keeps both runtime versions in its peer range for earlier DSH releases.
+Both 0.3 and 0.4 route `ctx.tools.register` through a scoped tool registry. The native registry exposes `a2ui` and `a2ui_catalog` directly. The PTC registry exposes them inside `run_code`, the default Agent Mode path in DSH 0.4.1-alpha.2. The output projection still writes the same replay metadata. The tool view, turn-tail slot, session event window, Conversation service and package configuration slots continue to provide the interfaces A2UI uses. The browser build uses the React from DSH's module table, including React 19 in these releases. The plugin keeps both runtime versions in its peer range for earlier DSH releases.
 
 ## Validation pipeline
 
@@ -96,6 +96,8 @@ The card has two hosts:
 
 - **Turn tail** (`conversation.chat.turnTail`), rendered after the turn's answer in the main flow and never folded with the process area.
 - **Process row** (`tool.call.toolview`), used while the tool is still running and as the fallback.
+
+The turn tail walks each visible tool node's `root` and `subCalls` in display order. Its inputs are the per-turn location index or the legacy transcript order. The turn observable signals changes but also includes hidden nodes, so it cannot determine visibility on its own. Child IDs preserve the identity of process-row views even when the parent program is collapsed. Each result has its own failure status. A failed parent can still contain successful children. Traversal stops at DSH's projection depth of 256 and tracks visited references. Duplicate call IDs keep their first position with settled results taking priority over previews.
 
 They coordinate through **copy claims**: while the tail copy is mounted it claims the call and the process row collapses to a one-line pointer; the moment the tail copy unmounts for any reason (paging, a new turn, an aborted turn) the claim is released and the process row restores the full card. The interface therefore degrades to an expandable row instead of vanishing.
 

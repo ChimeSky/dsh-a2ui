@@ -11988,7 +11988,7 @@ function textOfContent(content) {
     return parts.join('\n');
 }
 function parseJson(raw) {
-    if (raw === undefined || raw.trim() === '')
+    if (typeof raw !== 'string' || raw.trim() === '')
         return undefined;
     try {
         return JSON.parse(raw);
@@ -12399,84 +12399,79 @@ function isA2uiRoot(root, toolName = 'a2ui') {
     const meta = root.meta;
     return isPlainObject(meta) && meta.kind === 'a2ui';
 }
-/**
- * Collect the `a2ui` roots from one turn's `tool-call` node data.
- *
- * This is the change *signal*: `ChatSnapshot.nodes.turnDataSource(turn,
- * 'tool-call')` is documented as identity-stable and "changes only with its
- * members". It cannot supply visibility (its payload is only `{root}`), so the
- * turn tail reads the nodes themselves and uses this array purely to know when
- * to re-read.
- *
- * @param entries `turnDataSource` payloads (`{ root }`), in anchor order.
- * @param toolName wire tool name, default `a2ui`.
- */
+// DSH projects a single visible Chat node for a whole program invocation.
+// Walk its ToolCallBlock tree, never model-authored arguments or result text.
+// Match the Host projection depth and keep the first position of each call.
+const MAX_CALL_DEPTH = 256;
+const phaseRank = { preparing: 0, start: 1, result: 2 };
+function collector(toolName) {
+    const entries = [];
+    const positions = new Map();
+    const seen = new Set();
+    function visit(root, nodeKey, depth = 0) {
+        if (!root || typeof root !== 'object' || depth > MAX_CALL_DEPTH || seen.has(root))
+            return;
+        seen.add(root);
+        const id = typeof root.callId === 'string' && root.callId !== '' ? root.callId : undefined;
+        // Child views share state and claims with the row by the child's own id.
+        // An anonymous child cannot safely inherit its parent's identity.
+        if ((depth === 0 || id !== undefined) && isA2uiRoot(root, toolName)) {
+            const key = depth === 0 ? nodeKey : JSON.stringify([nodeKey, id]);
+            const phase = toolPhaseOf(root);
+            const index = id === undefined ? undefined : positions.get(id);
+            if (index === undefined) {
+                if (id !== undefined)
+                    positions.set(id, entries.length);
+                entries.push({ key, root, phase });
+            }
+            else if (phaseRank[phase] > phaseRank[entries[index].phase]) {
+                entries[index] = { key: entries[index].key, root, phase };
+            }
+        }
+        // A parent may fail after dispatching a successful child, or vice versa.
+        if (Array.isArray(root.subCalls)) {
+            for (const child of root.subCalls)
+                visit(child, nodeKey, depth + 1);
+        }
+    }
+    return { entries, visit };
+}
+/** Data-only projection for diagnostics. It cannot decide Chat visibility. */
 function rootsFromToolData(entries, toolName = 'a2ui') {
     if (!Array.isArray(entries))
         return [];
-    const out = [];
+    const calls = collector(toolName);
     for (const [index, entry] of entries.entries()) {
         if (!isPlainObject(entry))
             continue;
         const root = entry.root;
-        if (!isA2uiRoot(root, toolName))
-            continue;
-        out.push({ key: root?.callId ?? `tool-${index}`, root: root, phase: toolPhaseOf(root) });
+        calls.visit(root, root?.callId ?? 'tool-' + index);
     }
-    return out;
+    return calls.entries;
 }
-/**
- * Collect this turn's `a2ui` cards from its ordered node keys.
- *
- * `turnDataSource` includes hidden nodes, so visibility is applied here from the
- * node itself — the same rule the transcript uses — and the root is read fresh so
- * a start → result update is reflected.
- *
- * @param turnNumber the turn being rendered.
- * @param keys ordered node keys for that turn (`locations.getTurn`).
- * @param nodes key → node reader.
- * @param toolName configured wire name.
- */
-function rootsFromTurnNodes(turnNumber, keys, nodes, toolName = 'a2ui') {
+function visibleCalls(turnNumber, keys, nodes, toolName, indexed) {
     if (turnNumber === undefined || !Array.isArray(keys))
         return [];
-    const out = [];
+    const calls = collector(toolName);
     for (const key of keys) {
-        const node = lookup(nodes, key);
-        if (node?.kind !== 'tool-call')
-            continue;
-        if (node.visibility === 'hidden')
-            continue;
-        const root = node.data?.root;
-        if (!isA2uiRoot(root, toolName))
-            continue;
-        out.push({ key, root: root, phase: toolPhaseOf(root) });
-    }
-    return out;
-}
-/**
- * Collect the `a2ui` calls of one turn, in transcript order.
- * @param order node keys in render order.
- * @param nodes key → node store.
- * @param turnNumber the turn being rendered; `undefined` yields an empty result.
- * @param toolName wire tool name, default `a2ui`.
- */
-function collectA2uiRoots(order, nodes, turnNumber, toolName = 'a2ui') {
-    if (turnNumber === undefined || !Array.isArray(order))
-        return [];
-    const entries = [];
-    for (const key of order) {
         const node = lookup(nodes, key);
         if (node?.kind !== 'tool-call' || node.visibility === 'hidden')
             continue;
-        if (nodeTurn(node) !== turnNumber)
+        // A per-turn index can supply nodes without locations. A global order cannot.
+        const owner = nodeTurn(node);
+        if (owner !== turnNumber && !(indexed && owner === undefined))
             continue;
-        const root = node.data?.root;
-        if (!isA2uiRoot(root, toolName))
-            continue;
-        entries.push({ key, root: root, phase: toolPhaseOf(root) });
+        calls.visit(node.data?.root, key);
     }
-    return entries;
+    return calls.entries;
+}
+/** Preferred path: ordered node keys for this turn from locations.getTurn. */
+function rootsFromTurnNodes(turnNumber, keys, nodes, toolName = 'a2ui') {
+    return visibleCalls(turnNumber, keys, nodes, toolName, true);
+}
+/** Legacy path: select the requested turn from global transcript order. */
+function collectA2uiRoots(order, nodes, turnNumber, toolName = 'a2ui') {
+    return visibleCalls(turnNumber, order, nodes, toolName, false);
 }
 
 exports["toolPhaseOf"] = toolPhaseOf;
@@ -12532,29 +12527,26 @@ function A2uiTurnTail(props) {
     const subscribe = React.useCallback((listener) => (source === undefined ? () => { } : source.subscribe(listener)), [source]);
     const getSnapshot = React.useCallback(() => (source === undefined ? EMPTY : source.getSnapshot()), [source]);
     // The third argument keeps server-side rendering (and the render harness) working.
-    const turnToolData = React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+    React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
     // `turnDataSource` includes hidden nodes, so the cards come from the turn's
     // ordered node keys instead, read fresh on every notification.
     const turnKeys = useChat?.((state) => {
         const locations = state.locations;
         return typeof locations?.getTurn === 'function' && turnNumber !== undefined ? locations.getTurn(turnNumber) : undefined;
     });
-    // Fallback reader for a Host without `locations`/`turnDataSource`.
-    const order = (useChat?.((state) => state.order) ?? []);
-    const nodes = store;
-    const entries = React.useMemo(() => {
-        void turnToolData;
-        const roots = turnKeys === undefined
-            ? collectA2uiRoots(order, nodes, turnNumber, 'a2ui')
-            : rootsFromTurnNodes(turnNumber, turnKeys, nodes, 'a2ui');
-        return roots.filter(({ phase, root }) => phase !== 'result' || root.isError !== true);
-    }, [turnKeys, turnToolData, order, nodes, turnNumber]);
+    // Older Hosts can mutate a stable node store without a per-turn observable.
+    // Follow their snapshot and re-read nodes even if the order array is unchanged.
+    const fallback = useChat?.((state) => source === undefined || turnKeys === undefined ? state : undefined);
+    const calls = turnKeys === undefined
+        ? collectA2uiRoots(fallback?.order, store, turnNumber)
+        : rootsFromTurnNodes(turnNumber, turnKeys, store);
+    const entries = calls.filter(({ phase, root }) => phase !== 'result' || root.isError !== true);
     if (entries.length === 0)
         return null;
     return h('div', { className: 'a2ui-tail' }, ...entries.map((entry) => h(A2UIToolView, {
-        key: entry.key,
+        key: JSON.stringify([sessionId, entry.root.callId || entry.key]),
         // The call id is what the row copy uses, so both hosts claim the same id.
-        callId: entry.root.callId ?? entry.key,
+        callId: entry.root.callId || entry.key,
         toolName: 'a2ui',
         phase: entry.phase,
         block: entry.root,

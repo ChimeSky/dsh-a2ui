@@ -18,6 +18,7 @@ import type { Violation } from '../shared/schema.js'
 import { FUNCTIONS } from '../shared/functions.js'
 import { foldStreaming } from '../shared/stream.js'
 import { watchStream, type SessionEventSource } from './stream-store.js'
+import type { ToolBlockLike } from './surfaces.js'
 import { A2UISurface } from './surface.js'
 import type { InteractionState, Scope, SurfaceView } from './context.js'
 import { useClaimCopy, useCopyClaimed } from './claims-react.js'
@@ -30,20 +31,6 @@ export interface ClientRuntime {
   locale: () => string
   sendPrompt: (sessionId: string, text: string) => Promise<void>
   streamSource?: (sessionId: string) => SessionEventSource | undefined
-}
-
-interface ToolBlockLike {
-  kind?: string
-  phase?: string
-  callId?: string
-  name?: string
-  argsRaw?: string
-  call?: { name?: string; argsRaw?: string } | null
-  content?: unknown
-  isError?: boolean
-  error?: unknown
-  meta?: Record<string, unknown>
-  args?: { get?: (key: string) => unknown } | unknown
 }
 
 export interface ToolViewProps {
@@ -86,7 +73,7 @@ function textOfContent(content: unknown): string {
 }
 
 function parseJson(raw: string | undefined): unknown {
-  if (raw === undefined || raw.trim() === '') return undefined
+  if (typeof raw !== 'string' || raw.trim() === '') return undefined
   try {
     return JSON.parse(raw)
   } catch {

@@ -3,6 +3,12 @@
 All notable changes to this plugin. Version numbers follow [SemVer](https://semver.org/); the
 `engines.dsh` range declares which DeepSeek Harness releases can load the plugin. The test report records the runtime versions verified.
 
+## 0.7.3
+
+- Fix [#2](https://github.com/ChimeSky/dsh-a2ui/issues/2). Surfaces created inside `run_code` now appear at the end of the answer with the process panel closed, including on replay of existing sessions with complete data.
+- Preserve sibling order, independent edits and submission state. Skip failed results and hidden trees while keeping successful children of failed programs.
+- Refresh legacy snapshots with stable node keys and include nested calls in session diagnostics.
+
 ## 0.7.2 — 2026-12-26
 
 - Support the DSH 0.4 series starting at 0.4.0-alpha.2, including later prereleases, stable releases, and 0.4.x patches, while retaining the existing DSH 0.2.x and 0.3.x compatibility ranges.

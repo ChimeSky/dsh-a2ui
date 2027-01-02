@@ -4,15 +4,19 @@
 > 
 > *Make data-heavy AI answers easier to understand with inline, on-demand A2UI visualizations.*
 
-[![Version](https://img.shields.io/badge/version-0.7.2-blue.svg)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.7.3-blue.svg)](./CHANGELOG.md)
 [![Protocol](https://img.shields.io/badge/A2UI-1.0-teal.svg)](https://google.github.io/a2ui/)
-[![Tests](https://img.shields.io/badge/tests-272%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
-[![React Tests](https://img.shields.io/badge/react%20tests-19%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![Tests](https://img.shields.io/badge/tests-283%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
+[![React Tests](https://img.shields.io/badge/react%20tests-20%20passed-brightgreen.svg)](./docs/TEST-REPORT.md)
 [![awesome · DSH plugin](https://awesome-dsh-plugin.com/badge.svg)](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin)
 
 [English](./README.en.md) | [更新日志](./CHANGELOG.md) | [架构设计](./docs/ARCHITECTURE.md) | [测试报告](./docs/TEST-REPORT.md)
 
 **dsh-a2ui** 是基于 Google A2UI 1.0 的 DeepSeek Harness（DSH）插件。Agent 可以在对话中按需生成交互图表、可排序表格和表单。图表支持流式显示，悬停、图例切换和滑块调参均在本地完成。
+
+### v0.7.3 嵌套调用显示修复
+
+在 DSH 的 Agent 模式下，模型通过 `run_code` 生成的交互界面也会在回答末尾出现，无需展开工具记录。同一轮的多张界面按调用树顺序展示。重新打开旧会话时，只要日志保留了有效的调用数据，就可以直接回放。
 
 ### v0.7.2 兼容性更新
 
@@ -30,9 +34,9 @@
 
 ## 快速开始
 
-- **在 DSH 安装 v0.7.2**。打开「插件」→「添加插件」，输入 `github:ChimeSky/dsh-a2ui#v0.7.2`。
-- **命令行**。运行 `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.2`。Web 端可将 `desktop` 换成 `web`。
-- **本地安装包**。下载 `dsh-a2ui.tgz`，在「添加插件」里输入文件的绝对路径。首次安装可能需要联网下载 Host 依赖。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.2)
+- **在 DSH 安装 v0.7.3**。打开「插件」→「添加插件」，输入 `github:ChimeSky/dsh-a2ui#v0.7.3`。
+- **命令行**。运行 `dsh plugin --profile desktop add github:ChimeSky/dsh-a2ui#v0.7.3`。Web 端可将 `desktop` 换成 `web`。
+- **本地安装包**。下载 `dsh-a2ui.tgz`，在「添加插件」里输入文件的绝对路径。首次安装可能需要联网下载 Host 依赖。 [发布页与安装包](https://github.com/ChimeSky/dsh-a2ui/releases/tag/v0.7.3)
 
 输入 `dsh-a2ui` 会安装所选 npm 源的 `latest` 版本。更新后重启 DSH。 [npm 包页面](https://www.npmjs.com/package/dsh-a2ui)
 
@@ -220,7 +224,7 @@ CSV 使用 UTF-8，缺失项留空。可能被表格软件当作公式的文本�
 
 | 项目 | 版本 |
 |---|---|
-| 实测 DSH | **0.4.0-alpha.2**、**0.3.0-rc.1**（Windows Desktop 随附 Host + Web 客户端）与 **0.2.2-rc.5**（Web 会话回归） |
+| 实测 DSH | **0.4.1-alpha.2**、**0.4.0-alpha.2**、**0.3.0-rc.1**（Windows Desktop 随附 Host + Web 客户端）与 **0.2.2-rc.5**（Web 会话回归） |
 | `engines.dsh` | `>=0.2.2-rc.1 <0.3.0-0 \|\| >=0.3.0-rc.1 <0.4.0-0 \|\| >=0.4.0-alpha.2 <0.5.0-0` |
 | A2UI 协议 | **1.0**（`version: "1.0"`；v0.8 / v0.9 载荷会被明确拒绝并提示） |
 | 规范来源 | `@a2ui/web_core@0.15.0`（Apache-2.0）中的 v1.0 zod schema 与 basic catalog 定义 |
@@ -273,10 +277,10 @@ DeepSeek Agent
 Host  ──  依据 A2UI 1.0 Schema 校验（表面/组件/属性/绑定/深度/配额）
    │      工具结果：{ ok, surfaces, warnings }；meta 中留存可回放副本
    ▼
-Session log（tool/call + tool/result.meta）  ← 唯一事实来源
+Session log（tool/call + tool/result.meta | tool/ptc-dispatch）  ← 唯一事实来源
    │
    ▼
-Client ── tool.call.toolview(key="a2ui")
+Client ── tool.call.toolview(key="a2ui") + conversation.chat.turnTail
    │      1. 读取参数或 meta
    │      2. 再次校验 + applyMessageBatch 折叠出 SurfaceState
    │      3. 渲染组件树（本地数据模型状态）
@@ -308,7 +312,7 @@ npm run pack:vendor              # 重新生成 vendor/dsh-a2ui-<version>.tgz
 npm run all                      # 以上全部
 ```
 
-v0.7.2 通过 272 个自动化用例、19 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+v0.7.3 通过 283 个自动化用例、20 个 React 渲染用例和 32 项 bundle 检查。验证范围见 [测试报告](docs/TEST-REPORT.md)，逐版本变更见 [CHANGELOG.md](CHANGELOG.md)。
 
 `index.js`、`lib/**`、`client.js` 是构建产物，随仓库提交，便于 `dsh plugin add github:` 直接安装；改源码后重新执行 `npm run build` 再提交。构建不会删除任何文件，也不会使用 esbuild（受限沙箱禁止其原生服务所需的管道）。
 

@@ -11,7 +11,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import zlib from 'node:zlib'
+import { recordedSessions } from './lib/recorded-tools.mjs'
 import { loadView, renderToHtml, sessionEvents, toolDelta, visibleText, ROOT } from './lib/render-view.mjs'
 
 const useRecorded = process.argv.includes('--session')
@@ -120,71 +120,11 @@ function block(messages, title, extra = {}) {
 /* Optional: the newest recorded payload in this workspace              */
 /* ------------------------------------------------------------------ */
 
-function decodeLog(buffer) {
-  const magic = Buffer.from([0x28, 0xb5, 0x2f, 0xfd])
-  const starts = []
-  let cursor = buffer.indexOf(magic)
-  while (cursor >= 0) {
-    starts.push(cursor)
-    cursor = buffer.indexOf(magic, cursor + 4)
-  }
-  if (starts.length <= 1) return zlib.zstdDecompressSync(buffer).toString('utf8')
-  const parts = []
-  for (let index = 0; index < starts.length; index += 1) {
-    const end = index + 1 < starts.length ? starts[index + 1] : buffer.length
-    try {
-      parts.push(zlib.zstdDecompressSync(buffer.subarray(starts[index], end)).toString('utf8'))
-    } catch {
-      /* partial trailing frame */
-    }
-  }
-  return parts.join('')
-}
-
 function recordedCall() {
-  const dir = path.join('C:\\Users\\ChimeSky\\.dsh\\sessions', '--C-Users-ChimeSky-Desktop-DSH-plugins-a2ui--')
-  if (!fs.existsSync(dir)) return undefined
-  const files = fs
-    .readdirSync(dir, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => path.join(dir, entry.name, 'session.v4.jsonl.zstd'))
-    .filter((file) => fs.existsSync(file))
-    .map((file) => ({ file, mtime: fs.statSync(file).mtimeMs }))
-    .sort((a, b) => b.mtime - a.mtime)
-  for (const candidate of files.slice(0, 4)) {
-    const events = decodeLog(fs.readFileSync(candidate.file))
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => {
-        try {
-          return JSON.parse(line)
-        } catch {
-          return undefined
-        }
-      })
-      .filter(Boolean)
-    const calls = new Map()
-    for (const event of events) if (event.type === 'tool/call' && event.data?.name === 'a2ui') calls.set(event.data.callId, event.data)
-    for (const event of events) {
-      if (event.type !== 'tool/result') continue
-      const callId = event.data?.message?.source?.callId
-      if (!calls.has(callId)) continue
-      const meta = event.data?.meta
-      if (meta?.kind !== 'a2ui' || !Array.isArray(meta.messages)) continue
-      return {
-        callId,
-        block: {
-          kind: 'tool-result',
-          callId,
-          name: 'a2ui',
-          call: { name: 'a2ui', argsRaw: calls.get(callId)?.arguments ?? '' },
-          content: event.data?.message?.content ?? [],
-          isError: false,
-          meta,
-          argsRaw: calls.get(callId)?.arguments ?? '',
-        },
-      }
-    }
+  const arg = process.argv[process.argv.indexOf('--session') + 1]
+  for (const session of recordedSessions(arg?.startsWith('--') ? undefined : arg)) {
+    const block = session.tools.find(tool => !tool.isError && tool.meta?.kind === 'a2ui' && Array.isArray(tool.meta.messages))
+    if (block) return { callId: block.callId, block }
   }
   return undefined
 }
@@ -427,6 +367,21 @@ renderCase(
     useChat: (selector) => selector({ order: ['call:test'], nodes: tailNodes }),
   },
   ['Ramen Lab', 'Trattoria Uno'],
+)
+
+const program = {
+  kind: 'tool-result', callId: 'outer', call: { name: 'run_code' },
+  subCalls: [block(incrementalRestaurants(), 'Nested restaurants', { callId: 'outer:ptc:1' })],
+}
+const nestedNodes = new Map([
+  ['program', { kind: 'tool-call', visibility: 'visible', location: { kind: 'step', turn: { turn: 1 } }, data: { root: program } }],
+])
+renderCase(
+  'collapsed program projects its child into the main answer',
+  Tail,
+  { turn: { turn: 1, status: 'closed' }, sessionId: 'session-ptc',
+    useChat: select => select({ locations: { getTurn: () => ['program'] }, nodes: nestedNodes }) },
+  ['Nested restaurants', 'Ramen Lab', 'Trattoria Uno'],
 )
 
 renderCase(

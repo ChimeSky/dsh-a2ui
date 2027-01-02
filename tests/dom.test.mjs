@@ -1137,6 +1137,129 @@ test('the turn tail keeps successful cards and omits failed-only containers', ()
   }
 })
 
+function nestedProgram(...subCalls) {
+  return { kind: 'tool-result', name: 'run_code', callId: 'program', call: { name: 'run_code' }, subCalls }
+}
+
+test('nested cards keep independent models, step aside on claim and recover on tail unmount', async () => {
+  sent = []
+  const props = viewProps()
+  const sibling = { ...props.block, callId: 'sibling' }
+  const nodes = new Map([['outer', nodeFor(nestedProgram(props.block, sibling), 1)]])
+  const row = React.createElement(View, props)
+  const render = (tail) => React.createElement(React.Fragment, null, row,
+    tail ? React.createElement(Tail, tailProps(props.sessionId, nodes, 1)) : null)
+  const view = mount(render(false))
+  const { container } = view
+  try {
+    typeInto(query(container, 'input[type=text]'), 'before')
+    view.render(render(true))
+    assert.equal(container.querySelectorAll('.a2ui-pointer').length, 1)
+    const fields = container.querySelectorAll('.a2ui-tail input[type=text]')
+    assert.deepEqual([...fields].map(el => el.value), ['before', ''])
+    typeInto(fields[0], 'after')
+    await clickSettled(query(container, '.a2ui-tail button'))
+    assert.equal(sent.length, 1)
+    assert.match(sent[0].text, /after/u)
+    assert.equal(fields[1].disabled, false)
+    view.render(render(false))
+    assert.equal(query(container, 'input[type=text]').value, 'after')
+    assert.equal(query(container, 'input[type=text]').disabled, true)
+    assert.equal(container.querySelector('.a2ui-pointer'), null)
+  } finally { view.unmount() }
+})
+
+test('program failure preserves successful children, never interrupted, rejected or hidden calls', () => {
+  const props = viewProps()
+  const ok = { ...props.block, name: 'renamed', call: null }
+  const failed = { ...props.block, callId: 'rejected', isError: true }
+  const aborted = { ...failed, callId: 'aborted', error: { code: 'interrupted' } }
+  const root = { ...nestedProgram(failed, ok, aborted), isError: true }
+  const nodes = new Map([['p', nodeFor(root, 1)]])
+  const tail = () => React.createElement(Tail, tailProps(props.sessionId, nodes, 1))
+  const view = mount(tail())
+  try {
+    assert.equal(view.container.querySelectorAll('.a2ui-tail button').length, 1)
+    nodes.set('p', nodeFor(root, 1, 'hidden'))
+    view.render(tail())
+    assert.equal(view.container.innerHTML, '')
+    nodes.set('p', nodeFor(nestedProgram(failed, aborted), 1))
+    view.render(tail())
+    assert.equal(view.container.innerHTML, '')
+  } finally { view.unmount() }
+})
+
+test('nested history falls back to raw arguments with compact layout and saved export policy', () => {
+  const messages = exportMessages([{ id: 'root', component: 'Table', columns: [{ key: 'x', label: 'X' }], rowFormat: 'array', rows: [[7]] }])
+  const block = { ...surfaceBlock(messages), call: { name: 'a2ui', argsRaw: JSON.stringify({ messages, presentation: 'compact' }) } }
+  for (const meta of [undefined, { kind: 'a2ui', messagesOmitted: true, dataExport: false }]) {
+    const nodes = new Map([['p', nodeFor(nestedProgram({ ...block, meta }), 1)]])
+    const view = mount(React.createElement(Tail, tailProps(viewProps().sessionId, nodes, 1)))
+    try {
+      assert.equal(query(view.container, '.a2ui-compact tbody td').textContent, '7')
+      assert.equal(view.container.querySelector('.a2ui-export-button') === null, meta?.dataExport === false)
+    } finally { view.unmount() }
+  }
+})
+
+test('stable turn keys follow newly attached and settled subcalls through the Host observable', () => {
+  const props = viewProps()
+  const keys = ['outer']
+  const nodes = new Map([['outer', nodeFor(nestedProgram(), 1)]])
+  const listeners = new Set()
+  let data = [nodes.get('outer').data]
+  nodes.turnDataSource = () => ({
+    getSnapshot: () => data,
+    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener) },
+  })
+  const snapshot = { nodes, order: keys, locations: { getTurn: () => keys } }
+  const view = mount(React.createElement(Tail, {
+    turn: { turn: 1 }, sessionId: props.sessionId, useChat: select => select(snapshot),
+  }))
+  const update = (child) => act(() => {
+    nodes.set('outer', nodeFor(nestedProgram(child), 1))
+    data = [nodes.get('outer').data]
+    for (const notify of listeners) notify()
+  })
+  try {
+    assert.equal(view.container.innerHTML, '')
+    update({ phase: 'start', callId: props.callId, ...props.block.call })
+    query(view.container, '.a2ui-tail [inert]')
+    update(props.block)
+    assert.equal(query(view.container, '.a2ui-tail button').disabled, false)
+    assert.equal(view.container.querySelector('[inert]'), null)
+  } finally { view.unmount() }
+  assert.equal(listeners.size, 0)
+})
+
+test('legacy snapshots refresh a changed call tree even when the store and order keep their identities', () => {
+  const props = viewProps()
+  const nodes = new Map([['p', nodeFor(nestedProgram(), 1)]])
+  const snapshot = { nodes, order: ['p'] }
+  const render = () => React.createElement(Tail, {
+    turn: { turn: 1 }, sessionId: props.sessionId, useChat: select => select(snapshot),
+  })
+  const view = mount(render())
+  try {
+    assert.equal(view.container.innerHTML, '')
+    nodes.set('p', nodeFor(nestedProgram(props.block), 1))
+    view.render(render())
+    query(view.container, '.a2ui-tail input[type=text]')
+    nodes.set('p', nodeFor(nestedProgram(props.block), 1, 'hidden'))
+    view.render(render())
+    assert.equal(view.container.innerHTML, '')
+  } finally { view.unmount() }
+})
+
+test('damaged argument records never crash adjacent nested cards', () => {
+  const damaged = { kind: 'tool-result', name: 'a2ui', callId: 'bad', call: { name: 'a2ui', argsRaw: {} } }
+  const nodes = new Map([['p', nodeFor(nestedProgram(damaged, surfaceBlock(formMessages())), 1)]])
+  const view = mount(React.createElement(Tail, tailProps(viewProps().sessionId, nodes, 1)))
+  try {
+    assert.equal(view.container.querySelectorAll('.a2ui-tail input[type=text]').length, 1)
+  } finally { view.unmount() }
+})
+
 test('the generating preview body is inert and hands over to an interactive card', () => {
   const sessionId = 'session-stream-dom'
   const callId = 'call_stream_dom'

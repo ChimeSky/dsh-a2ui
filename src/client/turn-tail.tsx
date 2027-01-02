@@ -17,7 +17,7 @@ import * as React from 'react'
 import { h } from './h.js'
 import type { ClientRuntime } from './tool-view.js'
 import { A2UIToolView } from './tool-view.js'
-import { collectA2uiRoots, rootsFromTurnNodes, type A2uiRootEntry } from './surfaces.js'
+import { collectA2uiRoots, rootsFromTurnNodes } from './surfaces.js'
 
 type Selector = (state: unknown) => unknown
 
@@ -77,7 +77,7 @@ export function A2uiTurnTail(props: TurnTailProps): ReturnType<typeof h> | null 
   )
   const getSnapshot = React.useCallback(() => (source === undefined ? EMPTY : source.getSnapshot()), [source])
   // The third argument keeps server-side rendering (and the render harness) working.
-  const turnToolData = React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
+  React.useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 
   // `turnDataSource` includes hidden nodes, so the cards come from the turn's
   // ordered node keys instead, read fresh on every notification.
@@ -86,17 +86,15 @@ export function A2uiTurnTail(props: TurnTailProps): ReturnType<typeof h> | null 
     return typeof locations?.getTurn === 'function' && turnNumber !== undefined ? locations.getTurn(turnNumber) : undefined
   }) as readonly string[] | undefined
 
-  // Fallback reader for a Host without `locations`/`turnDataSource`.
-  const order = (useChat?.((state) => (state as ChatSnapshotLike).order) ?? []) as string[]
-  const nodes = store
-
-  const entries: A2uiRootEntry[] = React.useMemo(() => {
-    void turnToolData
-    const roots = turnKeys === undefined
-      ? collectA2uiRoots(order, nodes, turnNumber, 'a2ui')
-      : rootsFromTurnNodes(turnNumber, turnKeys, nodes, 'a2ui')
-    return roots.filter(({ phase, root }) => phase !== 'result' || root.isError !== true)
-  }, [turnKeys, turnToolData, order, nodes, turnNumber])
+  // Older Hosts can mutate a stable node store without a per-turn observable.
+  // Follow their snapshot and re-read nodes even if the order array is unchanged.
+  const fallback = useChat?.((state) =>
+    source === undefined || turnKeys === undefined ? state : undefined,
+  ) as ChatSnapshotLike | undefined
+  const calls = turnKeys === undefined
+    ? collectA2uiRoots(fallback?.order, store, turnNumber)
+    : rootsFromTurnNodes(turnNumber, turnKeys, store)
+  const entries = calls.filter(({ phase, root }) => phase !== 'result' || root.isError !== true)
 
   if (entries.length === 0) return null
 
@@ -105,9 +103,9 @@ export function A2uiTurnTail(props: TurnTailProps): ReturnType<typeof h> | null 
     { className: 'a2ui-tail' },
     ...entries.map((entry) =>
       h(A2UIToolView, {
-        key: entry.key,
+        key: JSON.stringify([sessionId, entry.root.callId || entry.key]),
         // The call id is what the row copy uses, so both hosts claim the same id.
-        callId: entry.root.callId ?? entry.key,
+        callId: entry.root.callId || entry.key,
         toolName: 'a2ui',
         phase: entry.phase,
         block: entry.root,
